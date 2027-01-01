@@ -275,7 +275,8 @@ VPP, VTT, VREFCA and VDDSPD were chosen here and wait for the owner. The reasons
 - These are **start values**. The simulation decides. If it needs another value, change it by pull request **before** the run
   that has to pass, and not after it.
 - They are **nominal** values, as printed on the part. The tolerance and the loss of capacitance under DC voltage are not in
-  them. They are judged in `limits.md`.
+  them. For VDD they are worked out in `limits.md` under
+  "Check of the VDD start values": with all losses at their worst, the start values miss the limit at DDR4-3200.
 - The exact form is under [How a script reads the values](#how-a-script-reads-the-values).
 
 | Id | Item | What | Value | Source | Status |
@@ -411,13 +412,15 @@ the run that has to pass, and not after it. A new value needs no new copper if t
 **How the capacitor values were checked.** A capacitor C has the impedance 1 / (2 x pi x f x C). At 250 kHz this is
 0.637 / C ohm, with C in uF. 250 kHz is the lower end of the limits PDN-02 and PDN-04 in `limits.csv`. Three things are left out: the
 resistance and inductance of the parts and the board, the tolerance and DC bias of the capacitors, and the main board's supply.
-So this shows only that there is enough capacitance at the lowest frequency. It shows nothing for the range up to 50 MHz.
+At nominal values there is enough capacitance at 250 kHz. With all losses at their worst there is not, for VDD at DDR4-3200: see
+"Check of the VDD start values" in `limits.md`. That check is only for VDD. The losses of the VPP and VTT capacitors are not worked out yet.
+The sums here show nothing for the range up to 50 MHz.
 
 | Supply | Nominal capacitance | Impedance at 250 kHz | Compare with |
 |---|---|---|---|
 | VDD, with ECC | 45 x 1 + 4 x 22 = 133 uF | 4.8 mohm | PDN-02 |
 | VDD, without ECC | 40 x 1 + 4 x 22 = 128 uF | 5.0 mohm | PDN-02 |
-| VPP, with ECC | 18 x 1 + 1 x 4.7 = 22.7 uF | 28 mohm | 160 mohm (PDN-04), so 4.0 uF would be enough |
+| VPP, with ECC | 18 x 1 + 1 x 4.7 = 22.7 uF | 28 mohm | 160 mohm (PDN-04), which needs 4.0 uF |
 | VPP, without ECC | 16 x 1 + 1 x 4.7 = 20.7 uF | 31 mohm | the same |
 | VTT | 13 x 1 + 2 x 22 = 57 uF | 11 mohm | 20 mohm, see below |
 
@@ -425,7 +428,7 @@ So this shows only that there is enough capacitance at the lowest frequency. It 
 than ISSI's 4.7 uF for the bulk. The old ranges allowed 45 x 0.1 + 4 x 4.7 = 23.3 uF, which is 27 mohm.
 
 **C-VPP, C-VPP-BULK (values chosen here).** ISSI asks for 2 to 3 uF for each chip in parts of 1 uF: two of 1 uF give 2 uF. The bulk
-value of ISSI is 4.7 uF. The sum is more than five times what PDN-04 needs at 250 kHz, so nothing larger is needed.
+value of ISSI is 4.7 uF. The nominal sum is more than five times what PDN-04 needs at 250 kHz, so we start with nothing larger.
 
 **C-VTT (count and value chosen here).** 26 resistors, one capacitor for two of them: 13. The 26 lines are the same in both builds.
 ISSI gives 0.1 uF for two resistors and TI gives 1 uF. We take 1 uF. It is the same part as in C-VDD and C-VPP, and it keeps
