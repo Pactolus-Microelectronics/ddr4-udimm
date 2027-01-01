@@ -8,12 +8,12 @@ the address lines A0 to A16. The first module runs at DDR4-2400. The design goal
 
 ## Result in short
 
-- One footprint works for all three densities. Seventeen of the 33 listed parts fit by a ball map that was read.
+- One footprint works for all three densities. Seventeen of the 34 listed parts fit by a ball map that was read.
 - A0 to A16 is enough for 4, 8 and 16 Gb x8. Only the 16 Gb **x4** chip needs A17.
 - First chip, recommended: **Winbond W664GG8RB-06** (4 Gb). Second source: **Nanya NT5AD1024M8C3-JR** (8 Gb).
   16 Gb option: **Alliance Memory AS4C2G8D4A-62BCN**. The final choice is the owner's (see the cards at the end).
 - The largest fitting body is 14.0 x 10.0 mm (ISSI, 2666 at most). Among the parts that reach 3200, the
-  longest is 12.0 mm and the widest is 9.0 mm. The greatest height is 1.20 mm.
+  longest checked one is 12.0 mm and the widest checked one is 9.0 mm. One unchecked Micron part is 10 mm wide. The greatest height is 1.20 mm.
 
 ## Method
 
@@ -44,21 +44,23 @@ Column address is A0 to A9 and there are 4 bank groups of 4 banks in every x8 ca
 
 Check: rows x 1024 columns x 16 banks x 8 bits. 2^17 x 2^10 x 2^4 x 2^3 = 2^34 bits = 16 Gb.
 
-SK hynix writes that A17 is defined only for the x4 organisation (16Gb 1.5, p. 9). On an x8 chip its ball, N7,
+SK hynix writes that A17 is defined only for the x4 organisation (H5AN8G8NDJR 1.2, p. 9; 16Gb 1.5, p. 9). On an x8 chip its ball, N7,
 is NC, NF or RFU.
 
 ## Shortlist
 
 | Role | Part | Why | Against it |
 |---|---|---|---|
-| First module | Winbond W664GG8RB-06, 4 Gb, 3200 | Data sheet and IBIS file are open to everybody, without a login. The IBIS file has models for 2400 and 3200. | Eight chips give only 4 GB. LCSC lists it with 0 in stock. |
+| First module | Winbond W664GG8RB-06, 4 Gb, 3200 | Data sheet and IBIS file are open to everybody, without a login. The IBIS file has models for 2400 and 3200. The maker's 2026 selection guide (printed p. 54) marks it as in mass production. | Eight chips give only 4 GB. LCSC lists it with 0 in stock. |
 | Second source | Nanya NT5AD1024M8C3-JR, 8 Gb, 3200 | Maker shows "Available". Ball map and drawing were read. | Simulation model needs a login from the sales office. |
-| Same body, 8 Gb | Winbond W668GG8TB-06, 3200 | Same package as the first choice, open data sheet of March 2026. | No IBIS file is listed yet. |
+| Same body, 8 Gb | Winbond W668GG8TB-06, 3200 | Same package as the first choice, open data sheet of March 2026. The same guide gives 2026 for mass production. | No IBIS file is listed yet. LCSC lists it with 0 in stock. |
 | 16 Gb | Alliance Memory AS4C2G8D4A-62BCN, 3200 | Public IBIS file with all 78 balls and 3200 models. | Its data sheet is marked confidential. Height and die type are not verified. |
 | 16 Gb, others | Nanya NT5AD2048M8A3-JR; Micron MT40A2G8SA-062E:F | Makers show "Available" and "Production". | No ball map or data sheet without a login or contact. |
 
-A -06 or 3200 part also runs at 2400, so one chip type can serve the first module and the final goal. The
-Winbond data sheet gives timing for the lower rates too.
+The -06 part can serve the first module and the final goal. The DDR4-3200 speed table of the Winbond data sheet
+allows the DDR4-2400 clock period of 0.833 ns with CL 17 or 18 (W664GG8RB A03, p. 204). Note 9 on p. 205 says
+that such lower rates are verified by design and not tested in production. If that matters, the -08 grade is the
+DDR4-2400 part.
 
 ## Body size
 
@@ -67,6 +69,11 @@ Winbond data sheet gives timing for the lower rates too.
 | All parts marked `yes` | 14.0 mm (ISSI A-die, 4 and 8 Gb) | 10.0 mm (same) | 1.20 mm |
 | Without the ISSI A-die parts | 13.2 mm (Micron 8 Gb Rev A, PM package) | 9.0 mm (same) | 1.20 mm |
 | Parts marked `yes` that reach 3200 | 12.0 mm (Nanya, Kingston, UniIC) | 9.0 mm (Micron 16 Gb, JE package) | 1.20 mm |
+
+One known exception: LCSC lists the 16 Gb part MT40A2G8VA-062E:B with a body of 10 x 11 mm and 0 in stock. Its
+ball map and drawing were not read, so it is not in the table above.
+
+The height of the two Alliance Memory parts marked `yes` was not found, so the 1.20 mm does not cover them.
 
 Add 0.1 mm to length and width for the maximum body. Placement tolerance and rework space come on top. They
 are the layout's decision.
@@ -80,18 +87,20 @@ Winbond suggests a board land of 0.40 mm or less (W664GG8RB A03, p. 251).
 
 | Ball or value | What the sources say | Result for the board |
 |---|---|---|
-| G9, TEN | TEN on most parts, with a weak pull-down that the chip *may* have (Winbond A03 p. 10; SK hynix 16Gb p. 10). NC on ISSI 4 Gb (p. 2) and Kingston 8 Gb (p. 4). | Tie to VSS. This is right in both cases. |
+| G9, TEN | TEN on most parts, with a weak pull-down that the chip *may* have (Winbond A03 p. 10; SK hynix 8Gb 1.2 p. 10). NC on ISSI 4 Gb (p. 2) and Kingston 8 Gb (p. 4). | Tie to VSS. This is right in both cases. |
 | F2, G2, G8 | NC on the single-rank parts. On stacked parts they are ODT1, CKE1 and CS1_n (Micron TwinDie Rev H p. 5; ISSI 16 Gb Rev C p. 2), or chip ID balls (Micron 8Gb Rev T p. 24). | Leave open. |
 | N7 | NC, NF or RFU on x8. A17 on 16 Gb x4. | Leave open. |
 | H7, CAS_n/A15 and H8, RAS_n/A16 | H7 is a row address bit from 8 Gb up, H8 only at 16 Gb. They are command pins at every density. | Always wire both. |
-| L9, ALERT_n | Must be tied to VDD on the board if it is not used (Winbond A03 p. 10; Nanya 2.8 p. 8; ISSI 4 Gb). | Needs a defined path to VDD. |
+| L9, ALERT_n | Must be tied to VDD on the board if it is not used (Winbond A03 p. 10; Nanya 2.8 p. 8; ISSI 4 Gb Rev F p. 5). | Needs a defined path to VDD. |
 | N3, PAR | Present on every part that was read. | Wire it. |
-| B1 and M9, VPP | 2.375 V min, 2.5 V typical, 2.75 V max (SK hynix 16Gb p. 13; Winbond A03 p. 10; Nanya 2.8 p. 9). | One supply for all. |
+| B1 and M9, VPP | 2.375 V min, 2.5 V typical, 2.75 V max (SK hynix 8Gb 1.2 p. 13; Winbond 4 Gb A03 p. 179; Nanya 2.8 p. 9). But p. 6 of the same Winbond sheet says 2.5 V +/- 0.125 V, so 2.625 V max. | One supply for all. 2.375 to 2.625 V satisfies every page. |
 | B9, ZQ | 240 ohm to ground (Nanya 2.8 p. 8; Micron 8Gb Rev T p. 28); ISSI gives 1 % (p. 1). | One resistor for each chip. |
 | tRFC1 | 260 ns at 4 Gb and 350 ns at 8 Gb (Winbond p. 233 of each data sheet). | No change on the board, but the SPD data differs for each density. |
 
 Decoupling: the searched data sheets give no capacitor values for the board. The Winbond DDR4 layout guide 1.0
-(p. 14) gives general advice and asks for capacitors close to each power ball. It is not a pass limit.
+(p. 14) gives general advice: if possible one capacitor for every pair of power and ground pins, placed close, with
+mixed values. It names 0.1 uF, 0.01 uF, several nF, and tens or hundreds of pF as common. It gives no count and is
+not a pass limit.
 
 The Winbond 8 Gb data sheet contradicts itself on tRFC1: 350 ns on p. 233, 260 ns on p. 239. Use 350 ns.
 
@@ -113,7 +122,8 @@ The Winbond 8 Gb data sheet contradicts itself on tRFC1: 350 ns on p. 233, 260 n
 | seen 2027-01-01 | Nanya | [Part page](https://www.nanya.com/en/Product/4689/NT5AD2048M8A3-JR): NT5AD2048M8A3-JR, 16 Gb x8, 78-ball, 3200, "Available". No data sheet is listed. |
 
 Winbond's [search page](https://www.winbond.com/hq/search/?__locale=en&q=DDR4) (seen 1 January 2027) also lists a 16 Gb part, W66AGG6TB. It is x16, in 96 balls, with two dies. It does not fit.
-No page or data sheet of a Winbond 16 Gb **x8** chip was found.
+Winbond's 2026 selection guide (printed p. 54) lists no 16 Gb DDR4. No page or data sheet of a Winbond 16 Gb
+**x8** chip was found.
 
 ## End-of-life notices
 
@@ -144,12 +154,15 @@ This is why the shortlist does not start with a Samsung or SK hynix chip.
 Options: (a) Winbond W664GG8RB-06, 4 GB module; (b) Nanya NT5AD1024M8C3-JR, 8 GB module, model needs a login;
 (c) Winbond W668GG8TB-06, 8 GB module, no model listed.
 Recommendation: (a). It is the only part found with an open, unmarked data sheet **and** an open IBIS file that
-reaches 3200. A stranger can repeat the simulation from public files. The board stays the same for (b) and (c).
+reaches 3200. The maker's guide of December 2025 marks it as in mass production. LCSC showed 0 in stock on
+1 January 2027, and no other shop could be checked, so look for stock before the design depends on it. A stranger can repeat the simulation from public files. The board stays the same for (b) and (c).
 
 **2. How large is the space for each chip?**
-Options: (a) 12.1 x 9.1 mm plus clearance, for all fitting parts that reach 3200; (b) 14.1 x 10.1 mm plus
-clearance, for the ISSI A-die parts too.
-Recommendation: (a). The larger parts cannot reach the 3200 goal, and capacitors can sit closer to the chip.
+Options: (a) 12.1 x 9.1 mm plus clearance, for all checked parts that reach 3200; (b) 12.1 x 10.1 mm plus
+clearance, which adds the unchecked 10 mm wide Micron part; (c) 14.1 x 10.1 mm plus clearance, for the ISSI A-die
+parts too.
+Recommendation: (a). It leaves out the ISSI A-die parts and an old Micron die that are not shown to reach 3200, and
+the Micron MT40A2G8VA. In return, capacitors can sit closer to the chip.
 
 **3. May data sheets marked "confidential" be read if the maker itself offers them for open download?**
 This is the case for Alliance Memory.
