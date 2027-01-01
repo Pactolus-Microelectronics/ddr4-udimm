@@ -757,6 +757,8 @@ class Files(unittest.TestCase):
             ({"parts.csv": parts("1.40"), "requirements.csv": needs("1.50 max")}, []),      # the limit is not in the program
             *(({"parts.csv": parts(h)}, [no_number + repr(h)]) for h in ("", "1.2 typ", "1,20", "high", "-1.00", "0", "nan")),
             ({"parts.csv": parts(ids="C-B")}, ["PART-ID C0805C226M9PACTU: expected ids of requirements.csv, found 'C-B'"]),
+            ({"parts.csv": table("parts.csv", part("SMALL", "T-K-C", "0.1u"), part("BIG", "C-A", "22u") | {"page": ""})},
+             ["SPEC-SOURCE parts.csv line 3: expected a page, found nothing"]),
             ({"requirements.csv": needs(ids=("C-A", "T-K-C", "T-R"))}, [no_limit + "'no such line '"]),
             ({"requirements.csv": needs("about 1.20")}, [no_limit + "'about 1.20 mm'"]),
             ({"requirements.csv": needs(unit="inch")}, [no_limit + "'1.20 max inch'"]),

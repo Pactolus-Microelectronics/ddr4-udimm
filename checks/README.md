@@ -53,6 +53,8 @@ What a pass does not show:
 - The height of the solder under a part is not included.
 - A wrong number that was copied from a data sheet, or a nominal height in place of the largest one, is not noticed.
 - One part with the right value is enough for a rule. Another part of the same rule with a wrong value is not reported.
+- Only capacitor rules must have a part. If the resistors or the SPD chip are missing from the list, the run stays green and their
+  height is not compared.
 - Size, dielectric and voltage are not compared with anything.
 
 `check_design.py` reads pad numbers and nets only, never the pin names of a symbol: a symbol with a wrong pin name
