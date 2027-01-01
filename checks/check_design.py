@@ -406,9 +406,9 @@ def check(netlist, edge, balls, rules):
         raise CannotCheck(f"series: no edge pad has the net {sorted(set(series) - edge_nets)[0]}")
     for ref, byte in fitted.items():
         errors += check_dram(nl, ref, byte, balls, limits(rules["zq"], "ohms_min", "ohms_max"), series, edge_nets)
-    for net in series:
-        if byte_of(net) in fitted.values():
-            errors += check_series_edge(nl, j1, fitted, net, edge_nets)
+    checked = [net for net in series if byte_of(net) in fitted.values()]
+    for net in checked:
+        errors += check_series_edge(nl, j1, fitted, net, edge_nets)
     for rule in rules["termination"]:
         errors += check_termination(nl, rule)
     for rule in rules["capacitors"]:
@@ -416,7 +416,7 @@ def check(netlist, edge, balls, rules):
     off = [ref for ref, byte in drams.items() if byte == 8]
     build = "with ECC" if ecc else f"without ECC ({' '.join(off) + ' not fitted, not checked' if off else 'no ECC DRAM in the rules'})"
     return errors, (f"build {build}; compared {len(edge)} edge pads, {len(fitted)} DRAM of {len(balls)} balls, "
-                    f"{len(series)} lines with a series resistor, "
+                    f"{len(checked)} lines with a series resistor, "
                     f"{len(rules['termination'])} termination rules, {len(rules['capacitors'])} capacitor rules")
 
 

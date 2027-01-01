@@ -261,8 +261,10 @@ class Checker(unittest.TestCase):
         extra = ["U9", "C50", "R50", *(f"R{n}" for n in range(31, 42))]
         self.assertEqual(self.check(pads, values, rules=rules), (0, []))
         self.assertIn("build with ECC;", self.last)
+        self.assertIn(" 22 lines with a series resistor", self.last)
         self.assertEqual(self.check(pads, values, dnp=extra, rules=rules), (0, []))         # drawn, not fitted
         self.assertIn("build without ECC (U9 not fitted, not checked);", self.last)
+        self.assertIn(" 11 lines with a series resistor", self.last)
         absent = {k: n for k, n in pads.items() if k[0] not in extra}
         rest = {k: v for k, v in values.items() if k not in extra}
         self.assertEqual(self.check(absent, rest, rules=rules), (0, []))                    # not drawn
