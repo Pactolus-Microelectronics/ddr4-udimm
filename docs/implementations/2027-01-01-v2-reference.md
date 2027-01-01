@@ -25,7 +25,7 @@ Two separate readings of two publishers, then a comparison that may not choose a
 one table, or exit code 1 with every row where the function differs. It relies on complete tables (every pin exactly
 once) and stops if one isn't.
 
-Order of events, visible in the history of `lane/reference`:
+Order of events, by commit (147ead2 comes before every commit that holds data):
 
 1. The comparison and its rules were committed (147ead2) before either table existed.
 2. First run on the data: 18 edge rows and 12 ball rows differed.
@@ -33,6 +33,9 @@ Order of events, visible in the history of `lane/reference`:
    `A10/AP`. That left 17 and 7 rows.
 4. These 24 rows went to the owner. The answer is in `reference/decisions.csv`. A decision on a row where the sources
    agree is refused by the script.
+5. An independent reader re-read all 288 pins and 78 balls in both sources from the pictures and found no difference. The
+   same reader showed that a source could change after a decision without an error. Since then a decision repeats the two
+   prints it was made about, and the script also refuses empty symbols and a signal that is there twice.
 
 ## Design Decisions
 
@@ -47,7 +50,9 @@ Python 3.12, standard library only, on Windows 11.
 1. `python checks/compare_sources.py --check` printed
    `edge_pins.csv: 288 rows, {'decided': 17, 'same': 254, 'variant': 9, 'option': 8}` and
    `dram_balls_x8.csv: 78 rows, {'same': 71, 'decided': 7}`, exit code 0.
-2. Delete a row of `reference/decisions.csv` and run it again: it prints `DISAGREE` for that row, exit code 1.
+2. Eight false tables, outside the repository: a changed source on a decided row (3), pin 239 on VDD in one source, an empty
+   symbol, `DM2_n` decided for pin 18, and `DQ0` on pin 3 in both sources each gave exit code 1. The unchanged copy gave 0.
+3. Delete a row of `reference/decisions.csv` and run it again: it prints `DISAGREE` for that row, exit code 1.
 
 Not shown: that the standard itself has no error, and that balls F2, G2, G8 and N7 may stay open on the chip that is
 finally chosen. That has to be confirmed in its data sheet.

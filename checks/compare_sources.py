@@ -10,7 +10,8 @@ could not be bent to fit the data. One thing was added after the first run, and 
 space inside a table cell stands for a line break, so it separates names like a slash, and A10_AP is A10/AP.
 
 What is left goes to the owner. reference/decisions.csv holds the answers, one row for each pin. A decision counts
-only where the sources disagree, and both printed symbols stay in the merged table beside it.
+only where the sources disagree, and only for the two prints it was made about: decisions.csv repeats them, and this
+script stops if a source has changed since. Both printed symbols stay in the merged table beside it.
 
 What it does not prove: both publishers build to the same JEDEC standard, so an error in the standard
 itself would be in both tables.
@@ -89,6 +90,8 @@ def read(side, name, key):
     with open(REF / "sources" / side / name, encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     table = {r[key].strip(): r for r in rows}
+    if any(not r["symbol"].strip() for r in rows):
+        sys.exit(f"{side}/{name}: a symbol is empty")
     if len(table) != len(rows):
         sys.exit(f"{side}/{name}: a {key} is listed twice")
     return table
@@ -101,11 +104,11 @@ def decisions(name, expected):
     with open(path, encoding="utf-8", newline="") as f:
         rows = [r for r in csv.DictReader(f) if r["table"] == name]
     for r in rows:
-        if r["key"] not in expected or not all(r[c].strip() for c in ("net", "decided_by", "date", "reason")):
+        if r["key"] not in expected or not all(r[c].strip() for c in r):
             sys.exit(f"decisions.csv: unusable row {r}")
     if len({r["key"] for r in rows}) != len(rows):
         sys.exit(f"decisions.csv: two decisions for one {name} row")
-    return {r["key"]: r["net"] for r in rows}
+    return {r["key"]: r for r in rows}
 
 
 def merge(name, key, expected, column, chip):
@@ -121,12 +124,27 @@ def merge(name, key, expected, column, chip):
         if k in decided:
             if verdict != "DISAGREE":
                 sys.exit(f"decisions.csv: the sources agree on {name} {k}, so there is nothing to decide")
-            verdict, function = "decided", decided[k]
+            d = decided[k]
+            if (d["symbol_a"], d["symbol_b"]) != (a[k]["symbol"], b[k]["symbol"]):
+                sys.exit(f"decisions.csv: a source of {name} {k} has changed since the decision. Ask again.")
+            # The decided name must be one that a source prints. "12V, NC" is the owner's reading of a misprint.
+            if d["net"] not in ("12V, NC", "DM1_n") and d["net"].upper() not in functions(
+                    a[k]["symbol"] + "/" + b[k]["symbol"], chip):
+                sys.exit(f"decisions.csv: neither source of {name} {k} prints {d['net']}")
+            verdict, function = "decided", d["net"]
         count[verdict] = count.get(verdict, 0) + 1
         if verdict == "DISAGREE":
             bad += 1
             print(f"DISAGREE {name} {key} {k}: a={a[k]['symbol']!r} b={b[k]['symbol']!r}")
         w.writerow([k, function, a[k]["symbol"], b[k]["symbol"], verdict])
+    # Signals that exist once. A slip made in both readings would otherwise pass as agreement.
+    nets = [row[1] for row in csv.reader(io.StringIO(out.getvalue()))][1:]
+    once = [f"DQ{n}" for n in range(8 if chip else 64)] + ["ZQ", "TEN", "DQS_t", "DQS_c"] * chip + (
+        [f"CB{n}" for n in range(8)] + [f"DQS{n}_{p}" for n in range(9) for p in "tc"] + [f"DM{n}_n" for n in range(9)]
+    ) * (not chip) + [f"A{n}" for n in range(17)] + ["BA0", "BA1", "BG0", "BG1", "ACT_n", "PAR", "ALERT_n", "RESET_n"]
+    for n in once if not bad else ():
+        if nets.count(n) != 1:
+            sys.exit(f"{name}: {n} is there {nets.count(n)} times, expected once")
     print(f"{name}: {len(expected)} rows, {count}")
     return out.getvalue(), bad
 
