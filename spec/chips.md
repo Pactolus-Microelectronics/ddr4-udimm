@@ -8,12 +8,14 @@ the address lines A0 to A16. The first module runs at DDR4-2400. The design goal
 
 ## Result in short
 
-- One footprint works for all three densities. Seventeen of the 34 listed parts fit by a ball map that was read.
+- One footprint works for all three densities. Fifteen of the 35 listed parts fit by a ball map that was read.
 - A0 to A16 is enough for 4, 8 and 16 Gb x8. Only the 16 Gb **x4** chip needs A17.
 - First chip, recommended: **Winbond W664GG8RB-06** (4 Gb). Second source: **Nanya NT5AD1024M8C3-JR** (8 Gb).
-  16 Gb option: **Alliance Memory AS4C2G8D4A-62BCN**. The final choice is the owner's (see the cards at the end).
+  16 Gb option: **Micron MT40A2G8JE-062E** (automotive grade). The final choice is the owner's
+  (see the cards at the end).
 - The largest fitting body is 14.0 x 10.0 mm (ISSI, 2666 at most). Among the parts that reach 3200, the
-  longest checked one is 12.0 mm and the widest checked one is 9.0 mm. One unchecked Micron part is 10 mm wide. The greatest height is 1.20 mm.
+  longest checked one is 12.0 mm and the widest checked one is 9.0 mm. One unchecked Micron part is 10 mm wide.
+  The greatest height is 1.20 mm.
 
 ## Method
 
@@ -28,9 +30,18 @@ the address lines A0 to A16. The first module runs at DDR4-2400. The design goal
 4. `body_mm` is width x length, nominal. Length is along the ball rows A to N. Every drawing that was read
    gives a tolerance of 0.1 mm. `height_max_mm` is the maximum with the balls.
 5. Documents marked "confidential" were not used. This removes the data sheets of CXMT, Alliance Memory and
-   Etron. Their rows come from public web pages and, for Alliance Memory, from its public IBIS files.
+   Etron. Their rows come from public web pages and, for Alliance Memory, from its public IBIS files. Copies on
+   sites that are neither the maker's nor a distributor's were not used either (SK hynix 16 Gb, ISSI 81024B).
 6. `supply_status` is what the page showed on the date in `supply_date`. A shop with 0 in stock says nothing
    about the maker's plans. Mouser and DigiKey product pages asked for a browser check and were **not checked**.
+
+### The marking on the Nanya data sheet
+
+Nanya's 8 Gb C-die sheet carries the box "NTC Proprietary / Level: Property" at the top of its pages
+and "All Rights Reserved" at the bottom.
+The word "confidential" does not appear in it. The copy is on uttc.com.tw, the site of Union Trillion Tech. That
+company describes itself as a distributor of electronic parts and lists Nanya among its brands (seen 1 January
+2027). Whether Nanya has authorised it was not checked. The sheet is cited here, not copied.
 
 ## Addresses: why A0 to A16 is enough
 
@@ -40,12 +51,12 @@ Column address is A0 to A9 and there are 4 bank groups of 4 banks in every x8 ca
 |---|---|---|---|
 | 4 Gb | 32K | A0 to A14 | Winbond W664GG8RB A03 p. 6; ESMT M16U4G8512A 1.0 p. 2 |
 | 8 Gb | 64K | A0 to A15 | Winbond W668GG8TB A01 p. 6; Micron 8Gb Rev T p. 2; SK hynix H5AN8G8NDJR 1.2 p. 11 |
-| 16 Gb | 128K | A0 to A16 | Micron 16Gb automotive Rev D p. 2; SK hynix 16Gb 1.5 p. 11 |
+| 16 Gb | 128K | A0 to A16 | Micron 16Gb automotive Rev D p. 2 (the only usable sheet found) |
 
 Check: rows x 1024 columns x 16 banks x 8 bits. 2^17 x 2^10 x 2^4 x 2^3 = 2^34 bits = 16 Gb.
 
-SK hynix writes that A17 is defined only for the x4 organisation (H5AN8G8NDJR 1.2, p. 9; 16Gb 1.5, p. 9). On an x8 chip its ball, N7,
-is NC, NF or RFU.
+SK hynix writes that A17 is defined only for the x4 organisation (H5AN8G8NDJR 1.2, p. 9). On an
+x8 chip its ball, N7, is NC, NF or RFU.
 
 ## Shortlist
 
@@ -54,8 +65,15 @@ is NC, NF or RFU.
 | First module | Winbond W664GG8RB-06, 4 Gb, 3200 | Data sheet and IBIS file are open to everybody, without a login. The IBIS file has models for 2400 and 3200. The maker's 2026 selection guide (printed p. 54) marks it as in mass production. | Eight chips give only 4 GB. LCSC lists it with 0 in stock. |
 | Second source | Nanya NT5AD1024M8C3-JR, 8 Gb, 3200 | Maker shows "Available". Ball map and drawing were read. | Simulation model needs a login from the sales office. |
 | Same body, 8 Gb | Winbond W668GG8TB-06, 3200 | Same package as the first choice, open data sheet of March 2026. The same guide gives 2026 for mass production. | No IBIS file is listed yet. LCSC lists it with 0 in stock. |
-| 16 Gb | Alliance Memory AS4C2G8D4A-62BCN, 3200 | Public IBIS file with all 78 balls and 3200 models. | Its data sheet is marked confidential. Height and die type are not verified. |
+| 16 Gb | Micron MT40A2G8JE-062E, 3200, automotive grade | Readable data sheet with rows, ball map and drawing. | No open model found. LCSC lists it with 0 in stock. The maker's page showed no status. |
+| 16 Gb, fallback | Alliance Memory AS4C2G8D4A-62BCN, 3200 | Open IBIS file with all 78 balls and 3200 models. | Its data sheet is marked confidential. No height, no stock found. |
 | 16 Gb, others | Nanya NT5AD2048M8A3-JR; Micron MT40A2G8SA-062E:F | Makers show "Available" and "Production". | No ball map or data sheet without a login or contact. |
+
+**16 Gb, Micron against Alliance Memory.** The Micron JE part is better documented: its sheet gives the row
+addresses, the ball map, the 9 x 11 mm body and the 1.20 mm height, and for the Alliance part no usable sheet
+exists. So Micron JE is the recommended 16 Gb option, and the Alliance part with its open IBIS file is the fallback.
+The risk is supply: neither part was found in stock, and Micron's page marks the commercial sister part
+MT40A2G8JC-062E:E, with the same die revision letter, as "End of Life". Check the supply before any 16 Gb build.
 
 The -06 part can serve the first module and the final goal. The DDR4-3200 speed table of the Winbond data sheet
 allows the DDR4-2400 clock period of 0.833 ns with CL 17 or 18 (W664GG8RB A03, p. 204). Note 9 on p. 205 says
@@ -141,9 +159,9 @@ This is why the shortlist does not start with a Samsung or SK hynix chip.
   search each found no public x8 DDR4 data sheet.
 - The ball maps of Nanya's 4 Gb, 8 Gb H-die and 16 Gb parts, Micron's 16 Gb SA part, and the Etron, GigaDevice
   and CXMT parts were not read.
-- The SK hynix 16 Gb data sheet comes from a storage bucket with no named owner. LCSC gives another body width
-  for that part (7.5 mm, not 8.0 mm).
-- The ISSI 81024B data sheet is a preliminary copy from a parts-trading site.
+- SK hynix 16 Gb H5ANAG8NCJR and ISSI 81024B: the only data sheets that could be read are copies on sites that are
+  neither the maker's nor a distributor's. They are not used, so both parts are `not verified`.
+- The row addresses of a 16 Gb x8 chip rest on one data sheet and on the arithmetic above.
 - The IBIS files were opened and their headers and pin lists were read. No simulation was run, and nothing here
   says that a model is correct.
 - Prices and real stock at the time of an order were not checked.
@@ -151,11 +169,14 @@ This is why the shortlist does not start with a Samsung or SK hynix chip.
 ## Cards for the owner
 
 **1. Which chip goes on the first module?**
-Options: (a) Winbond W664GG8RB-06, 4 GB module; (b) Nanya NT5AD1024M8C3-JR, 8 GB module, model needs a login;
-(c) Winbond W668GG8TB-06, 8 GB module, no model listed.
+- (a) Winbond W664GG8RB-06: gives a **4 GB** module. **No stock was found for it.**
+- (b) Nanya NT5AD1024M8C3-JR: gives an **8 GB** module. The model needs a login.
+- (c) Winbond W668GG8TB-06: gives an **8 GB** module. No model is listed, and LCSC showed 0 in stock.
+
 Recommendation: (a). It is the only part found with an open, unmarked data sheet **and** an open IBIS file that
 reaches 3200. The maker's guide of December 2025 marks it as in mass production. LCSC showed 0 in stock on
-1 January 2027, and no other shop could be checked, so look for stock before the design depends on it. A stranger can repeat the simulation from public files. The board stays the same for (b) and (c).
+1 January 2027, and no other shop could be checked, so look for stock before the design depends on it.
+A stranger can repeat the simulation from public files. The board stays the same for (b) and (c).
 
 **2. How large is the space for each chip?**
 Options: (a) 12.1 x 9.1 mm plus clearance, for all checked parts that reach 3200; (b) 12.1 x 10.1 mm plus
