@@ -14,8 +14,8 @@ the address lines A0 to A16. The first module runs at DDR4-2400. The design goal
   Simulate with **Winbond W664GG8RB-06** (4 Gb), because its model is open. Build with an 8 Gb chip: first choice
   **Nanya NT5AD1024M8C3-JR**, fallback **Alliance Memory AS4C1G8D4D-62BCN** only with a data sheet that may be cited.
   No such sheet was found.
-- The space for each chip is 12.1 x 10.1 mm (accepted on the same day). Fourteen parts fit the ball pattern **and** this
-  space **and** are rated for 3200. Their greatest known height is 1.20 mm.
+- The space for each chip is 12.1 x 10.1 mm (accepted on the same day). At least 14 parts fit the ball pattern **and**
+  this space **and** are rated for 3200. Their greatest known height is 1.20 mm.
 
 ## Method
 
@@ -104,7 +104,7 @@ Sources: Winbond IBIS file revision 001, `C_comp`, and Alliance IBIS file 1.0, `
 `CCK`); Alliance comparison sheet of June 2026 (`CIO`). The Winbond data sheet gives no pad capacitance, only the
 package (p. 224).
 The Winbond values lie inside the Nanya limits, but the Nanya limits reach higher **and** lower. So run both ends.
-The package comes on top: Nanya gives its limits on p. 269 to 271.
+The package comes on top: Nanya gives its limits for x8 on p. 269, with notes on p. 270.
 
 ## The two chips for the build, side by side
 
@@ -168,7 +168,7 @@ but not tested in production (Winbond p. 205, note 9; Nanya p. 245, note 10).
 **Accepted by the owner, 1 January 2027: 12.1 x 10.1 mm for each chip** (length x width of the largest body, before
 clearance). If capacitors then get too far from the chip, 12.1 x 9.1 mm is the fallback.
 
-These 14 parts **fit the ball pattern and the space and are rated for 3200**:
+At least these 14 parts **fit the ball pattern and the space and are rated for 3200**:
 
 | Density | Parts |
 |---|---|
@@ -184,7 +184,7 @@ The other four parts marked `yes`:
 |---|---|---|
 | ISSI IS43QR85120B-075UBL and IS43QR81024A-075VBL | 10.0 x 14.0 mm | **Too long for the space**, and rated for 2666 only |
 | Micron MT40A1G8PM (Rev A) | 9.0 x 13.2 mm | **Too long for the space**; rate not checked |
-| Micron MT40A1G8WE (Rev B D G) | 8.0 x 12.0 mm | Fits the space; rate not checked |
+| Micron MT40A1G8WE (Rev B D G) | 8.0 x 12.0 mm | **Fits the space.** Current limits at 3200 are printed for these dies (Micron 8Gb Rev T p. 325, 327, 334), but no order code with -062E was checked. Page 1 lists the codes and says that not all can be combined, so it does not settle the rate. This is why the list says "at least" |
 
 The sizes behind this decision:
 
