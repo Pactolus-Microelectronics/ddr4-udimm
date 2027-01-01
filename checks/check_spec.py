@@ -120,12 +120,12 @@ def check_agreement(every, rows, name):
                        + (f"{value[0]}/{value[1]} x " if value[0] else "") + f"{value[2]:g}-{value[3]:g}")
         if "return" in r and not row["item"].startswith(f"{r['rail']} to {r['return']}"):
             yield f"SPEC-AGREE {name} {key}: expected {row['item']!r}, as in requirements.csv, found {r['rail']} to {r['return']}"
-        if "pads" in r:                 # the line says "1 SA0, 2 SA1, ..."
-            said = dict(re.findall(r"\b(\d+) ([A-Z]\w+)", row["requirement"]))
-            wrong = [f"{pad} {net}" for pad, net in said.items() if r["pads"].get(pad) != net]
-            if wrong or not said:
-                yield (f"SPEC-AGREE {name} {key}: expected pad {', '.join(wrong) or '(none is named)'}, as in requirements.csv, "
-                       "found another net")
+        if "pads" in r:                 # the line says "1 SA0, 2 SA1, ..."; the metal under the chip, pad 9, is line E-EP
+            said = dict(re.findall(r"\b(\d+) ([A-Z]\w+)", row["requirement"])) | {"9": rows.get("E-EP", {}).get("value")}
+            for pad in sorted({*said, *r["pads"]}):
+                if said.get(pad) != r["pads"].get(pad):
+                    yield (f"SPEC-AGREE {name} {key}: expected pad {pad} on {said.get(pad)}, as in requirements.csv, "
+                           f"found {r['pads'].get(pad)}")
 
 
 def check_rules(path, edge=ROOT / "reference" / "edge_pins.csv"):

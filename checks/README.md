@@ -62,14 +62,14 @@ would agree with itself. Its error codes:
   lists them. Their pads must be unconnected, and no other part may be on a net of that name.
 - `EVENT_n` may be open, or reach pad 7 of U10 and nothing else, directly or through one resistor (`edge_only_to`). While it
   is connected, no fitted resistor or wire may tie pad 7 to VSS. The last line of the output says which build was found. The
-  value of that resistor is not checked.
+  value of the resistor to `EVENT_n`, or to VSS, is not checked.
 - Balls F2, G2, G8 and N7 are `NC` only if the chosen chip has a single die. **No program checks this.** A person must
   confirm the four balls in the data sheet of the final chip before the schematic is released.
 
 **No part without a rule.** The rules give the pairs of nets that a resistor or a capacitor may join. Any other part with a
 connected pad is an error, also a test point. A design that needs such a part needs a rule for it first. Parts marked "do not
-populate" or "exclude from board" are left out. A part that is only excluded from the parts list still counts, because it can
-be copper, such as a solder bridge. A bridge that is marked "do not populate" is not found.
+populate" or "exclude from board" are left out. A part that is only excluded from the parts list is an error in
+any place, because nobody orders it and it can still be copper, such as a solder bridge. A bridge that is marked "do not populate" is not found.
 
 **Series resistors.** Where a rule in `series` names an edge net, exactly one resistor must lie between the edge pad and the
 ball. The net on the chip side may have any name, and holds only that resistor and that ball. All rules about bytes, nibbles

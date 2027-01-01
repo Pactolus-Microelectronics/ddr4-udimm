@@ -476,7 +476,9 @@ def check_capacitor(nl, rule, rules, ecc):
 def check_extra(nl, rules, balls, edge_nets, errors):
     """Every part on the board must be asked for by a rule. The rules give the pairs of nets that a resistor or a
     capacitor may join. Anything else is an error: another pair, a value that cannot be read, another kind of part, or more
-    than two pads. How many parts a pair needs is checked elsewhere. A part that an error already names is not repeated."""
+    than two pads. How many parts a pair needs is checked elsewhere, but only among the fitted parts. So a part that is on
+    the board and not in the parts list is an error here, also on a pair that is allowed.
+    A part that an error already names is not repeated."""
     allowed = {"R": set(), "C": set()}
 
     def allow(kind, a, *others):
@@ -517,11 +519,12 @@ def check_extra(nl, rules, balls, edge_nets, errors):
         if ref in known | named or ref in nl.parts and ref not in nl.on_board or not joined:
             continue
         value = nl.parts.get(ref, "")
-        if (re.fullmatch(r"[RC]\d+", ref) and len(nets) == 2 and frozenset(nets) in allowed[ref[0]]
+        if (ref in nl.fitted and re.fullmatch(r"[RC]\d+", ref) and len(nets) == 2 and frozenset(nets) in allowed[ref[0]]
                 and parse_value(value, ref[0]) is not None):
             continue
         yield (f"EXTRA-PART {ref}: expected no part here, because no rule asks for it, found {value or 'no value'} on "
-               f"{' '.join(joined[:4])}{' ...' if len(joined) > 4 else ''}")
+               f"{' '.join(joined[:4])}{' ...' if len(joined) > 4 else ''}"
+               f"{'' if ref in nl.fitted or ref not in nl.parts else ', on the board but not in the parts list'}")
 
 
 def check(netlist, edge, balls, rules):
