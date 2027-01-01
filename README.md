@@ -50,7 +50,7 @@ available.
 |---|---|
 | `hardware/` | The KiCad project of version 2. Comes with wave 2. |
 | `reference/` | The 288 edge pins and the 78 DRAM balls, each from two public sources. Start with [`reference/README.md`](reference/README.md). |
-| `spec/` | The [specification](spec/specification.md), the [chips that fit](spec/chips.md) and the [pass limits](spec/limits.md). |
+| `spec/` | The [specification](spec/specification.md), the [chips that fit](spec/chips.md), the [other parts that fit](spec/parts.csv) with their maximum height, and the [pass limits](spec/limits.md). |
 | `checks/` | The programs that compare the design with the reference data. They run on GitHub Actions. |
 | `docs/` | A [summary of the project idea](docs/Abstract.txt), and in `docs/implementations/` one record for each change: why, what and how it was checked. |
 | `archive/v1/` | Version 1, unchanged. Read [`archive/README.md`](archive/README.md) first. |
