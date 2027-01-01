@@ -1,0 +1,160 @@
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+# DRAM chips for the version 2 module
+
+State of the sources: 1 January 2027. The data is in [chips.csv](chips.csv); this page explains it.
+
+The module needs x8 DDR4 chips of 4, 8 or 16 Gb that fit one 78-ball footprint and work as one rank with
+the address lines A0 to A16. The first module runs at DDR4-2400. The design goal is DDR4-3200.
+
+## Result in short
+
+- One footprint works for all three densities. Seventeen of the 33 listed parts fit by a ball map that was read.
+- A0 to A16 is enough for 4, 8 and 16 Gb x8. Only the 16 Gb **x4** chip needs A17.
+- First chip, recommended: **Winbond W664GG8RB-06** (4 Gb). Second source: **Nanya NT5AD1024M8C3-JR** (8 Gb).
+  16 Gb option: **Alliance Memory AS4C2G8D4A-62BCN**. The final choice is the owner's (see the cards at the end).
+- The largest fitting body is 14.0 x 10.0 mm (ISSI, 2666 at most). Among the parts that reach 3200, the
+  longest is 12.0 mm and the widest is 9.0 mm. The greatest height is 1.20 mm.
+
+## Method
+
+1. A part is in the list only if a page or data sheet that names it was opened. Search summaries were not used
+   as a source.
+2. `fits_footprint` is `yes` only if all 78 ball names were seen, in the data sheet picture or in the pin list of
+   the maker's IBIS file, and agree with the common map, apart from the
+   differences listed under "Differences that touch the shared board". `no` means the ball map shows a second rank. All
+   other parts are `not verified`, even if the page says "78-ball".
+3. `die` is `monolithic` if a document of the maker says so. `monolithic (deduced)` means: the ball map has
+   one CS_n, one CKE, one ODT and no chip ID ball. That proves one rank. It does not prove one die.
+4. `body_mm` is width x length, nominal. Length is along the ball rows A to N. Every drawing that was read
+   gives a tolerance of 0.1 mm. `height_max_mm` is the maximum with the balls.
+5. Documents marked "confidential" were not used. This removes the data sheets of CXMT, Alliance Memory and
+   Etron. Their rows come from public web pages and, for Alliance Memory, from its public IBIS files.
+6. `supply_status` is what the page showed on the date in `supply_date`. A shop with 0 in stock says nothing
+   about the maker's plans. Mouser and DigiKey product pages asked for a browser check and were **not checked**.
+
+## Addresses: why A0 to A16 is enough
+
+Column address is A0 to A9 and there are 4 bank groups of 4 banks in every x8 case.
+
+| Density, x8 | Rows | Row address | Read in |
+|---|---|---|---|
+| 4 Gb | 32K | A0 to A14 | Winbond W664GG8RB A03 p. 6; ESMT M16U4G8512A 1.0 p. 2 |
+| 8 Gb | 64K | A0 to A15 | Winbond W668GG8TB A01 p. 6; Micron 8Gb Rev T p. 2; SK hynix H5AN8G8NDJR 1.2 p. 11 |
+| 16 Gb | 128K | A0 to A16 | Micron 16Gb automotive Rev D p. 2; SK hynix 16Gb 1.5 p. 11 |
+
+Check: rows x 1024 columns x 16 banks x 8 bits. 2^17 x 2^10 x 2^4 x 2^3 = 2^34 bits = 16 Gb.
+
+SK hynix writes that A17 is defined only for the x4 organisation (16Gb 1.5, p. 9). On an x8 chip its ball, N7,
+is NC, NF or RFU.
+
+## Shortlist
+
+| Role | Part | Why | Against it |
+|---|---|---|---|
+| First module | Winbond W664GG8RB-06, 4 Gb, 3200 | Data sheet and IBIS file are open to everybody, without a login. The IBIS file has models for 2400 and 3200. | Eight chips give only 4 GB. LCSC lists it with 0 in stock. |
+| Second source | Nanya NT5AD1024M8C3-JR, 8 Gb, 3200 | Maker shows "Available". Ball map and drawing were read. | Simulation model needs a login from the sales office. |
+| Same body, 8 Gb | Winbond W668GG8TB-06, 3200 | Same package as the first choice, open data sheet of March 2026. | No IBIS file is listed yet. |
+| 16 Gb | Alliance Memory AS4C2G8D4A-62BCN, 3200 | Public IBIS file with all 78 balls and 3200 models. | Its data sheet is marked confidential. Height and die type are not verified. |
+| 16 Gb, others | Nanya NT5AD2048M8A3-JR; Micron MT40A2G8SA-062E:F | Makers show "Available" and "Production". | No ball map or data sheet without a login or contact. |
+
+A -06 or 3200 part also runs at 2400, so one chip type can serve the first module and the final goal. The
+Winbond data sheet gives timing for the lower rates too.
+
+## Body size
+
+| Group | Largest length | Largest width | Largest height |
+|---|---|---|---|
+| All parts marked `yes` | 14.0 mm (ISSI A-die, 4 and 8 Gb) | 10.0 mm (same) | 1.20 mm |
+| Without the ISSI A-die parts | 13.2 mm (Micron 8 Gb Rev A, PM package) | 9.0 mm (same) | 1.20 mm |
+| Parts marked `yes` that reach 3200 | 12.0 mm (Nanya, Kingston, UniIC) | 9.0 mm (Micron 16 Gb, JE package) | 1.20 mm |
+
+Add 0.1 mm to length and width for the maximum body. Placement tolerance and rework space come on top. They
+are the layout's decision.
+
+All drawings show the same grid: pitch 0.8 mm, 6.4 mm between columns 1 and 9, 9.6 mm between rows A and N.
+No drawing that was read has support balls or mechanical balls outside the 78.
+
+Winbond suggests a board land of 0.40 mm or less (W664GG8RB A03, p. 251).
+
+## Differences that touch the shared board
+
+| Ball or value | What the sources say | Result for the board |
+|---|---|---|
+| G9, TEN | TEN on most parts, with a weak pull-down that the chip *may* have (Winbond A03 p. 10; SK hynix 16Gb p. 10). NC on ISSI 4 Gb (p. 2) and Kingston 8 Gb (p. 4). | Tie to VSS. This is right in both cases. |
+| F2, G2, G8 | NC on the single-rank parts. On stacked parts they are ODT1, CKE1 and CS1_n (Micron TwinDie Rev H p. 5; ISSI 16 Gb Rev C p. 2), or chip ID balls (Micron 8Gb Rev T p. 24). | Leave open. |
+| N7 | NC, NF or RFU on x8. A17 on 16 Gb x4. | Leave open. |
+| H7, CAS_n/A15 and H8, RAS_n/A16 | H7 is a row address bit from 8 Gb up, H8 only at 16 Gb. They are command pins at every density. | Always wire both. |
+| L9, ALERT_n | Must be tied to VDD on the board if it is not used (Winbond A03 p. 10; Nanya 2.8 p. 8; ISSI 4 Gb). | Needs a defined path to VDD. |
+| N3, PAR | Present on every part that was read. | Wire it. |
+| B1 and M9, VPP | 2.375 V min, 2.5 V typical, 2.75 V max (SK hynix 16Gb p. 13; Winbond A03 p. 10; Nanya 2.8 p. 9). | One supply for all. |
+| B9, ZQ | 240 ohm to ground (Nanya 2.8 p. 8; Micron 8Gb Rev T p. 28); ISSI gives 1 % (p. 1). | One resistor for each chip. |
+| tRFC1 | 260 ns at 4 Gb and 350 ns at 8 Gb (Winbond p. 233 of each data sheet). | No change on the board, but the SPD data differs for each density. |
+
+Decoupling: the searched data sheets give no capacitor values for the board. The Winbond DDR4 layout guide 1.0
+(p. 14) gives general advice and asks for capacitors close to each power ball. It is not a pass limit.
+
+The Winbond 8 Gb data sheet contradicts itself on tRFC1: 350 ns on p. 233, 260 ns on p. 239. Use 350 ns.
+
+## Stacked parts: traps
+
+- Micron uses the base number MT40A2G8 for single-die and TwinDie parts. The package letters decide. FSE, NRE
+  and NEA are TwinDie with two ranks and do **not** fit (TwinDie Rev H, p. 1). NEA has the same 7.5 x 11 body.
+- SK hynix H5ANAG8N**C**JR is single die, H5ANAG8N**CM**R and N**DM**R are two dies (product list of 2 February 2021).
+- ISSI IS43QR8K02S2A is 16 Gb x8 in 78 balls, but has two ranks.
+
+## 16 Gb plans of Winbond and Nanya
+
+| Date | Maker | What the maker's page says |
+|---|---|---|
+| 2025-12-03 | Winbond | [Release](https://www.winbond.com/hq/about-winbond/news-and-events/news/2025_1203_winbond_8gb_ddr4_dram_16nm_industrial_embedded.html?__locale=en) on its 8 Gb DDR4: a 16 Gb DDR4 is in development on the same 16 nm process. |
+| 2026-11-04 | Winbond | [Release](https://www.winbond.com/hq/about-winbond/news-and-events/news/2026_1104_winbond_16nm_dram_ddr4_lpddr4?__locale=en): 16 Gb DDR4 available by the end of 2026, mass production planned for the second quarter of 2027. It names no x8 version. |
+| 2026-08 (file date) | Nanya | [Sustainability report chapter](https://www.nanya.com/ESG/storage/file/f738fac7-d7ab-469d-880e-35e9d009e318?v=1786946617), p. 12: product validation of a 16 Gb DDR4 on its 1B process is planned for 2026. |
+| 2026-10-12 | Nanya | [Investor presentation](https://www.nanya.com/Content/InvestorCalendar/6729_20261012_3Q26_Investor%20Conference_EN.pdf), p. 16: DDR4 stays in the portfolio. It does not mention 16 Gb DDR4. |
+| seen 2027-01-01 | Nanya | [Part page](https://www.nanya.com/en/Product/4689/NT5AD2048M8A3-JR): NT5AD2048M8A3-JR, 16 Gb x8, 78-ball, 3200, "Available". No data sheet is listed. |
+
+Winbond's [search page](https://www.winbond.com/hq/search/?__locale=en&q=DDR4) (seen 1 January 2027) also lists a 16 Gb part, W66AGG6TB. It is x16, in 96 balls, with two dies. It does not fit.
+No page or data sheet of a Winbond 16 Gb **x8** chip was found.
+
+## End-of-life notices
+
+| Maker | First-hand | Press only |
+|---|---|---|
+| Micron | [Prepared remarks, fiscal Q3 2025](https://s25.q4cdn.com/621799436/files/doc_financials/2025/q3/Micron_FY25_Q3_Prepared_Remarks.pdf), p. 6: notices sent to mobile, client, data centre and consumer customers, last shipments two to three quarters later. Automotive, industrial, defence and networking customers are to be supplied for several years. The [PCN 35751 letter](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6586/PCN35751_DCL.pdf) of 30 January 2025 ends listed parts for compute and data centre customers. For embedded customers it says there are no plans to end them. | |
+| Samsung | No notice from Samsung was found. An [Innodisk notice](https://www.rosch-computer.de/file.jsp?aid=44019&piid=506) of 1 January 2025 names one 16 Gb part as end of life and its successor. | [The Elec, 6 August 2025](https://www.thelec.net/news/articleView.html?idxno=5382): production extended to December 2026. Nothing newer was found, so the status in 2027 is open. |
+| SK hynix | No notice from SK hynix was found. | [TrendForce, 9 July 2025](https://www.trendforce.com/news/2025/07/09/news-ddr4-exit-timeline-unfolds-for-top-memory-makers-plans-for-samsung-sk-hynix-and-micron/): last shipments April 2026. [TrendForce, 2 September 2025](https://www.trendforce.com/news/2025/09/02/news-samsung-sk-hynix-reportedly-delay-phase-out-to-2026-as-ddr4-becomes-unexpected-cash-cow/), quoting a Korean newspaper: production continues through 2026. |
+
+This is why the shortlist does not start with a Samsung or SK hynix chip.
+
+## Gaps
+
+- Samsung: no readable public data sheet of a current component was found. Zentel and Intelligent Memory: one
+  search each found no public x8 DDR4 data sheet.
+- The ball maps of Nanya's 4 Gb, 8 Gb H-die and 16 Gb parts, Micron's 16 Gb SA part, and the Etron, GigaDevice
+  and CXMT parts were not read.
+- The SK hynix 16 Gb data sheet comes from a storage bucket with no named owner. LCSC gives another body width
+  for that part (7.5 mm, not 8.0 mm).
+- The ISSI 81024B data sheet is a preliminary copy from a parts-trading site.
+- The IBIS files were opened and their headers and pin lists were read. No simulation was run, and nothing here
+  says that a model is correct.
+- Prices and real stock at the time of an order were not checked.
+
+## Cards for the owner
+
+**1. Which chip goes on the first module?**
+Options: (a) Winbond W664GG8RB-06, 4 GB module; (b) Nanya NT5AD1024M8C3-JR, 8 GB module, model needs a login;
+(c) Winbond W668GG8TB-06, 8 GB module, no model listed.
+Recommendation: (a). It is the only part found with an open, unmarked data sheet **and** an open IBIS file that
+reaches 3200. A stranger can repeat the simulation from public files. The board stays the same for (b) and (c).
+
+**2. How large is the space for each chip?**
+Options: (a) 12.1 x 9.1 mm plus clearance, for all fitting parts that reach 3200; (b) 14.1 x 10.1 mm plus
+clearance, for the ISSI A-die parts too.
+Recommendation: (a). The larger parts cannot reach the 3200 goal, and capacitors can sit closer to the chip.
+
+**3. May data sheets marked "confidential" be read if the maker itself offers them for open download?**
+This is the case for Alliance Memory.
+Recommendation: no. Use the public IBIS file and product page, and leave the 16 Gb height open until an unmarked
+source exists.
+
+**4. Does the owner want to open accounts at Micron or Nanya for data sheets and models?**
+Recommendation: not for release A. Files behind a login cannot be checked by a stranger.
