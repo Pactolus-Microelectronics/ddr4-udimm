@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: Apache-2.0
+name: checks
+
+# Never pull_request_target: it would give code from a stranger's pull request the rights of this repository.
+on:
+  push:
+    branches: [main, "lane/**", "wave/**"]
+  pull_request:
+
+# No rights at all by default. Each job asks for the one it needs. There are no secrets.
+permissions: {}
+
+# A new push to a branch stops the older run of the same branch.
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash     # with pipefail, so a failure before a pipe is not lost
+
+jobs:
+  repository:
+    name: Files of version 1 unchanged, no stray KiCad files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # Only the commit and its folder lists, not the files: the ids of the files are in the lists.
+      - name: Fetch the last commit of version 1
+        run: git fetch --no-tags --depth=1 --filter=blob:none origin 9759e2403d6d4aeaadf42aef7c131d39c64cebed
+      - name: archive/v1 is version 1, unchanged
+        run: python3 checks/check_repo.py archive
+      - name: No KiCad file where no check looks
+        if: success() || failure()
+        run: python3 checks/check_repo.py strays
+
+  data:
+    name: Reference tables and specification files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The reference tables are what the two sources give
+        run: python3 checks/compare_sources.py --check
+      - name: Form of spec/*.csv and spec/rules.json
+        if: success() || failure()
+        run: python3 checks/check_spec.py
+
+  test-circuits:
+    name: The checks catch each fault (test circuits, KiCad 10.0.9)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: kicad-cli is exactly 10.0.9
+        run: checks/kicad-cli.sh version | tee version.txt && [ "$(cat version.txt)" = 10.0.9 ]
+      # First, so that a fault put into the good circuit turns this step red with the line of the checker.
+      - name: Design check of the good test circuit
+        run: checks/run_design.sh checks/fixtures/good/fixture.kicad_sch checks/fixtures/rules.json out/good
+      - name: The test circuits are what the generator gives
+        if: success() || failure()
+        run: python3 checks/fixtures/make_fixtures.py --check
+      - name: All tests, each fault through the real chain
+        if: success() || failure()
+        run: python3 -m unittest discover -s checks -v
+
+  design:
+    name: Version 2 schematic (KiCad 10.0.9)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the design with the reference
+        run: |
+          sch=hardware/ddr4-udimm.kicad_sch
+          if [ ! -e "$sch" ]; then
+            echo "NO DESIGN YET: nothing was compared. There is no $sch." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [ "$(checks/kicad-cli.sh version)" = 10.0.9 ]
+          checks/run_design.sh "$sch" spec/rules.json out/design | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,332 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Compare a netlist that KiCad has just exported with the reference tables and the design rules.
+
+  python checks/check_design.py --netlist design.xml --edge reference/edge_pins.csv \
+      --balls reference/dram_balls_x8.csv --rules spec/rules.json
+
+The netlist is the output of `kicad-cli sch export netlist --format kicadxml`.
+
+Exit codes
+  0  no design error
+  1  design errors, one per line: CODE where: expected ..., found ...
+  2  the check could not run: a file is missing or unreadable, a table is not complete, a rule is empty.
+     An empty input therefore never passes.
+
+What is compared
+  Card edge: pad number -> net, all 288 pads. Only numbers and nets. Pin NAMES of the symbol are never read,
+  because a symbol with a wrong name would agree with itself.
+  DRAM: ball -> net, 78 balls of every DRAM, for the byte that the rules file gives to that DRAM.
+  Terminations and capacitors: by following two-pin parts from net to net. Parts marked "do not populate"
+  do not count, but the balls of a DRAM marked so are still compared.
+
+Balls that have no edge pin of their own
+  ZQ    must go to VSS through its own resistor, which no other ball shares
+  TEN   must be on VSS, directly or through one resistor
+  NC, RFU, TDQS_c must be unconnected
+
+What it does not prove: that the reference is right, that the parts are placed or routed well, that a
+capacitor is near its chip, or that the module works. A resistor array or a part with more than two pins is
+not followed, so a termination made with one is reported as missing.
+"""
+import argparse
+import csv
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+PINS = [str(n) for n in range(1, 289)]
+BALLS = [row + col for row in "ABCDEFGHJKLMN" for col in "123789"]
+
+# Functions of a ball that are not simply the net of the same name. One rank: the chip's CK, CKE, CS and ODT
+# are those of rank 0. The chip keeps VDDQ and VSSQ apart; the module has one 1.2 V supply and one ground.
+BALL_NET = {"VDDQ": "VDD", "VSSQ": "VSS", "CK_t": "CK0_t", "CK_c": "CK0_c", "CKE": "CKE0", "CS_n": "CS0_n",
+            "ODT": "ODT0"}
+SAME_NAME = {"VDD", "VSS", "VPP", "VREFCA", "RESET_n", "ALERT_n", "ACT_n", "PAR", "BG0", "BG1", "BA0", "BA1",
+             *(f"A{n}" for n in range(17))}
+
+PREFIX = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "\u00b5": 1e-6, "\u03bc": 1e-6, "m": 1e-3, "": 1.0, "R": 1.0,
+          "k": 1e3, "K": 1e3, "M": 1e6}
+
+
+class CannotCheck(Exception):
+    """The check itself cannot run. Always ends in exit code 2."""
+
+
+def parse_value(text, kind):
+    """Value of a part in ohms (kind "R") or farads (kind "C"), or None if it is not clearly written.
+
+    36 -> 36   36R -> 36   4k7 -> 4700   240R 1% -> 240   100n -> 1e-7   0.1uF -> 1e-7   2u2 -> 2.2e-6
+    A capacitor needs a prefix or the letter F: a bare "100" could mean pF or nF, so it is None.
+    """
+    first = re.split(r"[\s/,;]", (text or "").strip())[0]
+    unit = "F?" if kind == "C" else "(?:\u03a9|\u2126|[Oo]hms?)?"
+    allowed = "pnu\u00b5\u03bcm" if kind == "C" else "mRkKM"
+    m = re.fullmatch(rf"(\d+)(?:\.(\d+))?([{allowed}]?)(\d*){unit}", first)
+    if not m or (m[4] and (m[2] or not m[3])):
+        return None
+    if kind == "C" and not m[3] and not first.endswith("F"):
+        return None
+    return float(f"{m[1]}.{m[2] or m[4] or 0}") * PREFIX[m[3]]
+
+
+def read_table(path, key, column, expected):
+    """{key: value} from a reference table, which must hold exactly the expected keys."""
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    if not rows or key not in rows[0] or column not in rows[0]:
+        raise CannotCheck(f"{path}: no rows, or no column {key!r} and {column!r}")
+    table = {r[key]: (r[column] or "").strip() for r in rows}
+    if len(rows) != len(table) or set(table) != set(expected) or not all(table.values()):
+        raise CannotCheck(f"{path}: must list each of the {len(expected)} {key}s once, with a {column}")
+    bad = [r[key] for r in rows if r.get("verdict") not in ("same", "variant", "option")]
+    if bad:
+        raise CannotCheck(f"{path}: the two sources do not agree on {key} {bad[0]}")
+    return table
+
+
+def limits(rule, low, high):
+    lo, hi = rule.get(low), rule.get(high)
+    numbers = all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (lo, hi))
+    if not numbers or not 0 <= lo <= hi or hi <= 0:
+        raise CannotCheck(f"rule {rule.get('id', 'zq')}: {low} and {high} do not give a range")
+    return lo, hi
+
+
+def read_rules(path):
+    """The rules file. A rule that could never fail is an error, not a pass."""
+    with open(path, encoding="utf-8") as f:
+        rules = json.load(f)
+    try:
+        drams = rules["parts"]["dram"]
+        if not (rules["parts"]["edge"] and drams and rules["termination"] and rules["capacitors"]):
+            raise CannotCheck(f"{path}: parts, termination and capacitors must not be empty")
+        if not all(isinstance(b, int) and 0 <= b <= 8 for b in drams.values()):
+            raise CannotCheck(f"{path}: the byte of a DRAM must be 0 to 8")
+        limits(rules["zq"], "ohms_min", "ohms_max")
+        for r in rules["termination"]:
+            limits(r, "ohms_min", "ohms_max")
+            if not r["nets"] or r["type"] not in ("to_rail", "differential"):
+                raise CannotCheck(f"rule {r['id']}: no nets, or unknown type {r['type']!r}")
+            if r["type"] == "to_rail" and not r["rail"]:
+                raise CannotCheck(f"rule {r['id']}: no rail")
+            if r["type"] == "differential":
+                if len(r["nets"]) != 2:
+                    raise CannotCheck(f"rule {r['id']}: a differential rule needs two nets")
+                if r["form"] not in ("direct", "common_node"):
+                    raise CannotCheck(f"rule {r['id']}: unknown form {r['form']!r}")
+                if r["form"] == "common_node" and not r["rail"]:
+                    raise CannotCheck(f"rule {r['id']}: a common node needs a rail")
+        for r in rules["capacitors"]:
+            limits(r, "farads_min", "farads_max")
+            if not (r["rail"] and r["return"]) or not isinstance(r["min_count"], int) or r["min_count"] < 1:
+                raise CannotCheck(f"rule {r['id']}: needs rail, return and a min_count of at least 1")
+    except (KeyError, TypeError, AttributeError) as e:
+        raise CannotCheck(f"{path}: not the agreed format ({type(e).__name__}: {e})") from e
+    return rules
+
+
+class Netlist:
+    """parts: reference -> (value, fitted). net_of: (reference, pad) -> net. members: net -> [(reference, pad)]."""
+
+    def __init__(self, path):
+        root = ET.parse(path).getroot()
+        self.parts, self.net_of, self.members = {}, {}, {}
+        for c in root.iterfind("components/comp"):
+            dnp = any(p.get("name") == "dnp" for p in c.iterfind("property"))
+            self.parts[c.get("ref")] = (c.findtext("value") or "", not dnp)
+        for net in root.iterfind("nets/net"):
+            for node in net.iterfind("node"):
+                pad = node.get("ref"), node.get("pin")
+                if pad in self.net_of:
+                    raise CannotCheck(f"{path}: {pad[0]} pad {pad[1]} is on two nets")
+                self.net_of[pad] = net.get("name")
+                self.members.setdefault(net.get("name"), []).append(pad)
+        if not self.parts or not self.net_of:
+            raise CannotCheck(f"{path}: no parts or no nets")
+        pads = {}
+        for (ref, _), net in self.net_of.items():
+            pads.setdefault(ref, []).append(net)
+        # Fitted two-pin resistors and capacitors: (reference, net, net)
+        self.two_pin = {"R": [], "C": []}
+        for ref, nets in sorted(pads.items()):
+            if re.fullmatch(r"[RC]\d+", ref) and len(nets) == 2 and self.parts.get(ref, ("", False))[1]:
+                self.two_pin[ref[0]].append((ref, *nets))
+
+    def found(self, ref, pad):
+        return self.net_of.get((ref, pad), "no such pad")
+
+    def unconnected(self, ref, pad):
+        """KiCad names the net of a lone pin "unconnected-(...)". A pin on a power symbol is also alone in the
+        netlist, because power symbols are left out of it, but its net has the name of the supply."""
+        net = self.net_of.get((ref, pad), "")
+        return net.startswith("unconnected-") and len(self.members[net]) == 1
+
+    def between(self, kind, a, b):
+        """Fitted parts of one kind that lie directly between two nets."""
+        return [ref for ref, x, y in self.two_pin[kind] if a != b and {x, y} == {a, b}]
+
+    def outside(self, refs, lo, hi):
+        """The parts whose value is not in the range (with room for rounding), as text."""
+        bad = []
+        for ref in refs:
+            v = parse_value(self.parts[ref][0], ref[0])
+            if v is None or not lo * (1 - 1e-9) <= v <= hi * (1 + 1e-9):
+                bad.append(f"{ref}={self.parts[ref][0]}")
+        return bad
+
+
+def check_edge(nl, ref, table):
+    for pad, net in table.items():
+        if net in ("NC", "RFU") or net.startswith("TDQS"):
+            if not nl.unconnected(ref, pad):
+                yield f"EDGE-NET {ref}.{pad}: expected unconnected ({net}), found {nl.found(ref, pad)}"
+        elif nl.found(ref, pad) != net:
+            yield f"EDGE-NET {ref}.{pad}: expected {net}, found {nl.found(ref, pad)}"
+    for r, pad in nl.net_of:
+        if r == ref and pad not in table:
+            yield f"EDGE-NET {ref}.{pad}: expected no such pad, found {nl.found(ref, pad)}"
+
+
+def check_dram(nl, ref, byte, table, zq):
+    """One DRAM. Data lines may be swapped, but only so far that a host can still undo it:
+    the four lines of a nibble stay together; their order, and which half of the byte they use, is free.
+
+    Why: a free swap inside a byte is only possible without write CRC (Texas Instruments SPRAD06C, March 2025,
+    section 2.18.1, page 21), and a module cannot know whether its host uses CRC. Shipped x8 modules keep
+    nibbles whole: Micron MTA8ATF2G64AZ (atf8c2gx64az Rev. G, table 3, page 4) changes the order inside each
+    nibble, and MTA16ATF2G64AZ (atf16c2gx64az Rev. F, table 6, page 10, U6) also exchanges the two nibbles.
+    So this rule is shipped practice plus the limit from CRC. The JEDEC standard was not read for it.
+    """
+    lane = [f"CB{i}" for i in range(8)] if byte == 8 else [f"DQ{8 * byte + i}" for i in range(8)]
+    strobe = {"DQS_t": f"DQS{byte}_t", "DQS_c": f"DQS{byte}_c", "DM_n": f"DM{byte}_n"}
+    data = {}
+    for ball, function in table.items():
+        at, found = f"{ref}.{ball}", nl.found(ref, ball)
+        if re.fullmatch(r"DQ[0-7]", function):
+            data[int(function[2])] = at, found
+        elif function in ("NC", "RFU", "TDQS_c"):
+            if not nl.unconnected(ref, ball):
+                yield f"BALL-NET {at}: expected unconnected ({function}), found {found}"
+        elif function == "ZQ":
+            own = nl.between("R", found, "VSS")
+            others = [f"{r}.{p}" for r, p in nl.members.get(found, []) if (r, p) != (ref, ball) and r not in own]
+            if len(own) != 1 or others:
+                yield f"ZQ-RES {at}: expected its own resistor to VSS, found {' '.join(own + others) or 'none'}"
+            elif nl.outside(own, *zq):
+                yield f"ZQ-RES {at}: expected {zq[0]:g} to {zq[1]:g} ohm, found {nl.outside(own, *zq)[0]}"
+        elif function == "TEN":
+            if found != "VSS" and len(nl.between("R", found, "VSS")) != 1:
+                yield f"BALL-NET {at}: expected VSS, directly or through one resistor (TEN), found {found}"
+        else:
+            net = strobe.get(function) or BALL_NET.get(function) or (function if function in SAME_NAME else None)
+            if net is None:
+                raise CannotCheck(f"ball {ball}: no rule for the function {function!r}")
+            if found != net:
+                yield f"BALL-NET {at}: expected {net}, found {found}"
+    if sorted(data) != list(range(8)):
+        raise CannotCheck("the ball table does not hold DQ0 to DQ7 once each")
+    seen = {}
+    for i, (at, found) in sorted(data.items()):
+        if found not in lane:
+            yield f"BALL-NET {at}: expected one of {lane[0]} to {lane[7]} (DQ{i}), found {found}"
+        elif found in seen:
+            yield f"BALL-NET {at}: expected a data line of its own, found {found}, which is also on {seen[found]}"
+        seen.setdefault(found, at)
+    for half in (range(0, 4), range(4, 8)):
+        nets = [data[i][1] for i in half]
+        if all(n in lane for n in nets) and len({lane.index(n) // 4 for n in nets}) > 1:
+            yield f"BALL-NIBBLE {ref}.DQ{half[0]}-{half[-1]}: expected the four lines of one nibble, found {' '.join(nets)}"
+
+
+def check_termination(nl, rule):
+    lo, hi = limits(rule, "ohms_min", "ohms_max")
+    wanted = f"{lo:g} to {hi:g} ohm"
+    if rule["type"] == "to_rail":
+        for net in rule["nets"]:
+            refs, where = nl.between("R", net, rule["rail"]), f"{rule['id']} {net}"
+            if not refs:
+                yield f"TERM-MISSING {where}: expected one resistor to {rule['rail']}, found none"
+            elif len(refs) > 1:
+                yield f"TERM-EXTRA {where}: expected one resistor to {rule['rail']}, found {' '.join(refs)}"
+            elif nl.outside(refs, lo, hi):
+                yield f"TERM-VALUE {where}: expected {wanted}, found {nl.outside(refs, lo, hi)[0]}"
+        return
+    (a, b), where = rule["nets"], f"{rule['id']} {'/'.join(rule['nets'])}"
+    if rule["form"] == "direct":
+        refs, missing = nl.between("R", a, b), "one resistor across the pair"
+        complete = len(refs) == 1
+    else:
+        rail, missing = rule["rail"], "one resistor from each line to a common node"
+        nodes = {n for _, *ends in nl.two_pin["R"] for n in ends} - {a, b, rail}
+        halves = [(n, nl.between("R", a, n), nl.between("R", b, n)) for n in sorted(nodes)]
+        halves = [h for h in halves if h[1] and h[2]]
+        refs = [r for h in halves for r in h[1] + h[2]]
+        complete = len(refs) == 2
+    if not refs:
+        yield f"TERM-MISSING {where}: expected {missing}, found none"
+    elif not complete:
+        yield f"TERM-EXTRA {where}: expected {missing}, found {' '.join(refs)}"
+    else:
+        if nl.outside(refs, lo, hi):
+            yield f"TERM-VALUE {where}: expected {wanted}, found {' '.join(nl.outside(refs, lo, hi))}"
+        if rule["form"] == "common_node" and not nl.between("C", halves[0][0], rail):
+            yield f"TERM-MISSING {where}: expected a capacitor from the common node to {rail}, found none"
+
+
+def check_capacitor(nl, rule, rules):
+    """Count the capacitors in range. A capacitor that fits no rule of this pair of nets is named, because a
+    wrong value and a missing part need different repairs."""
+    def fits(ref, r):
+        return not nl.outside([ref], *limits(r, "farads_min", "farads_max"))
+    pair = {rule["rail"], rule["return"]}
+    fitted = nl.between("C", rule["rail"], rule["return"])
+    good = [c for c in fitted if fits(c, rule)]
+    if len(good) >= rule["min_count"]:
+        return
+    same_pair = [r for r in rules if {r["rail"], r["return"]} == pair]
+    stray = [f"{c}={nl.parts[c][0]}" for c in fitted if not any(fits(c, r) for r in same_pair)]
+    yield (f"{'CAP-VALUE' if stray else 'CAP-MISSING'} {rule['id']} {rule['rail']}-{rule['return']}: expected at least "
+           f"{rule['min_count']} of {rule['farads_min']:g} to {rule['farads_max']:g} F, found {len(good)}"
+           + (f" and {' '.join(stray)}" if stray else ""))
+
+
+def check(netlist, edge, balls, rules):
+    """(errors, summary). Raises when it cannot run."""
+    edge = read_table(edge, "pin", "net", PINS)
+    balls = read_table(balls, "ball", "function", BALLS)
+    rules = read_rules(rules)
+    nl = Netlist(netlist)
+    errors, j1, drams = [], rules["parts"]["edge"], rules["parts"]["dram"]
+    for ref in [j1, *drams]:
+        if ref not in nl.parts:
+            errors.append(f"PART-MISSING {ref}: expected in the schematic, found none")
+    if j1 in nl.parts:
+        errors += check_edge(nl, j1, edge)
+    for ref, byte in drams.items():
+        if ref in nl.parts:
+            errors += check_dram(nl, ref, byte, balls, limits(rules["zq"], "ohms_min", "ohms_max"))
+    for rule in rules["termination"]:
+        errors += check_termination(nl, rule)
+    for rule in rules["capacitors"]:
+        errors += check_capacitor(nl, rule, rules["capacitors"])
+    return errors, (f"compared {len(edge)} edge pads, {len(drams)} DRAM of {len(balls)} balls, "
+                    f"{len(rules['termination'])} termination rules, {len(rules['capacitors'])} capacitor rules")
+
+
+def main():
+    p = argparse.ArgumentParser(description="Compare a KiCad netlist with the reference tables and the rules.")
+    for name in ("netlist", "edge", "balls", "rules"):
+        p.add_argument(f"--{name}", required=True)
+    args = p.parse_args()
+    try:
+        errors, summary = check(args.netlist, args.edge, args.balls, args.rules)
+    except Exception as e:  # any exception: Python would end with 1, and a crash must not look like a design error
+        print(f"CANNOT-CHECK {type(e).__name__}: {e}")
+        return 2
+    print("\n".join([*errors, f"{'FAIL' if errors else 'PASS'}: {len(errors)} design errors; {summary}"]))
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

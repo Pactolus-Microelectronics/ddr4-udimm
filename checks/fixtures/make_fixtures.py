@@ -1,0 +1,167 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Write the KiCad 10 test circuits: one good sheet, and three that differ from it by exactly one fault.
+
+  python checks/fixtures/make_fixtures.py          write the four sheets
+  python checks/fixtures/make_fixtures.py --check  write nothing; fail if a committed sheet would change
+
+These sheets are TEST CIRCUITS for the checker. They are not the module design, and the values of their parts
+are invented. The nets of the card edge and of the one DRAM are taken from the reference tables. So the good
+sheet agrees with the reference because it was made from it: that it passes shows that the chain from
+KiCad to the checker works, and says nothing about whether the reference is right.
+
+Every pin has a global label on its end, or a no-connect mark. There are no wires, so one label is one fact.
+"""
+import csv
+import pathlib
+import sys
+import uuid
+
+HERE = pathlib.Path(__file__).resolve().parent
+REFERENCE = HERE.parent.parent / "reference"
+SHEET = "fixture.kicad_sch"
+GRID = 2.54
+
+# Nets of the DRAM balls in this circuit, where the net does not have the name of the ball's function.
+# U1 is byte 0. The data lines are in straight order here; the unit tests cover the swaps.
+BALL_NET = {"VDDQ": "VDD", "VSSQ": "VSS", "CK_t": "CK0_t", "CK_c": "CK0_c", "CKE": "CKE0", "CS_n": "CS0_n",
+            "ODT": "ODT0", "DQS_t": "DQS0_t", "DQS_c": "DQS0_c", "DM_n": "DM0_n", "ZQ": "ZQ_U1", "TEN": "VSS"}
+
+# Reference, value, the nets of its two pins. The numbers belong to rules.json in this folder.
+PARTS = [
+    ("R1", "51", "A0", "VTT"),
+    ("R2", "51R", "A1", "VTT"),
+    ("R3", "51", "BG0", "VTT"),
+    ("R4", "75", "CK0_t", "CK0_MID"),
+    ("R5", "75", "CK0_c", "CK0_MID"),
+    ("R6", "300", "ZQ_U1", "VSS"),
+    ("C1", "150n", "CK0_MID", "VDD"),
+    ("C2", "150n", "VDD", "VSS"),
+    ("C3", "0.15uF", "VDD", "VSS"),
+    ("C4", "3u3", "VPP", "VSS"),
+]
+
+# The faults: one change to the good circuit each.
+MOVE_PAD = {"wrong-pin": ("239", "VDD")}   # the fault of version 1: this pad must be VSS
+LEAVE_OUT = {"missing-termination": "R2", "missing-capacitor": "C3"}
+CASES = ["good", *MOVE_PAD, *LEAVE_OUT]
+
+
+def uid(name):
+    """The same name always gives the same UUID, so a new run does not change the files."""
+    return uuid.uuid5(uuid.NAMESPACE_URL, "ddr4-udimm-test-circuit/" + name)
+
+
+def text_at(x, y, size=1.27, extra=""):
+    return f"(at {x:g} {y:g} 0) (effects (font (size {size} {size})){extra})"
+
+
+def library_symbol(name, pins, half_width):
+    """pins: [(number, x, y, angle)] with y up, as in the symbol editor. The pin name is only its number."""
+    ys = [y for _, _, y, _ in pins]
+    top, bottom = max(ys) + GRID, min(ys) - GRID
+    out = [f'\t\t(symbol "Test:{name}" (exclude_from_sim no) (in_bom yes) (on_board yes)']
+    for key, value in (("Reference", name[0]), ("Value", name), ("Footprint", ""), ("Datasheet", "")):
+        out.append(f'\t\t\t(property "{key}" "{value}" {text_at(0, top, extra=" (hide yes)")})')
+    out.append(f'\t\t\t(symbol "{name}_0_1" (rectangle (start {-half_width:g} {top:g}) (end {half_width:g} {bottom:g})'
+               f' (stroke (width 0.254) (type default)) (fill (type none))))')
+    out.append(f'\t\t\t(symbol "{name}_1_1"')
+    font = "(effects (font (size 1.27 1.27)))"
+    for number, x, y, angle in pins:
+        out.append(f'\t\t\t\t(pin passive line (at {x:g} {y:g} {angle}) (length {GRID})'
+                   f' (name "{number}" {font}) (number "{number}" {font}))')
+    return "\n".join([*out, "\t\t\t)", "\t\t)"])
+
+
+def two_sides(numbers):
+    """Pins in two columns: the first half on the left, the second half on the right, from the top down."""
+    half = (len(numbers) + 1) // 2
+    x = 6 * GRID
+    return [(n, -x if i < half else x, -GRID * (i % half), 0 if i < half else 180) for i, n in enumerate(numbers)]
+
+
+def placed(root, name, ref, value, x, y, pins, nets):
+    """A symbol at x, y and, on the end of each pin, its label or its no-connect mark. On a sheet y is down."""
+    out = [f'\t(symbol (lib_id "Test:{name}") (at {x:g} {y:g} 0) (unit 1) (exclude_from_sim no) (in_bom yes)'
+           f' (on_board yes) (dnp no) (uuid "{uid(ref)}")',
+           f'\t\t(property "Reference" "{ref}" {text_at(x, y - 3 * GRID)})',
+           f'\t\t(property "Value" "{value}" {text_at(x, y - 2 * GRID)})',
+           f'\t\t(property "Footprint" "" {text_at(x, y, extra=" (hide yes)")})',
+           f'\t\t(property "Datasheet" "" {text_at(x, y, extra=" (hide yes)")})',
+           f'\t\t(instances (project "fixture" (path "/{root}" (reference "{ref}") (unit 1))))', "\t)"]
+    for number, px, py, _ in pins:
+        net, where = nets[number], f"(at {x + px:g} {y - py:g}"
+        if net is None:
+            out.append(f'\t(no_connect {where}) (uuid "{uid(f"{ref}.{number}")}"))')
+        else:
+            left = px < 0
+            out.append(f'\t(global_label "{net}" (shape passive) {where} {180 if left else 0}) (effects (font (size 1.27'
+                       f' 1.27)) (justify {"right" if left else "left"})) (uuid "{uid(f"{ref}.{number}")}"))')
+    return "\n".join(out)
+
+
+def read(path, key, column):
+    with open(path, encoding="utf-8", newline="") as f:
+        return {r[key]: r[column] for r in csv.DictReader(f)}
+
+
+def circuit(case, edge_csv, balls_csv):
+    """One test circuit as data: {pad: net} of J1, {ball: net} of U1 (None = unconnected), and the other parts."""
+    edge = {pad: None if net in ("NC", "RFU") or net.startswith("TDQS") else net
+            for pad, net in read(edge_csv, "pin", "net").items()}
+    balls = {ball: None if f in ("NC", "RFU", "TDQS_c") else BALL_NET.get(f, f)
+             for ball, f in read(balls_csv, "ball", "function").items()}
+    if case in MOVE_PAD:
+        pad, net = MOVE_PAD[case]
+        edge[pad] = net
+    return edge, balls, [p for p in PARTS if p[0] != LEAVE_OUT.get(case)]
+
+
+def sheet(case, edge_csv, balls_csv):
+    """The text of one test circuit."""
+    edge, balls, parts = circuit(case, edge_csv, balls_csv)
+    root = uid("root")
+    j1, u1 = two_sides(list(edge)), two_sides(list(balls))
+    small = [("1", -3 * GRID, 0, 0), ("2", 3 * GRID, 0, 180)]
+    out = [f'(kicad_sch (version 20260306) (generator "make_fixtures") (generator_version "10.0") (uuid "{root}")',
+           '\t(paper "A1")',
+           '\t(title_block (title "TEST CIRCUIT - NOT THE MODULE DESIGN")',
+           '\t\t(comment 1 "SPDX-License-Identifier: Apache-2.0")',
+           '\t\t(comment 2 "Made by checks/fixtures/make_fixtures.py. Do not edit.")',
+           '\t)',
+           '\t(lib_symbols',
+           library_symbol("J_EDGE_288", j1, 5 * GRID),
+           library_symbol("U_DRAM_78", u1, 5 * GRID),
+           library_symbol("R_2PIN", small, 2 * GRID),
+           library_symbol("C_2PIN", small, 2 * GRID),
+           '\t)',
+           f'\t(text "TEST CIRCUIT - NOT THE MODULE DESIGN\\nPart values are invented for the test of the checker."'
+           f' (exclude_from_sim no) {text_at(300 * 1.27, 20 * 1.27, 5)} (uuid "{uid("text")}"))',
+           placed(root, "J_EDGE_288", "J1", "TEST_EDGE", 40 * GRID, 20 * GRID, j1, edge),
+           placed(root, "U_DRAM_78", "U1", "TEST_DRAM", 100 * GRID, 20 * GRID, u1, balls)]
+    for ref, value, a, b in parts:
+        row = [p[0] for p in PARTS].index(ref)     # a part keeps its place when another one is left out
+        out.append(placed(root, f"{ref[0]}_2PIN", ref, value, 160 * GRID, (20 + 8 * row) * GRID, small, {"1": a, "2": b}))
+    out += ['\t(sheet_instances (path "/" (page "1")))', "\t(embedded_fonts no)", ")"]
+    return "\n".join(out) + "\n"
+
+
+def main():
+    changed = []
+    for case in CASES:
+        path = HERE / case / SHEET
+        text = sheet(case, REFERENCE / "edge_pins.csv", REFERENCE / "dram_balls_x8.csv").encode()
+        if "--check" in sys.argv:
+            if not path.exists() or path.read_bytes() != text:
+                changed.append(case)
+        else:
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(text)
+    for case in changed:
+        print(f"{case}/{SHEET} is not what make_fixtures.py gives")
+    if not changed:
+        print(f"{len(CASES)} test circuits are what make_fixtures.py gives")
+    return 1 if changed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

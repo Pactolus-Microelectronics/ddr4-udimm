@@ -1,0 +1,303 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Tests of the checks.   python -m unittest discover -s checks -v
+
+KiCadChain is the proof that the checks catch a fault: KiCad itself reads each test circuit and exports the
+netlist. It needs docker. Without docker it is skipped on a desk, but on GitHub Actions it fails.
+The other tests need only Python. They give the checker netlists that are written here, for faults that have no
+sheet of their own.
+"""
+import csv
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from xml.sax.saxutils import quoteattr
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "checks"), str(ROOT / "checks" / "fixtures")]
+import check_repo  # noqa: E402
+import check_spec  # noqa: E402
+import make_fixtures  # noqa: E402
+from check_design import Netlist, parse_value  # noqa: E402
+
+EDGE, BALLS = ROOT / "reference" / "edge_pins.csv", ROOT / "reference" / "dram_balls_x8.csv"
+RULES = ROOT / "checks" / "fixtures" / "rules.json"
+ERROR = re.compile(r"^[A-Z]+-[A-Z]+ ")
+
+# What each faulty circuit must give: this line, and no other error.
+EXPECTED = {
+    "wrong-pin": "EDGE-NET J1.239: expected VSS, found VDD",
+    "missing-termination": "TERM-MISSING T-TEST-CA A1: expected one resistor to VTT, found none",
+    "missing-capacitor": "CAP-MISSING C-TEST-VDD VDD-VSS: expected at least 2 of 1.4e-07 to 1.6e-07 F, found 1",
+}
+
+
+def errors(text):
+    return [line for line in text.splitlines() if ERROR.match(line)]
+
+
+class KiCadChain(unittest.TestCase):
+    """sheet -> kicad-cli -> netlist -> check_design.py"""
+
+    @classmethod
+    def setUpClass(cls):
+        if not shutil.which("docker") and not os.environ.get("GITHUB_ACTIONS"):
+            raise unittest.SkipTest("no docker here: the KiCad tests run on GitHub Actions")
+        cls.out = pathlib.Path(tempfile.mkdtemp(prefix="test-", dir=ROOT))  # the container sees only ROOT
+        cls.addClassCleanup(shutil.rmtree, cls.out)
+
+    def run_design(self, sheet, name):
+        sheet, out = (p.relative_to(ROOT).as_posix() for p in (sheet, self.out / name))
+        r = subprocess.run(["checks/run_design.sh", sheet, RULES.relative_to(ROOT).as_posix(), out], cwd=ROOT,
+                           capture_output=True, encoding="utf-8")
+        return r.returncode, r.stdout, r.stdout + r.stderr
+
+    def test_good_circuit_passes(self):
+        code, out, all_ = self.run_design(ROOT / "checks/fixtures/good/fixture.kicad_sch", "good")
+        self.assertEqual((code, errors(out)), (0, []), all_)
+        self.assertIn("PASS: 0 design errors", out)
+
+    def test_each_fault_is_caught_and_nothing_else(self):
+        self.assertEqual(set(EXPECTED), set(make_fixtures.CASES) - {"good"})
+        for case, line in EXPECTED.items():
+            with self.subTest(case):
+                code, out, all_ = self.run_design(ROOT / "checks/fixtures" / case / "fixture.kicad_sch", case)
+                self.assertEqual((code, errors(out)), (1, [line]), all_)
+                self.assertIn("FAIL: 1 design errors", out)
+
+    def test_electrical_rules_turn_the_run_red(self):
+        """A pin that is left open without a no-connect mark: the nets are right, but ERC must stop the run."""
+        good = (ROOT / "checks/fixtures/good/fixture.kicad_sch").read_text(encoding="utf-8")
+        open_pin = re.sub(r"\t\(no_connect .*\n", "", good, count=1)
+        self.assertNotEqual(open_pin, good)
+        sheet = self.out / "fixture.kicad_sch"
+        sheet.write_text(open_pin, encoding="utf-8", newline="\n")
+        code, out, all_ = self.run_design(sheet, "open-pin")
+        self.assertEqual(code, 5, all_)
+        self.assertIn("PASS: 0 design errors", out)
+        self.assertIn("pin_not_connected", out)
+
+    def test_kicad_sees_every_pad_as_written(self):
+        """Without the checker and without the reference: each pad has a net of its own name, and the netlist of
+        KiCad must give exactly these. It shows that no label misses its pin and that the sheet has no ERC message."""
+        pads = {"pin": [str(n) for n in range(1, 289)], "ball": [r + c for r in "ABCDEFGHJKLMN" for c in "123789"]}
+        for key, column in (("pin", "net"), ("ball", "function")):
+            rows = "".join(f"{p},{key.upper()}_{p}\n" for p in pads[key])
+            (self.out / f"{key}.csv").write_text(f"{key},{column}\n{rows}", encoding="utf-8")
+        sheet, netlist = self.out / "pads.kicad_sch", self.out / "pads.xml"
+        sheet.write_bytes(make_fixtures.sheet("good", self.out / "pin.csv", self.out / "ball.csv").encode())
+        names = [p.relative_to(ROOT).as_posix() for p in (netlist, sheet, self.out / "pads.rpt")]
+        export = ["sch", "export", "netlist", "--format", "kicadxml", "--output", names[0], names[1]]
+        erc = ["sch", "erc", "--severity-all", "--exit-code-violations", "--output", names[2], names[1]]
+        for args in (export, erc):
+            r = subprocess.run(["checks/kicad-cli.sh", *args], cwd=ROOT, capture_output=True, encoding="utf-8")
+            report = self.out / "pads.rpt"
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr + (report.read_text() if report.exists() else ""))
+        found = Netlist(netlist).net_of
+        wanted = {("J1", p): f"PIN_{p}" for p in pads["pin"]} | {("U1", b): f"BALL_{b}" for b in pads["ball"]}
+        for ref, _, a, b in make_fixtures.PARTS:
+            wanted |= {(ref, "1"): a, (ref, "2"): b}
+        self.assertEqual(found, wanted)
+
+    def test_unreadable_sheet_is_not_a_pass(self):
+        sheet = self.out / "broken.kicad_sch"
+        sheet.write_text("(kicad_sch (version 20260306)", encoding="utf-8")
+        code, out, all_ = self.run_design(sheet, "broken")
+        self.assertNotEqual(code, 0, all_)
+        self.assertNotIn("PASS", out)
+
+
+class Checker(unittest.TestCase):
+    """The checker alone, run as a program, on netlists written here."""
+
+    def setUp(self):
+        self.dir = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def circuit(self):
+        """The good test circuit as {(reference, pad): net or None} and {reference: value}."""
+        edge, balls, parts = make_fixtures.circuit("good", EDGE, BALLS)
+        pads = {("J1", p): n for p, n in edge.items()} | {("U1", b): n for b, n in balls.items()}
+        for ref, _, a, b in parts:
+            pads |= {(ref, "1"): a, (ref, "2"): b}
+        return pads, {"J1": "x", "U1": "x"} | {p[0]: p[1] for p in parts}
+
+    def check(self, pads, values, dnp=(), netlist=None, **files):
+        nets = {}
+        for (ref, pad), net in pads.items():
+            nets.setdefault(net or f"unconnected-({ref}-Pad{pad})", []).append((ref, pad))
+        xml = ["<export><components>"]
+        for ref, value in values.items():
+            mark = '<property name="dnp"/>' if ref in dnp else ""
+            xml.append(f"<comp ref={quoteattr(ref)}><value>{value}</value>{mark}</comp>")
+        xml.append("</components><nets>")
+        for net, members in nets.items():
+            nodes = "".join(f"<node ref={quoteattr(r)} pin={quoteattr(p)}/>" for r, p in members)
+            xml.append(f"<net name={quoteattr(net)}>{nodes}</net>")
+        xml.append("</nets></export>")
+        path = self.dir / "netlist.xml"
+        path.write_text("".join(xml) if netlist is None else netlist, encoding="utf-8")
+        files = {"netlist": path, "edge": EDGE, "balls": BALLS, "rules": RULES} | files
+        args = [x for k, v in files.items() for x in (f"--{k}", v)]
+        r = subprocess.run([sys.executable, ROOT / "checks/check_design.py", *args], capture_output=True, encoding="utf-8")
+        self.assertEqual(r.stderr, "")
+        return r.returncode, errors(r.stdout)
+
+    def ball(self, function):
+        with open(BALLS, encoding="utf-8", newline="") as f:
+            return "U1", next(r["ball"] for r in csv.DictReader(f) if r["function"] == function)
+
+    def expect_one(self, start, pads, values, **more):
+        code, lines = self.check(pads, values, **more)
+        self.assertEqual((code, len(lines)), (1, 1), lines)
+        self.assertTrue(lines[0].startswith(start), lines)
+
+    def test_good(self):
+        self.assertEqual(self.check(*self.circuit()), (0, []))
+
+    def test_allowed_data_swaps(self):
+        pads, values = self.circuit()
+        for i, net in enumerate([6, 5, 7, 4, 3, 1, 2, 0]):      # the nibbles exchanged, other order in each
+            pads[self.ball(f"DQ{i}")] = f"DQ{net}"
+        self.assertEqual(self.check(pads, values), (0, []))
+
+    def test_forbidden_data_swaps(self):
+        pads, values = self.circuit()
+        pads[self.ball("DQ0")], pads[self.ball("DQ4")] = "DQ4", "DQ0"
+        code, lines = self.check(pads, values)
+        self.assertEqual((code, [x.split(":")[0] for x in lines]), (1, ["BALL-NIBBLE U1.DQ0-3", "BALL-NIBBLE U1.DQ4-7"]))
+        for wrong in ("DQ8", "DQ1"):                            # another byte; two balls on one line
+            pads, values = self.circuit()
+            pads[self.ball("DQ0")] = wrong
+            self.expect_one("BALL-NET U1.", pads, values)
+
+    def test_fixed_balls(self):
+        for function, wrong in (("DQS_t", "DQS1_t"), ("DM_n", "DM1_n"), ("A0", "A1"), ("VPP", "VDD"), ("TEN", "VDD"),
+                                ("TEN", None), ("ZQ", "VSS"), ("ZQ", None)):
+            with self.subTest(function, wrong=wrong):
+                pads, values = self.circuit()
+                pads[self.ball(function)] = wrong
+                self.expect_one("ZQ-RES U1." if function == "ZQ" else "BALL-NET U1.", pads, values)
+
+    def test_zq_value_and_sharing(self):
+        pads, values = self.circuit()
+        self.expect_one("ZQ-RES U1.", pads, values | {"R6": "240"})
+        pads |= {("R9", "1"): "ZQ_U1", ("R9", "2"): "VPP"}
+        self.expect_one("ZQ-RES U1.", pads, values | {"R9": "300"})
+
+    def test_net_names_are_exact(self):
+        pads, values = self.circuit()
+        pads[("J1", "239")] = "/VSS"
+        self.expect_one("EDGE-NET J1.239:", pads, values)
+
+    def test_nc_pad_on_a_named_net(self):
+        """A power symbol is not in the netlist, so the pad is alone on its net, but the net has a name."""
+        pads, values = self.circuit()
+        pad = next(k for k, net in pads.items() if k[0] == "J1" and net is None)
+        pads[pad] = "SOME_SUPPLY"
+        self.expect_one(f"EDGE-NET J1.{pad[1]}: expected unconnected", pads, values)
+
+    def test_terminations(self):
+        pads, values = self.circuit()
+        self.expect_one("TERM-VALUE T-TEST-CA A0", pads, values | {"R1": "47"})
+        self.expect_one("TERM-MISSING T-TEST-CA A0", pads, values, dnp=["R1"])
+        self.expect_one("TERM-VALUE T-TEST-CK0", pads, values | {"R4": "100"})
+        self.expect_one("TERM-MISSING T-TEST-CK0", pads, values, dnp=["R4"])
+        self.expect_one("TERM-MISSING T-TEST-CK0", pads, values, dnp=["C1"])
+        more = pads | {("R9", "1"): "A0", ("R9", "2"): "VTT"}
+        self.expect_one("TERM-EXTRA T-TEST-CA A0", more, values | {"R9": "51"})
+
+    def test_termination_across_the_pair(self):
+        pads, values = self.circuit()
+        rules = json.loads(RULES.read_text(encoding="utf-8"))
+        rules["termination"][1]["form"] = "direct"
+        path = self.dir / "direct.json"
+        path.write_text(json.dumps(rules), encoding="utf-8")
+        self.expect_one("TERM-MISSING T-TEST-CK0", pads, values, rules=path)
+        pads |= {("R9", "1"): "CK0_t", ("R9", "2"): "CK0_c"}
+        self.assertEqual(self.check(pads, values | {"R9": "75"}, rules=path), (0, []))
+
+    def test_capacitors(self):
+        pads, values = self.circuit()
+        self.expect_one("CAP-VALUE C-TEST-VDD", pads, values | {"C2": "15n"})
+        self.expect_one("CAP-VALUE C-TEST-VPP", pads, values | {"C4": "3.3"})
+        self.expect_one("CAP-MISSING C-TEST-VDD", pads, values, dnp=["C2"])
+
+    def test_missing_part(self):
+        pads, values = self.circuit()
+        pads = {k: n for k, n in pads.items() if k[0] != "U1"}
+        del values["U1"]
+        self.expect_one("PART-MISSING U1", pads, values)
+
+    def test_cannot_check_is_exit_2(self):
+        pads, values = self.circuit()
+        rules = json.loads(RULES.read_text(encoding="utf-8"))
+        term, cap = rules["termination"][0], rules["capacitors"][0]
+        bad_rules = [{}, rules | {"termination": []}, rules | {"capacitors": []},
+                     {k: v for k, v in rules.items() if k != "zq"},
+                     rules | {"capacitors": [cap | {"min_count": 0}]},
+                     rules | {"termination": [term | {"ohms_min": 0, "ohms_max": 0}]}]
+        short_table = "\n".join(EDGE.read_text(encoding="utf-8").splitlines()[:-1])
+        cases = [{"netlist": x} for x in ("", "not xml", "<export/>", "<export><components/><nets/></export>")]
+        cases += [{k: self.dir / "no-such-file"} for k in ("edge", "balls", "rules")]
+        for i, (kind, text) in enumerate([*(("rules", json.dumps(r)) for r in bad_rules), ("rules", ""),
+                                          ("edge", short_table), ("edge", "pin,net\n"), ("edge", "")]):
+            path = self.dir / f"bad{i}"
+            path.write_text(text, encoding="utf-8")
+            cases.append({kind: path})
+        for case in cases:
+            with self.subTest(case):
+                self.assertEqual(self.check(pads, values, **case)[0], 2)
+        r = subprocess.run([sys.executable, ROOT / "checks/check_design.py", "--netlist", self.dir / "none",
+                            "--edge", EDGE, "--balls", BALLS, "--rules", RULES], capture_output=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+
+class Values(unittest.TestCase):
+    def test_resistors(self):
+        for text, ohms in {"36": 36, "36R": 36, "4k7": 4700, "4.7k": 4700, "0R": 0, "240R 1%": 240, "1M": 1e6,
+                           "36.5": 36.5, "36 ohm": 36, "36ohm": 36, "36\u03a9": 36, "2R2": 2.2, "240/1%": 240}.items():
+            self.assertAlmostEqual(parse_value(text, "R"), ohms, msg=text)
+        for text in ("", "R", "100n", "4.7k5", "DNP", "36F", "-36", None):
+            self.assertIsNone(parse_value(text, "R"), text)
+
+    def test_capacitors(self):
+        for text, pf in {"100n": 1e5, "0.1uF": 1e5, "2.2uF": 2.2e6, "2u2": 2.2e6, "22p": 22, "100nF/16V": 1e5,
+                         "1\u00b5F": 1e6, "1\u03bcF": 1e6, "1F": 1e12}.items():
+            self.assertAlmostEqual(parse_value(text, "C") * 1e12, pf, delta=pf * 1e-9, msg=text)
+        for text in ("", "100", "36R", "4k7", "0.1u5", "DNP", None):
+            self.assertIsNone(parse_value(text, "C"), text)
+
+
+class Files(unittest.TestCase):
+    def test_strays(self):
+        sub, top = "hardware/power.kicad_sch", check_repo.DESIGN
+        good = ["archive/v1/a.kicad_pcb", "checks/fixtures/good/fixture.kicad_sch", "a.md"]
+        self.assertEqual(check_repo.strays(good), [])
+        self.assertEqual(len(check_repo.strays([sub])), 1)
+        self.assertEqual(check_repo.strays([sub, top]), [])
+        self.assertEqual(len(check_repo.strays([top, "other/x.kicad_pro"])), 1)
+
+    def test_spec_form(self):
+        header = check_spec.COLUMNS["limits.csv"]
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "limits.csv"
+            for body, codes in {
+                f"{header}\nL1,t,q,c,1,2,V,Doc,Rev. A,7,sourced\nL2,t,q,c,1,2,V,,,,proposed\n": [],
+                f"{header}\nL1,t,q,c,1,2,V,Doc,Rev. A,,sourced\n": ["SPEC-SOURCE"],
+                f"{header}\nL1,t,q,c,1,2,V,Doc,Rev. A,7,certain\n": ["SPEC-STATUS"],
+                f"{header}\nL1,t,q,c,1,2,V,,,,derived\nL1,t,q,c,1,2,V,,,,derived\n": ["SPEC-ID"],
+                f"{header}\nL1,t,q\n": ["SPEC-COLUMNS"],
+                f"{header}\n": ["SPEC-EMPTY"],
+                "": ["SPEC-COLUMNS"],
+            }.items():
+                path.write_text(body, encoding="utf-8")
+                self.assertEqual([p.split()[0] for p in check_spec.check_csv(path)], codes, body)
+
+
+if __name__ == "__main__":
+    unittest.main()
