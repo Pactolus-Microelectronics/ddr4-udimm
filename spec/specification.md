@@ -12,10 +12,8 @@ chips, and room for a ninth chip for ECC. The same lines, for a program, are in
 - **Status.** *sourced*: the document says it on that page. *derived*: we worked it out from the sources, and the
   way is under [Derivations](#derivations). *proposed*: no public source gives it for a module. Where the
   owner has accepted the proposal, the source column says "Accepted by the owner, 1 January 2027". Where the
-  owner gave the value, it says "Decided by the owner, 1 January 2027". Two groups
-  are still open. Capacitors: the owner answered the proposal with values for VDD and did not object to the other counts. The values
-  of C-VPP, C-VPP-BULK, C-VTT, C-VTT-BULK, C-VREFCA and C-VDDSPD were chosen here and wait for the owner. No answer at all yet:
-  D-TOPCORNER, D-HOLE, D-PLATING, D-BEVEL, E-EVENT and E-PIN7-VSS.
+  owner gave the value, it says "Decided by the owner, 1 January 2027". Four
+  lines have no answer yet: D-TOPCORNER, D-HOLE, D-PLATING and D-BEVEL. They wait for JEDEC MO-309, which was not read.
 - **Source.** A short key and the page number printed on the page. The keys are under [Sources](#sources).
 - **Parts.** J1 is the card edge. U1 to U8 are the DRAMs of bytes 0 to 7. U9 is the ECC DRAM. U10 is the SPD chip.
 - Which pin number carries which signal is in `reference/`, and not here.
@@ -68,7 +66,7 @@ The lines T-, C-, B-ZQ and B-TEN have a plain form in the columns `value` and `u
 |---|---|---|
 | `LOW-HIGH` | `33-39` | the smallest and the largest value allowed |
 | `VALUE` | `0.1` | only this value: LOW and HIGH are the same |
-| `N9/N8 x VALUE` | `45/40 x 1` | at least N9 capacitors of this value on the board with nine DRAMs, at least N8 with eight |
+| `N9/N8 x VALUE` | `45/40 x 2.2` | at least N9 capacitors of this value on the board with nine DRAMs, at least N8 with eight |
 
 - C- lines always have both counts and one value, no range. T- and B- lines have no count. In `rules.json`, N9 is `min_count` and N8 is `min_count_no_ecc`.
   Without `min_count_no_ecc`, N8 is the same as N9.
@@ -227,7 +225,7 @@ TE drawing. JEDEC MO-309 is the real outline. Micron calls its drawing "for refe
 | D-HOLE | Holes near the lower corners | Micron, Samsung, SK hynix and Kingston draw one near each lower corner, and the places they print differ. TE's module layout has none. No source says what they are for. Proposal: no holes, as in the TE layout, until MO-309 is read. | 0 holes | TE sheet 2, MU16 24, KI 2, HY 77, SAE 79 | proposed |
 | D-KEEP-LOW | Zone without parts, above the contacts | From the lowest edge upward. | 4.00 min mm | TE sheet 2 | sourced |
 | D-KEEP-END | Zone without parts, at the two ends | 2.80 up to a height of 17.60, then 2.50. | 2.80; 2.50 min mm | TE sheet 2 | sourced |
-| D-COMP | Height of parts, each side | Measured from the face of the board. | 1.20 max mm | TE sheet 2, SAE 79 | sourced |
+| D-COMP | Height of parts, each side | Measured from the face of the board. The limit counts for the maximum height of a part in its data sheet, not for the typical height. The solder under the part is not included in our check. Parts that fit are in spec/parts.csv, and check_spec.py compares their heights with this line. | 1.20 max mm | TE sheet 2, SAE 79 | sourced |
 | D-TOTAL | Thickness with parts on both sides | See the item. | 3.90 max mm | MU16 24, HY 77, TE sheet 2 | sourced |
 | D-PLATING | Contact plating | No module sheet gives a thickness with a clear unit. Proposal: hard gold of 0.76 um (30 microinch) over nickel. TE offers this gold thickness for the contacts of the socket. | 0.76 min um | TE sheet 1 | proposed |
 | D-BEVEL | Bevel of the lower edge | Not found in a public source. It must come from JEDEC MO-309. No value is proposed. | missing | - | proposed |
@@ -244,8 +242,8 @@ TE drawing. JEDEC MO-309 is the real outline. Micron calls its drawing "for refe
 | E-PADS | Net of each pad of U10 | Direct wires: 1 SA0, 2 SA1, 3 SA2, 4 VSS, 5 SDA, 6 SCL, 8 VDDSPD. Three makers print the same order. The exposed pad is VSS (E-EP). Its number 9 is our name for the footprint; the makers print no number. Pad 7: see E-PIN7. | 1-6, 8, 9 pads | ST 6, RE 8, ON 1, MU8 8 | sourced |
 | E-PIN7 | Pad 7 of the package | EVENT (TSE2004 class), NC (ST) or write protect (onsemi). onsemi asks to tie it directly to VCC or GND, so it must not float: see E-EVENT and E-PIN7-VSS. | EVENT; NC; WP | RE 8, ST 6, ON 4 | sourced |
 | E-TS | Temperature sensor | Samsung and SK hynix fit one on ECC modules and none on modules without ECC. Accepted by the owner: the same. | ECC build only | SAE 10, HY 13, HY 15, Accepted by the owner, 1 January 2027 | proposed |
-| E-EVENT | Pad 7 to EVENT_n, option position 1 | An option resistor from pad 7 to the edge. Fitted only if the SPD chip has a temperature sensor. Samsung and SK hynix do this. Proposal: 0 ohm. | 0 ohm | SAE 10, HY 13, HY 15 | proposed |
-| E-PIN7-VSS | Pad 7 to VSS, option position 2 | An option resistor from pad 7 to VSS. Fitted only if the SPD chip has no sensor. On the onsemi chip, low means that writing is allowed. Micron ties this pad to VSS on its module. Fit exactly one of the two positions, never both: both would hold EVENT_n low. Proposal: 0 ohm. | 0 ohm | MU8 8, ON 4 | proposed |
+| E-EVENT | Pad 7 to EVENT_n, option position 1 | An option resistor from pad 7 to the edge. Fitted only if the SPD chip has a temperature sensor. Samsung and SK hynix do this. Accepted by the owner: 0 ohm. | 0 ohm | SAE 10, HY 13, HY 15, Accepted by the owner, 1 January 2027 | proposed |
+| E-PIN7-VSS | Pad 7 to VSS, option position 2 | An option resistor from pad 7 to VSS. Fitted only if the SPD chip has no sensor. On the onsemi chip, low means that writing is allowed. Micron ties this pad to VSS on its module. Fit exactly one of the two positions, never both: both would hold EVENT_n low. Accepted by the owner: 0 ohm. | 0 ohm | MU8 8, ON 4, Accepted by the owner, 1 January 2027 | proposed |
 | E-EP | Exposed pad under the package | Connect it to VSS. onsemi prints it as VSS, Renesas says that JEDEC suggests ground, and ST allows VSS or open. | VSS | ON 1, RE 8, ST 30 | sourced |
 | E-CONTENT | Contents, needed later | Bytes 0-127: chip and timing data. 128-255: data of this kind of module. 256-319: reserved, 00h. 320-383: maker data. 384-511: free for the user. | 0 to 511 byte | MU16 15 | sourced |
 | E-ID | Module maker field (Module Manufacturer's ID Code, bytes 320-321) | 00h in both bytes until the project has its own JEDEC ID. Never the ID of another company. The real name stands in the module part number (bytes 329-348). | 00h | SQR 19, AQD 14, I2C lines 2259-2274, Accepted by the owner, 1 January 2027 | proposed |
@@ -268,27 +266,36 @@ accepted the start values on 1 January 2027. The ranges stay, and the simulation
 
 ## Capacitors
 
-The place is sourced, count and value are proposed. "45/40 x 1 uF" means: at least 45 capacitors of 1 uF with ECC
-and at least 40 without. Every line has one fixed value and no range. The owner gave the two values for VDD. The values for
-VPP, VTT, VREFCA and VDDSPD were chosen here and wait for the owner. The reasons are under [Derivations](#derivations).
+The place is sourced, count and value are proposed. "45/40 x 2.2 uF" means: at least 45 capacitors of 2.2 uF with ECC
+and at least 40 without. Every line has one fixed value and no range. The owner gave the values for VDD and VTT and accepted the
+others. The reasons are under [Derivations](#derivations). Parts that fit under D-COMP are in `parts.csv`; none of them is ordered.
 
-- These are **start values**. The simulation decides. If it needs another value, change it by pull request **before** the run
-  that has to pass, and not after it.
-- They are **nominal** values, as printed on the part. The tolerance and the loss of capacitance under DC voltage are not in
-  them. For VDD they are worked out in `limits.md` under
-  "Check of the VDD start values": with all losses at their worst, the start values miss the limit at DDR4-3200.
+- These are **start values**. The simulation with the chosen parts decides. If it needs another value, change it by pull request
+  **before** the run that has to pass, and not after it.
+- They are **nominal** values, as printed on the part. Tolerance, DC voltage, temperature and age take a part of the capacitance away.
+  `limits.md` works this out.
 - The exact form is under [How a script reads the values](#how-a-script-reads-the-values).
 
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
-| C-VDD | VDD to VSS, at each DRAM | The module sheets show where it goes, and no count or value. NXP: about five for each chip; ISSI: at least two, values 0.01, 0.1 or 1 uF. Five for each of 9 chips. Without U9: 40. Value given by the owner: 1 uF. | 45/40 x 1 uF | MU8 8, NXP 7, ISSI 1-2, Decided by the owner, 1 January 2027 | proposed |
-| C-VDD-BULK | VDD to VSS, bulk | The module sheets show where it goes, and no count or value. ISSI: 4.7 uF as the bulk value. Four along the board. Value given by the owner: 22 uF. | 4/4 x 22 uF | MU8 8, ISSI 2, Decided by the owner, 1 January 2027 | proposed |
-| C-VPP | VPP to VSS, at each DRAM | The module sheets show where it goes, and no count or value. ISSI: 2 to 3 uF for each chip, in parts of 1 uF. Two for each of 9 chips. Without U9: 16. Value chosen here: 1 uF, the part that ISSI names. | 18/16 x 1 uF | MU8 8, ISSI 1 | proposed |
-| C-VPP-BULK | VPP to VSS, bulk | The module sheets show where it goes, and no count or value. One near the edge pins. ISSI: 4.7 uF as the bulk value. Value chosen here: 4.7 uF. | 1/1 x 4.7 uF | MU8 8, ISSI 2 | proposed |
-| C-VTT | VTT to VDD, at the resistors | The module sheets show where it goes, and no count or value. They go to VDD. ISSI: 0.1 uF for two resistors; TI: 1 uF for two. 13 for 26 resistors. Value chosen here: 1 uF, as TI. | 13/13 x 1 uF | MU8 8, SAE 10, ISSI 1, TI 10 | proposed |
-| C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. One at each end. Value chosen here: 22 uF, because with 4.7 uF the largest current, 0.993 A at 250 kHz, gives more than the 20 mV of PWR-14. NXP also asks for 47 to 220 uF at each end. Not followed here; the reason is under Derivations. | 2/2 x 22 uF | MU8 8, ISSI 1, NXP 3 | proposed |
-| C-VREFCA | VREFCA to VDD, at each DRAM | The module sheets show where it goes, and no count or value. It goes to VDD. ISSI, TI and NXP: 0.1 uF at each chip. Without U9: 8. | 9/8 x 0.1 uF | MU8 8, SAE 10, ISSI 1, TI 14, NXP 3 | proposed |
-| C-VDDSPD | VDDSPD to VSS, at the SPD chip | The module sheets show where it goes, and no count or value. ST: 10 to 100 nF, close to the chip. One. Value chosen here: 0.1 uF, the upper end. | 1/1 x 0.1 uF | MU8 8, ST 8 | proposed |
+| C-VDD | VDD to VSS, at each DRAM | The module sheets show where it goes, and no count or value. NXP: about five for each chip; ISSI: at least two, values 0.01, 0.1 or 1 uF. Five for each of 9 chips. Without U9: 40. Value given by the owner: 2.2 uF, X5R, 6.3 V, size 0402. This is above the largest value that ISSI names here; the reason is under Derivations. Keep the vias very short. | 45/40 x 2.2 uF | MU8 8, NXP 7, ISSI 1-2, Decided by the owner, 1 January 2027 | proposed |
+| C-VDD-BULK | VDD to VSS, bulk | The module sheets show where it goes, and no count or value. ISSI: 4.7 uF as the bulk value. Four along the board. Value given by the owner: 22 uF. Two spare places come on top (P-SPARE-VDD). Keep the vias very short. | 4/4 x 22 uF | MU8 8, ISSI 2, Decided by the owner, 1 January 2027 | proposed |
+| C-VPP | VPP to VSS, at each DRAM | The module sheets show where it goes, and no count or value. ISSI: 2 to 3 uF for each chip, in parts of 1 uF. Two for each of 9 chips. Without U9: 16. Value: 1 uF, the part that ISSI names. Accepted by the owner. | 18/16 x 1 uF | MU8 8, ISSI 1, Accepted by the owner, 1 January 2027 | proposed |
+| C-VPP-BULK | VPP to VSS, bulk | The module sheets show where it goes, and no count or value. One near the edge pins. ISSI: 4.7 uF as the bulk value. Value: 4.7 uF. Accepted by the owner. | 1/1 x 4.7 uF | MU8 8, ISSI 2, Accepted by the owner, 1 January 2027 | proposed |
+| C-VTT | VTT to VDD, at the resistors | The module sheets show where it goes, and no count or value. They go to VDD. ISSI: 0.1 uF for two resistors; TI: 1 uF for two. 13 for 26 resistors. Value given by the owner: 2.2 uF, the same value as in C-VDD. This is above the values of both guides; the reason is under Derivations. Keep the vias very short. | 13/13 x 2.2 uF | MU8 8, SAE 10, ISSI 1, TI 10, Decided by the owner, 1 January 2027 | proposed |
+| C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. One at each end. Value given by the owner: 22 uF, because with 4.7 uF the largest current, 0.993 A at 250 kHz, gives more than the 20 mV of PWR-14. NXP also asks for 47 to 220 uF at each end. Not followed here; the reason is under Derivations. One spare place comes on top (P-SPARE-VTT). Keep the vias very short. | 2/2 x 22 uF | MU8 8, ISSI 1, NXP 3, Decided by the owner, 1 January 2027 | proposed |
+| C-VREFCA | VREFCA to VDD, at each DRAM | The module sheets show where it goes, and no count or value. It goes to VDD. ISSI, TI and NXP: 0.1 uF at each chip. Without U9: 8. Accepted by the owner. | 9/8 x 0.1 uF | MU8 8, SAE 10, ISSI 1, TI 14, NXP 3, Accepted by the owner, 1 January 2027 | proposed |
+| C-VDDSPD | VDDSPD to VSS, at the SPD chip | The module sheets show where it goes, and no count or value. ST: 10 to 100 nF, close to the chip. One. Value: 0.1 uF, the upper end. Accepted by the owner. | 1/1 x 0.1 uF | MU8 8, ST 8, Accepted by the owner, 1 January 2027 | proposed |
+
+## Spare places for capacitors
+
+The owner asked for these on 1 January 2027. They are empty on the first modules. The netlist check does not look for them, so a
+person must. A program that checks them is a job for wave 2.
+
+| Id | Item | What | Value | Source | Status |
+|---|---|---|---|---|---|
+| P-SPARE-VDD | VDD to VSS, spare places for 22 uF | Two empty places for more capacitors like C-VDD-BULK. Draw them in the schematic, mark them "do not populate", and give them copper and vias like the fitted ones. Filled only if the simulation or a measurement asks for it. No program checks today that they are there. | 2 places | Decided by the owner, 1 January 2027 | proposed |
+| P-SPARE-VTT | VTT to VDD, spare place for 22 uF | One empty place for a third capacitor like C-VTT-BULK. Draw it in the schematic, mark it "do not populate", and give it copper and vias like a fitted one. Filled only if the simulation or a measurement asks for it. No program checks today that it is there. | 1 place | Decided by the owner, 1 January 2027 | proposed |
 
 ## Differences between 4, 8 and 16 Gb chips
 
@@ -412,48 +419,58 @@ the run that has to pass, and not after it. A new value needs no new copper if t
 **How the capacitor values were checked.** A capacitor C has the impedance 1 / (2 x pi x f x C). At 250 kHz this is
 0.637 / C ohm, with C in uF. 250 kHz is the lower end of the limits PDN-02 and PDN-04 in `limits.csv`. Three things are left out: the
 resistance and inductance of the parts and the board, the tolerance and DC bias of the capacitors, and the main board's supply.
-At nominal values there is enough capacitance at 250 kHz. With all losses at their worst there is not, for VDD at DDR4-3200: see
-"Check of the VDD start values" in `limits.md`. That check is only for VDD. The losses of the VPP and VTT capacitors are not worked out yet.
-The sums here show nothing for the range up to 50 MHz.
+At nominal values there is enough capacitance at 250 kHz. The sums here show nothing for the range up to 50 MHz, where the vias and the
+resistance of the parts decide. `limits.md` works out the losses and the peak between the two values.
 
 | Supply | Nominal capacitance | Impedance at 250 kHz | Compare with |
 |---|---|---|---|
-| VDD, with ECC | 45 x 1 + 4 x 22 = 133 uF | 4.8 mohm | PDN-02 |
-| VDD, without ECC | 40 x 1 + 4 x 22 = 128 uF | 5.0 mohm | PDN-02 |
-| VPP, with ECC | 18 x 1 + 1 x 4.7 = 22.7 uF | 28 mohm | 160 mohm (PDN-04), which needs 4.0 uF |
+| VDD, with ECC | 45 x 2.2 + 4 x 22 = 187 uF | 3.4 mohm | PDN-02 |
+| VDD, without ECC | 40 x 2.2 + 4 x 22 = 176 uF | 3.6 mohm | PDN-02 |
+| VPP, with ECC | 18 x 1 + 1 x 4.7 = 22.7 uF | 28 mohm | 144 mohm (PDN-04), which needs 4.4 uF |
 | VPP, without ECC | 16 x 1 + 1 x 4.7 = 20.7 uF | 31 mohm | the same |
-| VTT | 13 x 1 + 2 x 22 = 57 uF | 11 mohm | 20 mohm, see below |
+| VTT | 13 x 2.2 + 2 x 22 = 72.6 uF | 8.8 mohm | 20.1 mohm, see below |
 
-**C-VDD, C-VDD-BULK (values from the owner).** 1 uF is the largest value that ISSI names for the small capacitors. 22 uF is more
-than ISSI's 4.7 uF for the bulk. The old ranges allowed 45 x 0.1 + 4 x 4.7 = 23.3 uF, which is 27 mohm.
+**The owner's hard case.** Only 0.33 of each 2.2 uF and 0.40 of each 22 uF are left. Then there is **not** enough capacitance at 250 kHz:
 
-**C-VPP, C-VPP-BULK (values chosen here).** ISSI asks for 2 to 3 uF for each chip in parts of 1 uF: two of 1 uF give 2 uF. The bulk
-value of ISSI is 4.7 uF. The nominal sum is more than five times what PDN-04 needs at 250 kHz, so we start with nothing larger.
+| Supply | Left | Impedance at 250 kHz | Limit | With the spare places filled |
+|---|---|---|---|---|
+| VDD, with ECC | 67.9 uF | 9.4 mohm | 8.8 mohm (PDN-02, DDR4-3200) | 7.4 mohm |
+| VDD, without ECC | 64.2 uF | 9.9 mohm | the same | 7.8 mohm |
+| VTT | 27.0 uF | 23.5 mohm | 20.1 mohm | 17.8 mohm |
 
-**C-VTT (count and value chosen here).** 26 resistors, one capacitor for two of them: 13. The 26 lines are the same in both builds.
-ISSI gives 0.1 uF for two resistors and TI gives 1 uF. We take 1 uF. It is the same part as in C-VDD and C-VPP, and it keeps
-ten times more capacitance close to the resistors, far from the bulk capacitors at the ends.
+So the spare places have a use. The simulation with the chosen parts decides if they are filled.
+
+**C-VDD, C-VDD-BULK, P-SPARE-VDD (values from the owner).** ISSI names 0.01, 0.1 and 1 uF for the small capacitors. **2.2 uF is above the
+largest of them**, and none of the
+guides cited in this line names it. The owner chose it on 1 January 2027, after an earlier version of the check in `limits.md` had shown that 45 x 1 uF and
+4 x 22 uF miss PDN-02 at DDR4-3200 with all losses at their worst. 22 uF is also more than ISSI's 4.7 uF for the bulk.
+The vias must be very short, because their inductance decides the impedance at the peak and above it.
+
+**C-VPP, C-VPP-BULK (accepted by the owner).** ISSI asks for 2 to 3 uF for each chip in parts of 1 uF: two of 1 uF give 2 uF. The bulk
+value of ISSI is 4.7 uF. The nominal sum is about five times what PDN-04 needs at 250 kHz, so we start with nothing larger.
+
+**C-VTT, C-VTT-BULK, P-SPARE-VTT (values from the owner).** 26 resistors, one capacitor for two of them: 13. The 26 lines are the same in both
+builds. ISSI gives 0.1 uF for two resistors and TI gives 1 uF, so 2.2 uF is above both. The owner chose it because 13 x 1 uF and
+2 x 22 uF at their worst give 22.1 mohm, and 20.1 mohm is the limit. It is the same value as in C-VDD, so one part can serve both. The vias must be very short here too.
 
 **The VTT sum.** PWR-14 allows 20 mV. The largest change of current is when all 26 lines go from 0 V to VDD at once. One line then changes its
 current by at most 1.26 V / 33 ohm = 38.2 mA, and 26 lines by 0.993 A. This is about twice P-IVTT, which counts one direction only. If this
-current is a sine at 250 kHz, the impedance must stay below 20 mV / 0.993 A = 20 mohm. This needs 32 uF.
+current is a sine at 250 kHz, the impedance must stay below 20 mV / 0.993 A = 20.1 mohm. This needs 32 uF.
 
-| Values | Sum | Impedance | 0.993 A at 250 kHz gives |
+| Values, nominal | Sum | Impedance | 0.993 A at 250 kHz gives |
 |---|---|---|---|
-| 13 x 0.1 + 2 x 4.7 (old low end) | 10.7 uF | 59 mohm | 59 mV, too much |
-| 13 x 1 + 2 x 4.7 | 22.4 uF | 28 mohm | 28 mV, too much |
-| **13 x 1 + 2 x 22** | 57 uF | 11 mohm | 11 mV |
+| 13 x 0.1 + 2 x 4.7 (low end of the first version) | 10.7 uF | 59 mohm | 59 mV, too much |
+| 13 x 1 + 2 x 22 (second version) | 57 uF | 11 mohm | 11 mV |
+| **13 x 2.2 + 2 x 22** | 72.6 uF | 8.8 mohm | 8.7 mV |
 
 Only the **current** of 0.993 A is an upper bound, because it leaves out the resistance of the host's driver. The voltages are no upper
 bounds. They hold for a sine at 250 kHz with ideal capacitors. If the current changes and stays, the capacitors alone hold VTT inside
-20 mV for 57 uF x 20 mV / 0.993 A = 1.15 us. After that the host's VTT supply must carry the current. This sum does not show that it
+20 mV for 72.6 uF x 20 mV / 0.993 A = 1.46 us. After that the host's VTT supply must carry the current. This sum does not show that it
 does. The simulation must show it, with a model of that supply.
 
-With the driver's resistance 4.7 uF might be enough at 250 kHz, but we don't know the driver. So we take 22 uF. It is the top of the old range, and the same part as in C-VDD-BULK.
+**C-VREFCA (accepted by the owner).** ISSI, TI and NXP all give 0.1 uF at each chip.
 
-**C-VREFCA (value chosen here).** ISSI, TI and NXP all give 0.1 uF at each chip.
-
-**C-VDDSPD (value chosen here).** ST gives 10 to 100 nF. We take the upper end, 0.1 uF, the same part as in C-VREFCA and T-CK0-C.
+**C-VDDSPD (accepted by the owner).** ST gives 10 to 100 nF. We take the upper end, 0.1 uF, the same part as in C-VREFCA and T-CK0-C.
 No limit in `limits.csv` asks for more.
 
 **C-VTT-BULK, and NXP's larger capacitor.** NXP asks for two things at each end of the VTT area: at least 4.7 uF (item 8) and a bulk capacitor of 47 to
@@ -470,7 +487,7 @@ The other counts (C-VDD-BULK, C-VPP-BULK, C-VTT-BULK, C-VDDSPD) are for the whol
 | S-12V | Samsung prints "1.2V,NC" on pins 1 and 145 and says in its text that UDIMMs don't use 12 V. Micron and SK hynix print NC. | "12V, NC", open (owner, 2027-01-01) |
 | T-CK1 | SK hynix: 75 ohm without ECC, 120 ohm with ECC. | start value 75 ohm for both builds, accepted by the owner. The range 75 to 120 stays. |
 | T-PAR | Micron leaves PAR out of the list of terminated lines in three sheets. | resistor fitted, start value 39 ohm, accepted by the owner |
-| E-EVENT, E-PIN7-VSS | Micron's modules without a sensor tie the EVENT pad of the SPD chip to VSS (MU8 8). Samsung and SK hynix use an option resistor to the edge. | both positions, one fitted (proposed) |
+| E-EVENT, E-PIN7-VSS | Micron's modules without a sensor tie the EVENT pad of the SPD chip to VSS (MU8 8). Samsung and SK hynix use an option resistor to the edge. | both positions, one fitted, 0 ohm (accepted by the owner) |
 | P-VDDSPD | 2.25 to 3.6 V (SK hynix), 2.2 to 3.6 V (Kingston) | 2.25 to 3.6 V, the narrower one |
 | D-KEY-H | 3.85 (Samsung, SK hynix, TE), 3.80 (Kingston), 3.90 (Micron, MU16 24: 3.15 + 0.75). All are inside 3.85 +/-0.10. | 3.85 |
 | D-KEY-W | Tolerance 0.05 (Samsung, SK hynix, TE), 0.10 (Kingston) | 0.05 |
