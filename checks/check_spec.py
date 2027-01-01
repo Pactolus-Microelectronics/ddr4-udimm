@@ -23,6 +23,8 @@ COLUMNS = {
                  "ibis_url,fits_footprint,note",
 }
 DRAMS = {f"U{n + 1}": n for n in range(9)}
+# Decided by the owner on 2027-01-01, see reference/decisions.csv. The rules must not lose them.
+UNUSED, ONLY_TO = {"CS1_n", "ODT1", "CKE1"}, {"EVENT_n"}
 
 
 def check_csv(path):
@@ -61,7 +63,12 @@ def check_rules(path):
     problems = []
     if rules["parts"] != {"edge": "J1", "dram": DRAMS}:
         problems.append(f"SPEC-PARTS {path.name}: expected J1 and U1 to U9 for bytes 0 to 8, found {rules['parts']}")
-    every = [{"id": key, **rules[key]} for key in ("zq", "unused_edge_nets") if key in rules]
+    lost = (UNUSED - set(rules["unused_edge_nets"]["nets"])) | (ONLY_TO - {r["net"] for r in rules["edge_only_to"]})
+    if lost:
+        problems.append(f"SPEC-DECISION {path.name}: expected {' '.join(sorted(UNUSED))} in unused_edge_nets and "
+                        f"{' '.join(ONLY_TO)} in edge_only_to, found no {' '.join(sorted(lost))}")
+    every = [{"id": key, **rules[key]} for key in ("zq", "unused_edge_nets")]
+    every += [{"id": f"edge_only_to {r['net']}", **r} for r in rules["edge_only_to"]]
     every += [*rules["series"], *rules["termination"], *rules["capacitors"]]
     ids = [r["id"] for r in every]
     for r in every:

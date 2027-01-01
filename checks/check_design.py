@@ -13,8 +13,9 @@ Exit codes
      An empty input therefore never passes.
 
 What is compared
-  Card edge: pad number -> net, all 288 pads. Pads that the reference calls NC, RFU or TDQS*_c, and the functions
-  that the rules list as unused_edge_nets, must be unconnected. Only numbers and nets. Pin NAMES of the symbol are never read,
+  Card edge: pad number -> net, all 288 pads. Pads that the reference calls NC, "12V, NC", RFU or TDQS*_c, and the
+  functions that the rules list as unused_edge_nets, must be unconnected. A net in edge_only_to (EVENT_n) is open, or
+  reaches the one pad that the rule names and nothing else; the last line says which. Only numbers and nets. Pin NAMES of the symbol are never read,
   because a symbol with a wrong name would agree with itself.
   DRAM: ball -> net, 78 balls of every DRAM, for the byte that the rules file gives to that DRAM.
   Series resistors: where a rule asks for one, the ball is on a net of its own, and exactly one resistor leads
@@ -52,6 +53,11 @@ BALL_NET = {"VDDQ": "VDD", "VSSQ": "VSS", "CK_t": "CK0_t", "CK_c": "CK0_c", "CKE
             "ODT": "ODT0"}
 SAME_NAME = {"VDD", "VSS", "VPP", "VREFCA", "RESET_n", "ALERT_n", "ACT_n", "PAR", "BG0", "BG1", "BA0", "BA1",
              *(f"A{n}" for n in range(17))}
+
+def is_open(net):
+    """A name in the edge table that means: nothing may be connected here, not even a supply."""
+    return net in ("NC", "12V, NC", "RFU") or net.startswith("TDQS")
+
 
 PREFIX = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "\u00b5": 1e-6, "\u03bc": 1e-6, "m": 1e-3, "": 1.0, "R": 1.0,
           "k": 1e3, "K": 1e3, "M": 1e6}
@@ -102,6 +108,30 @@ def limits(rule, low, high):
     return lo, hi
 
 
+def only_to(nl, j1, rule):
+    """A net of the card edge that may reach one pad and nothing else: (how it was built, errors).
+
+    Parts that are not fitted do not count, so an optional resistor may be drawn. A resistor from the target pad to
+    VSS is an error only while the pad is also connected to the edge, because then it would pull the line down."""
+    def fitted(net, *without):
+        return [(r, p) for r, p in nl.members.get(net, []) if r not in without and nl.parts.get(r, ("", True))[1]]
+    net, target = rule["net"], (rule["part"], rule["pad"])
+    here, name = fitted(net, j1), ".".join(target)
+    if not here:
+        return f"{net} open", []
+    way = ""
+    if rule["max_series_resistors"] and len(here) == 1:
+        far = {r: y if x == net else x for r, x, y in nl.two_pin["R"] if x != y and net in (x, y)}
+        for r, end in far.items():      # one resistor at most, because "here" held one part
+            here, way = fitted(end, r), f" through {r}"
+    linked = [pad for pad, n in nl.net_of.items() if pad[0] == j1 and n == net]
+    if here == [target] and linked:
+        return f"{net} to {name}{way}", []
+    found = " ".join(f"{r}.{p}" for r, p in here) or "no other pad"
+    return f"{net} wrong", [f"EDGE-ONLY {net}: expected open, or {name} and nothing else, found {found}{way}"
+                            + ("" if linked else ", but not the edge pad")]
+
+
 def byte_of(net):
     """The byte (0 to 8) of a data line, a strobe or a data mask of the card edge. None for any other net."""
     m = re.fullmatch(r"(DQ|CB|DQS|DM)(\d+)(_[tcn])?", net)
@@ -121,9 +151,12 @@ def read_rules(path):
         if not all(isinstance(b, int) and 0 <= b <= 8 for b in drams.values()):
             raise CannotCheck(f"{path}: the byte of a DRAM must be 0 to 8")
         limits(rules["zq"], "ohms_min", "ohms_max")
-        # Optional. Without it every named pad must be on its net, which is the stricter check.
-        if "unused_edge_nets" in rules and not isinstance(rules["unused_edge_nets"]["nets"], list):
+        # Both are required, if only as an empty list: without them nobody would look at what hangs on these nets.
+        if not isinstance(rules["unused_edge_nets"]["nets"], list):
             raise CannotCheck(f"{path}: unused_edge_nets needs a list of nets")
+        for r in rules["edge_only_to"]:
+            if not (r["net"] and r["part"] and isinstance(r["pad"], str)) or r["max_series_resistors"] not in (0, 1):
+                raise CannotCheck(f"{path}: edge_only_to needs net, part, pad as text, and max_series_resistors 0 or 1")
         series = [net for r in rules["series"] for net in r["nets"]]
         for r in rules["series"]:
             limits(r, "ohms_min", "ohms_max")
@@ -209,7 +242,7 @@ class Netlist:
         return bad
 
 
-def check_edge(nl, ref, table, unused):
+def check_edge(nl, ref, table, unused, only_to):
     """unused: edge functions that this module leaves open, from the rules. Their pads must be unconnected, and no
     other part may be on a net of that name. So a net that the module needs cannot be excused by listing it."""
     if unused - set(table.values()):
@@ -219,7 +252,9 @@ def check_edge(nl, ref, table, unused):
         if others:
             yield f"EDGE-NET {net}: expected no such net, the rules call it unused, found it on {' '.join(others)}"
     for pad, net in table.items():
-        if net in ("NC", "RFU") or net.startswith("TDQS") or net in unused:
+        if net in only_to and nl.unconnected(ref, pad):
+            continue
+        if is_open(net) or net in unused:
             if not nl.unconnected(ref, pad):
                 yield f"EDGE-NET {ref}.{pad}: expected unconnected ({net}), found {nl.found(ref, pad)}"
         elif nl.found(ref, pad) != net:
@@ -407,11 +442,18 @@ def check(netlist, edge, balls, rules):
             errors.append(f"PART-MISSING {ref}: expected a fitted DRAM, found "
                           + ("one that is marked as not fitted" if ref in nl.parts else "none"))
     if j1 in nl.parts:
-        errors += check_edge(nl, j1, edge, set(rules.get("unused_edge_nets", {"nets": []})["nets"]))
-    edge_nets = set(edge.values()) - {"NC", "RFU"}
+        errors += check_edge(nl, j1, edge, set(rules["unused_edge_nets"]["nets"]), {r["net"] for r in rules["edge_only_to"]})
+    edge_nets = {net for net in edge.values() if not is_open(net)}
     series = {net: r for r in rules["series"] for net in r["nets"]}
     if set(series) - edge_nets:
         raise CannotCheck(f"series: no edge pad has the net {sorted(set(series) - edge_nets)[0]}")
+    single = []
+    for rule in rules["edge_only_to"]:
+        if rule["net"] not in edge_nets:
+            raise CannotCheck(f"edge_only_to: no edge pad has the net {rule['net']}")
+        built, wrong = only_to(nl, j1, rule)
+        single.append(built)
+        errors += wrong
     for ref, byte in fitted.items():
         errors += check_dram(nl, ref, byte, balls, limits(rules["zq"], "ohms_min", "ohms_max"), series, edge_nets)
     checked = [net for net in series if byte_of(net) in fitted.values()]
@@ -423,7 +465,7 @@ def check(netlist, edge, balls, rules):
         errors += check_capacitor(nl, rule, rules["capacitors"], ecc)
     off = [ref for ref, byte in drams.items() if byte == 8]
     build = "with ECC" if ecc else f"without ECC ({' '.join(off) + ' not fitted, not checked' if off else 'no ECC DRAM in the rules'})"
-    return errors, (f"build {build}; compared {len(edge)} edge pads, {len(fitted)} DRAM of {len(balls)} balls, "
+    return errors, (f"build {build}; {', '.join(single) or 'no edge_only_to rule'}; compared {len(edge)} edge pads, {len(fitted)} DRAM of {len(balls)} balls, "
                     f"{len(checked)} lines with a series resistor, "
                     f"{len(rules['termination'])} termination rules, {len(rules['capacitors'])} capacitor rules")
 

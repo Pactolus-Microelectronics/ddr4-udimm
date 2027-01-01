@@ -32,6 +32,7 @@ ERROR = re.compile(r"^[A-Z]+-[A-Z]+ ")
 # What each faulty circuit must give: this line, and no other error.
 EXPECTED = {
     "wrong-pin": "EDGE-NET J1.239: expected VSS, found VDD",
+    "open-pin-on-vdd": "EDGE-NET J1.1: expected unconnected (12V, NC), found VDD",
     "missing-termination": "TERM-MISSING T-TEST-CA A1: expected one resistor to VTT, found none",
     "missing-capacitor": "CAP-MISSING C-TEST-VDD VDD-VSS: expected at least 2 of 1.4e-07 to 1.6e-07 F, found 1",
 }
@@ -89,7 +90,7 @@ class KiCadChain(unittest.TestCase):
         """Without the checker and without the reference: each pad has a net of its own name, except a few that are
         open, and the netlist of KiCad must give exactly these. It shows that no label misses its pin, that the sheet
         has no ERC message, and how KiCad names the net of an open pad."""
-        is_open = {"1", "200", "A1", "N9"}
+        is_open = {"2", "200", "A1", "N9"}
         pads = {"pin": [str(n) for n in range(1, 289)], "ball": [r + c for r in "ABCDEFGHJKLMN" for c in "123789"]}
         for key, column in (("pin", "net"), ("ball", "function")):
             rows = "".join(f"{p},{'NC' if p in is_open else f'{key.upper()}_{p}'}\n" for p in pads[key])
@@ -106,12 +107,14 @@ class KiCadChain(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr + (report.read_text() if report.exists() else ""))
         nl = Netlist(netlist)
         wanted = {("J1", p): f"PIN_{p}" for p in pads["pin"]} | {("U1", b): f"BALL_{b}" for b in pads["ball"]}
+        wanted |= {("U10", p): net for p, net in make_fixtures.U10.items()}
         for ref, _, a, b in make_fixtures.PARTS:
             wanted |= {(ref, "1"): a, (ref, "2"): b}
         for pad in [pad for pad in wanted if pad[1] in is_open and pad[0] in ("J1", "U1")]:
             self.assertTrue(nl.unconnected(*pad), nl.found(*pad))
             del wanted[pad], nl.net_of[pad]
-        self.assertEqual(len(wanted), 288 + 78 - 4 + 2 * len(make_fixtures.PARTS))
+        self.assertEqual(len(wanted), 288 + 78 - 4 + 8 + 2 * len(make_fixtures.PARTS))
+        self.assertEqual({ref for ref, (_, fitted) in nl.parts.items() if not fitted}, make_fixtures.NOT_FITTED)
         self.assertEqual(nl.net_of, wanted)
 
     def test_unreadable_sheet_is_not_a_pass(self):
@@ -132,11 +135,14 @@ class Checker(unittest.TestCase):
         """The good test circuit as {(reference, pad): net or None} and {reference: value}."""
         edge, balls, parts = make_fixtures.circuit("good", EDGE, BALLS)
         pads = {("J1", p): n for p, n in edge.items()} | {("U1", b): n for b, n in balls.items()}
+        pads |= {("U10", p): n for p, n in make_fixtures.U10.items()}
         for ref, _, a, b in parts:
             pads |= {(ref, "1"): a, (ref, "2"): b}
-        return pads, {"J1": "x", "U1": "x"} | {p[0]: p[1] for p in parts}
+        return pads, {"J1": "x", "U1": "x", "U10": "x"} | {p[0]: p[1] for p in parts}
 
-    def check(self, pads, values, dnp=(), mark="dnp", netlist=None, **files):
+    def check(self, pads, values, dnp=(), fit=(), mark="dnp", netlist=None, **files):
+        """dnp, fit: parts that are not fitted, or are, other than in the good circuit."""
+        dnp = (make_fixtures.NOT_FITTED | set(dnp)) - set(fit)
         nets = {}
         for (ref, pad), net in pads.items():
             nets.setdefault(net or f"unconnected-({ref}-Pad{pad})", []).append((ref, pad))
@@ -312,20 +318,78 @@ class Checker(unittest.TestCase):
 
     def test_unused_edge_nets(self):
         def unused(net):
-            return self.rules(unused_edge_nets={"nets": [net]})
+            old = json.loads(RULES.read_text(encoding="utf-8"))["unused_edge_nets"]["nets"]
+            return self.rules(unused_edge_nets={"nets": [*old, net]})
 
         def pad_of(net):
             return next(k for k, n in pads.items() if k[0] == "J1" and n == net)
 
         pads, values = self.circuit()
-        self.expect_one("EDGE-NET J1.", pads, values, rules=unused("SA2"))          # listed, but the pad has a net
-        pads[pad_of("SA2")] = None
-        self.assertEqual(self.check(pads, values, rules=unused("SA2")), (0, []))
+        self.expect_one("EDGE-NET J1.", pads, values, rules=unused("CB0"))          # listed, but the pad has a net
+        pads[pad_of("CB0")] = None
+        self.assertEqual(self.check(pads, values, rules=unused("CB0")), (0, []))
         self.expect_one("EDGE-NET J1.", pads, values)                               # open, but not listed
         pads, values = self.circuit()
         pads[pad_of("A0")] = None
         self.expect_one("EDGE-NET A0:", pads, values, rules=unused("A0"))           # the DRAM needs it
         self.assertEqual(self.check(pads, values, rules=unused("NO_SUCH_NET"))[0], 2)
+
+    def test_second_rank_pads_stay_open(self):
+        """Pads 89, 91 and 203 keep their names and are connected to nothing, not even under their own name."""
+        names = {"89": "CS1_n", "91": "ODT1", "203": "CKE1"}
+        good, values = self.circuit()
+        for pad, name in names.items():
+            for net in ("VDD", "VSS", "VTT", "A0", name):
+                with self.subTest(pad=pad, net=net):
+                    self.expect_one(f"EDGE-NET J1.{pad}: expected unconnected ({name})", good | {("J1", pad): net}, values)
+            pads = good | {("J1", pad): name, ("U1", self.ball("NC")[1]): name}         # a wire to a ball
+            code, lines = self.check(pads, values)
+            self.assertEqual((code, [x.split(":")[0] for x in lines[:2]]), (1, [f"EDGE-NET {name}", f"EDGE-NET J1.{pad}"]))
+
+    def test_12v_pads_stay_open(self):
+        good, values = self.circuit()
+        for pad in ("1", "145"):
+            for net in ("VDD", "VSS", "DQ0", "A0", "+12V", "12V, NC"):
+                with self.subTest(pad=pad, net=net):
+                    self.expect_one(f"EDGE-NET J1.{pad}: expected unconnected (12V, NC)", good | {("J1", pad): net}, values)
+        for net in ("12V", "unconnected-(J1-Pad1)"):                                    # joined with each other only
+            code, lines = self.check(good | {("J1", "1"): net, ("J1", "145"): net}, values)
+            self.assertEqual((code, [x.split(":")[0] for x in lines]), (1, ["EDGE-NET J1.1", "EDGE-NET J1.145"]))
+
+    def test_event_builds(self):
+        """EVENT_n with a sensor, without one, and wired without a resistor. The output names the build."""
+        good, values = self.circuit()
+        edge_open = {("J1", "78"): None, ("R22", "1"): None, ("R22", "2"): None}
+        for about, pads, options, says in (
+            ("through R22", good, {}, "EVENT_n to U10.7 through R22;"),
+            ("directly", good | {("U10", "7"): "EVENT_n", ("R22", "1"): None, ("R22", "2"): None}, {}, "EVENT_n to U10.7;"),
+            ("other option", good, {"dnp": ["R22"], "fit": ["R23"]}, "EVENT_n open;"),
+            ("edge pad open", good | edge_open, {"fit": ["R23"]}, "EVENT_n open;"),
+            ("pad 7 wired to VSS", good | edge_open | {("U10", "7"): "VSS"}, {}, "EVENT_n open;"),
+        ):
+            with self.subTest(about):
+                self.assertEqual(self.check(pads, values, **options), (0, []))
+                self.assertIn(says, self.last)
+
+    def test_event_faults(self):
+        good, values = self.circuit()
+        for about, change, options in (
+            ("both options fitted", {}, {"fit": ["R23"]}),
+            ("directly, and tied to VSS", {("U10", "7"): "EVENT_n", ("R22", "1"): "EVENT_n", ("R22", "2"): "VSS"}, {}),
+            ("R22 to another pad", {("U10", "7"): None, ("U10", "1"): "U10_EVENT"}, {}),
+            ("another pad as well", {("U10", "1"): "U10_EVENT"}, {}),
+            ("a second part on the edge net", {("C99", "1"): "EVENT_n", ("C99", "2"): "VSS"}, {}),
+            ("two resistors in a row", {("R22", "2"): "MID", ("R99", "1"): "MID", ("R99", "2"): "U10_EVENT"}, {}),
+            ("the resistor ends in the air", {("U10", "7"): None}, {}),
+            ("pad 7 wired to VSS behind R22", {("U10", "7"): "VSS", ("R22", "2"): "VSS"}, {}),
+            ("the edge pad is missing from the net", {("J1", "78"): None}, {}),
+        ):
+            with self.subTest(about):
+                more = {ref: "0" for ref, _ in change if ref in ("C99", "R99")}
+                self.expect_one("EDGE-ONLY EVENT_n", good | change, values | more, **options)
+        self.expect_one("EDGE-NET J1.78: expected EVENT_n, found VSS", good | {("J1", "78"): "VSS"}, values, dnp=["R22"])
+        rule = json.loads(RULES.read_text(encoding="utf-8"))["edge_only_to"][0]
+        self.expect_one("EDGE-ONLY EVENT_n", good, values, rules=self.rules(edge_only_to=[rule | {"max_series_resistors": 0}]))
 
     def test_verdicts(self):
         pads, values = self.circuit()
@@ -374,7 +438,10 @@ class Checker(unittest.TestCase):
         term, cap, line = rules["termination"][0], rules["capacitors"][0], rules["series"][0]
         pair = rules["termination"][1]
         bad_rules = [{}, rules | {"termination": []}, rules | {"capacitors": []},
-                     {k: v for k, v in rules.items() if k != "zq"}, {k: v for k, v in rules.items() if k != "series"},
+                     *({k: v for k, v in rules.items() if k != key}
+                       for key in ("zq", "series", "unused_edge_nets", "edge_only_to")),
+                     rules | {"edge_only_to": [rules["edge_only_to"][0] | {"net": "NO_SUCH_NET"}]},
+                     rules | {"edge_only_to": [rules["edge_only_to"][0] | {"max_series_resistors": 2}]},
                      rules | {"series": [line | {"nets": ["A0"]}]}, rules | {"series": [line | {"nets": ["DQ8"]}]},
                      rules | {"series": [line, line]}, rules | {"series": [line | {"ohms_max": 0}]},
                      *(rules | {"termination": [{k: v for k, v in pair.items() if k != key}]}
@@ -433,6 +500,9 @@ class Files(unittest.TestCase):
             path = pathlib.Path(d) / "rules.json"
             path.write_text(json.dumps(rules), encoding="utf-8")
             self.assertEqual(check_spec.check_rules(path), [])
+            for change in ({"edge_only_to": []}, {"unused_edge_nets": rules["unused_edge_nets"] | {"nets": ["ODT1"]}}):
+                path.write_text(json.dumps(rules | change), encoding="utf-8")
+                self.assertEqual([p.split()[0] for p in check_spec.check_rules(path)], ["SPEC-DECISION"])
             del rules["termination"][1]["farads_max"]
             path.write_text(json.dumps(rules), encoding="utf-8")
             with self.assertRaisesRegex(CannotCheck, "T-TEST-CK0"):

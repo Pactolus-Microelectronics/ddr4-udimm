@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Write the KiCad 10 test circuits: one good sheet, and three that differ from it by exactly one fault.
+"""Write the KiCad 10 test circuits: one good sheet, and four that differ from it by exactly one fault.
 
-  python checks/fixtures/make_fixtures.py          write the four sheets
+  python checks/fixtures/make_fixtures.py          write the five sheets
   python checks/fixtures/make_fixtures.py --check  write nothing; fail if a committed sheet would change
 
 These sheets are TEST CIRCUITS for the checker. They are not the module design, and the values of their parts
@@ -50,11 +50,19 @@ PARTS = [
     ("C2", "150n", "VDD", "VSS"),
     ("C3", "0.15uF", "VDD", "VSS"),
     ("C4", "3u3", "VPP", "VSS"),
+    ("R22", "0", "EVENT_n", "U10_EVENT"),
+    ("R23", "0", "U10_EVENT", "VSS"),       # the other option: see NOT_FITTED
     *((f"R{n}", "20", net, BALL_NET[function]) for n, (function, net) in enumerate(SERIES.items(), 11)),
 ]
 
+# The build with a temperature sensor: R22 is fitted and R23 is not. Without a sensor it is the other way round.
+NOT_FITTED = {"R23"}
+# A small memory with a sensor, as on a module. Only pad 7 is part of a rule.
+U10 = {"1": "SA0", "2": "SA1", "3": "SA2", "4": "VSS", "5": "SDA", "6": "SCL", "7": "U10_EVENT", "8": "VDDSPD"}
+
 # The faults: one change to the good circuit each.
-MOVE_PAD = {"wrong-pin": ("239", "VDD")}   # the fault of version 1: this pad must be VSS
+MOVE_PAD = {"wrong-pin": ("239", "VDD"),       # the fault of version 1: this pad must be VSS
+            "open-pin-on-vdd": ("1", "VDD")}   # "12V, NC": nothing may be connected
 LEAVE_OUT = {"missing-termination": "R2", "missing-capacitor": "C3"}
 CASES = ["good", *MOVE_PAD, *LEAVE_OUT]
 
@@ -92,10 +100,10 @@ def two_sides(numbers):
     return [(n, -x if i < half else x, -GRID * (i % half), 0 if i < half else 180) for i, n in enumerate(numbers)]
 
 
-def placed(root, name, ref, value, x, y, pins, nets, single):
+def placed(root, name, ref, value, x, y, pins, nets, single, fitted=True):
     """A symbol at x, y and, on the end of each pin, its label or its no-connect mark. On a sheet y is down."""
     out = [f'\t(symbol (lib_id "Test:{name}") (at {x:g} {y:g} 0) (unit 1) (exclude_from_sim no) (in_bom yes)'
-           f' (on_board yes) (dnp no) (uuid "{uid(ref)}")',
+           f' (on_board yes) (dnp {"no" if fitted else "yes"}) (uuid "{uid(ref)}")',
            f'\t\t(property "Reference" "{ref}" {text_at(x, y - 3 * GRID)})',
            f'\t\t(property "Value" "{value}" {text_at(x, y - 2 * GRID)})',
            f'\t\t(property "Footprint" "" {text_at(x, y, extra=" (hide yes)")})',
@@ -119,7 +127,9 @@ def read(path, key, column):
 
 def circuit(case, edge_csv, balls_csv):
     """One test circuit as data: {pad: net} of J1, {ball: net} of U1 (None = unconnected), and the other parts."""
-    edge = {pad: None if net in ("NC", "RFU") or net.startswith("TDQS") else net
+    with open(HERE / "rules.json", encoding="utf-8") as f:
+        unused = json.load(f)["unused_edge_nets"]["nets"]
+    edge = {pad: None if net in ("NC", "12V, NC", "RFU", *unused) or net.startswith("TDQS") else net
             for pad, net in read(edge_csv, "pin", "net").items()}
     balls = {ball: None if f in ("NC", "RFU", "TDQS_c") else BALL_NET.get(f, f)
              for ball, f in read(balls_csv, "ball", "function").items()}
@@ -133,11 +143,11 @@ def sheet(case, edge_csv, balls_csv):
     """The text of one test circuit."""
     edge, balls, parts = circuit(case, edge_csv, balls_csv)
     good_edge, good_balls, good_parts = circuit("good", edge_csv, balls_csv)
-    count = Counter([*good_edge.values(), *good_balls.values(), *(net for p in good_parts for net in p[2:])])
+    count = Counter([*good_edge.values(), *good_balls.values(), *U10.values(), *(net for p in good_parts for net in p[2:])])
     single = {net for net, n in count.items() if n == 1}    # of the good circuit, so a fault changes no mark
 
     root = uid("root")
-    j1, u1 = two_sides(list(edge)), two_sides(list(balls))
+    j1, u1, u10 = two_sides(list(edge)), two_sides(list(balls)), two_sides(list(U10))
     small = [("1", -3 * GRID, 0, 0), ("2", 3 * GRID, 0, 180)]
     out = [f'(kicad_sch (version 20260306) (generator "make_fixtures") (generator_version "10.0") (uuid "{root}")',
            '\t(paper "A1")',
@@ -148,17 +158,19 @@ def sheet(case, edge_csv, balls_csv):
            '\t(lib_symbols',
            library_symbol("J_EDGE_288", j1, 5 * GRID),
            library_symbol("U_DRAM_78", u1, 5 * GRID),
+           library_symbol("U_SPD_8", u10, 5 * GRID),
            library_symbol("R_2PIN", small, 2 * GRID),
            library_symbol("C_2PIN", small, 2 * GRID),
            '\t)',
            f'\t(text "TEST CIRCUIT - NOT THE MODULE DESIGN\\nPart values are invented for the test of the checker."'
            f' (exclude_from_sim no) {text_at(300 * 1.27, 20 * 1.27, 5)} (uuid "{uid("text")}"))',
            placed(root, "J_EDGE_288", "J1", "TEST_EDGE", 40 * GRID, 20 * GRID, j1, edge, single),
-           placed(root, "U_DRAM_78", "U1", "TEST_DRAM", 100 * GRID, 20 * GRID, u1, balls, single)]
+           placed(root, "U_DRAM_78", "U1", "TEST_DRAM", 100 * GRID, 20 * GRID, u1, balls, single),
+           placed(root, "U_SPD_8", "U10", "TEST_SPD", 100 * GRID, 80 * GRID, u10, U10, single)]
     for ref, value, a, b in parts:
         row = [p[0] for p in PARTS].index(ref)     # a part keeps its place when another one is left out
         out.append(placed(root, f"{ref[0]}_2PIN", ref, value, 160 * GRID, (20 + 8 * row) * GRID, small,
-                          {"1": a, "2": b}, single))
+                          {"1": a, "2": b}, single, ref not in NOT_FITTED))
     out += ['\t(sheet_instances (path "/" (page "1")))', "\t(embedded_fonts no)", ")"]
     return "\n".join(out) + "\n"
 
