@@ -191,7 +191,7 @@ parts that are not shown to reach 3200.
 
 **3. May data sheets marked "confidential" be read if the maker itself offers them for open download?**
 This is the case for Alliance Memory.
-Recommendation: no. Use the public IBIS file and product page, and leave the 16 Gb height open until an unmarked
+Recommendation: no. Use the public IBIS file and product page, and leave the height of its parts open until an unmarked
 source exists.
 
 **4. Does the owner want to open accounts at Micron or Nanya for simulation models and newer data sheets?**
