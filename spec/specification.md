@@ -29,11 +29,12 @@ build to the JEDEC standard, so their agreement shows that we copied well, and n
 | Parts left out | U9, its 11 series resistors, its ZQ resistor and its capacitors | none |
 | Temperature sensor (E-TS, proposed) | no | yes |
 
-`rules.json` describes the board with all parts, so with ECC.
+`rules.json` covers both builds. Its counts are for the board with ECC. Three capacitor rules also have a smaller count
+for the board without ECC (`min_count_no_ecc`, see [C-VDD, C-VPP, C-VREFCA](#derivations)).
 
-**Open problem of the check.** Shipped modules have a 15 ohm resistor in every data line (T-DQ). The resistor cuts the line
-into two nets. The netlist check of 1 January 2027 wants the same net on the card edge and on the DRAM ball, so it would report an error
-on a correct board. The check must learn this resistor before the schematic is drawn.
+**Series resistors.** Shipped modules have a 15 ohm resistor in every data line (T-DQ). The resistor cuts the line into two
+nets. The edge side keeps the name of the signal, for example DQ0. The DRAM side needs another name. The rule `series` in
+`rules.json` lists these 99 lines, so that the netlist check can follow a line through its resistor.
 
 On the ECC sheets of Samsung (SAE 10) and SK hynix (HY 14-15), command, address and clock reach the chips in the
 order of bytes 0, 1, 2, 3, ECC, 4, 5, 6, 7. Without U9 its place in the middle of the line stays empty. Simulate both builds.
@@ -201,17 +202,18 @@ chooses the final value inside the range.
 
 ## Capacitors
 
-Same as above: the place is sourced, and count and value are proposed. Each line is for the board with nine DRAMs.
+Same as above: the place is sourced, and count and value are proposed. The value column is for the board with nine DRAMs.
+Where the count is smaller without U9, the line says so.
 
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
-| C-VDD | VDD to VSS, at each DRAM | The module sheets show where it goes, and no count or value. NXP: about five for each chip; ISSI: at least two, values 0.01, 0.1 or 1 uF. Proposal: 5 for each of 9 chips. | 45 of 0.1 to 1 uF | MU8 8, NXP 7, ISSI 1-2 | proposed |
+| C-VDD | VDD to VSS, at each DRAM | The module sheets show where it goes, and no count or value. NXP: about five for each chip; ISSI: at least two, values 0.01, 0.1 or 1 uF. Proposal: 5 for each of 9 chips. Without U9: 40. | 45 of 0.1 to 1 uF | MU8 8, NXP 7, ISSI 1-2 | proposed |
 | C-VDD-BULK | VDD to VSS, bulk | The module sheets show where it goes, and no count or value. ISSI: 4.7 uF as the bulk value. Proposal: 4 along the board. | 4 of 4.7 to 22 uF | MU8 8, ISSI 2 | proposed |
-| C-VPP | VPP to VSS, at each DRAM | The module sheets show where it goes, and no count or value. ISSI: 2 to 3 uF for each chip, in parts of 1 uF. Proposal: 2 for each of 9 chips. | 18 of 1 to 2.2 uF | MU8 8, ISSI 1 | proposed |
+| C-VPP | VPP to VSS, at each DRAM | The module sheets show where it goes, and no count or value. ISSI: 2 to 3 uF for each chip, in parts of 1 uF. Proposal: 2 for each of 9 chips. Without U9: 16. | 18 of 1 to 2.2 uF | MU8 8, ISSI 1 | proposed |
 | C-VPP-BULK | VPP to VSS, bulk | The module sheets show where it goes, and no count or value. Proposal: 1 near the edge pins. | 1 of 4.7 to 22 uF | MU8 8, ISSI 2 | proposed |
 | C-VTT | VTT to VDD, at the resistors | The module sheets show where it goes, and no count or value. They go to VDD. ISSI: 0.1 uF for two resistors; TI: 1 uF for two. Proposal: 13 for 26 resistors. | 13 of 0.1 to 1 uF | MU8 8, SAE 10, ISSI 1, TI 10 | proposed |
 | C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. | 2 of 4.7 to 22 uF | MU8 8, ISSI 1, NXP 3 | proposed |
-| C-VREFCA | VREFCA to VDD, at each DRAM | The module sheets show where it goes, and no count or value. It goes to VDD. ISSI, TI and NXP: 0.1 uF at each chip. | 9 of 0.1 uF | MU8 8, SAE 10, ISSI 1, TI 14, NXP 3 | proposed |
+| C-VREFCA | VREFCA to VDD, at each DRAM | The module sheets show where it goes, and no count or value. It goes to VDD. ISSI, TI and NXP: 0.1 uF at each chip. Without U9: 8. | 9 of 0.1 uF | MU8 8, SAE 10, ISSI 1, TI 14, NXP 3 | proposed |
 | C-VDDSPD | VDDSPD to VSS, at the SPD chip | The module sheets show one. The value is from the sheet of an SPD chip. | 1 of 0.01 to 0.1 uF | MU8 8, ST 8 | sourced |
 
 ## Differences between 4, 8 and 16 Gb chips
@@ -284,8 +286,24 @@ prints 14.10 and 17.10 for the upper notch, measured from the raised corner: plu
 (ISSI 3) to 95 ohm (NXP) for the pair. Half of it is 35 to 47.5 ohm for each line. 33 is the next standard value below.
 
 **T-DQ.** With ECC: 72 data lines + 18 strobe lines + 9 mask lines = 99. Without: 64 + 16 + 8 = 88.
+The resistor is 15 ohm with 5 % (SAE 10, SAC 10): 15 x 0.95 = 14.25 ohm and 15 x 1.05 = 15.75 ohm. The netlist check reads
+the value written in the schematic. It can't see the tolerance of the part, so the parts list must ask for 5 % or better.
 
-**C-VTT (proposed count).** 26 resistors, one capacitor for two of them: 13.
+**T-CA, T-PAR, T-CTRL (proposed range).** 33 to 39 ohm is narrow on purpose. The guides allow more: TI 30 to 47 ohm, NXP
+25 to 47 ohm. The check rejects a value outside 33 to 39 ohm, for example 47 ohm. If the simulation needs such a value,
+first widen the range here, in `requirements.csv` and in `rules.json`, with the reason, by pull request. Do this **before**
+the run that has to pass, and not after it. A new value needs no new copper if the resistor keeps its size.
+
+**C-VDD, C-VPP, C-VREFCA (proposed counts).** These capacitors stand at each DRAM, so the board without U9 needs fewer:
+
+| Id | For each DRAM | With ECC, 9 DRAMs (`min_count`) | Without ECC, 8 DRAMs (`min_count_no_ecc`) |
+|---|---|---|---|
+| C-VDD | 5 | 5 x 9 = 45 | 5 x 8 = 40 |
+| C-VPP | 2 | 2 x 9 = 18 | 2 x 8 = 16 |
+| C-VREFCA | 1 | 1 x 9 = 9 | 1 x 8 = 8 |
+
+**C-VTT (proposed count).** 26 resistors, one capacitor for two of them: 13. The 26 lines are the same in both builds.
+The other counts (C-VDD-BULK, C-VPP-BULK, C-VTT-BULK, C-VDDSPD) are for the whole module and also stay the same.
 
 ## Where the sources differ
 
@@ -326,8 +344,15 @@ prints 14.10 and 17.10 for the upper notch, measured from the raised corner: plu
 MU4 page 10 also shows a small capacitor between CK0_t and CK0_c near the edge, without a value. MU8 page 8, the
 sheet closest to this module, does not show it. It is not in the list. The simulation should say if it helps.
 
-None of the block diagrams says if the resistors are single parts or arrays. The netlist check follows single parts
-with two pins (R and C numbers) only.
+## Open point for wave 2: resistor arrays
+
+Wave 2 draws the schematic. It must first choose between single resistors and resistor arrays (several resistors in one
+part). The board needs 99 resistors for T-DQ and 26 to VTT, so arrays would save space.
+
+- None of the block diagrams says which of the two the makers use.
+- The netlist check of 1 January 2027 follows only single parts with two pins and a reference like R1. With an array it would
+  not find the resistor, and the run would be red.
+- So: use single resistors, or teach the check about arrays, with a test, before the schematic uses them.
 
 ## Sources
 

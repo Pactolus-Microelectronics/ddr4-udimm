@@ -1,5 +1,5 @@
 {
-  "about": "Rules for the netlist check, for the board with all nine DRAMs fitted. Ids are those of requirements.csv. Open: the 15 ohm series resistors (T-DQ) split every data line into two nets, and the format has no rule for that, so today the check reports errors on a correct board. SPDX-License-Identifier: CC-BY-SA-4.0",
+  "about": "Rules for the netlist check. Ids are those of requirements.csv. min_count is for the board with nine DRAMs, min_count_no_ecc for the board without U9. Status proposed: waits for the project owner. SPDX-License-Identifier: CC-BY-SA-4.0",
   "parts": {
     "edge": "J1",
     "dram": {
@@ -78,12 +78,23 @@
       "status": "proposed"
     }
   ],
+  "series": [
+    {
+      "id": "T-DQ",
+      "nets": ["DQ0", "DQ1", "DQ2", "DQ3", "DQ4", "DQ5", "DQ6", "DQ7", "DQ8", "DQ9", "DQ10", "DQ11", "DQ12", "DQ13", "DQ14", "DQ15", "DQ16", "DQ17", "DQ18", "DQ19", "DQ20", "DQ21", "DQ22", "DQ23", "DQ24", "DQ25", "DQ26", "DQ27", "DQ28", "DQ29", "DQ30", "DQ31", "DQ32", "DQ33", "DQ34", "DQ35", "DQ36", "DQ37", "DQ38", "DQ39", "DQ40", "DQ41", "DQ42", "DQ43", "DQ44", "DQ45", "DQ46", "DQ47", "DQ48", "DQ49", "DQ50", "DQ51", "DQ52", "DQ53", "DQ54", "DQ55", "DQ56", "DQ57", "DQ58", "DQ59", "DQ60", "DQ61", "DQ62", "DQ63", "CB0", "CB1", "CB2", "CB3", "CB4", "CB5", "CB6", "CB7", "DQS0_t", "DQS0_c", "DQS1_t", "DQS1_c", "DQS2_t", "DQS2_c", "DQS3_t", "DQS3_c", "DQS4_t", "DQS4_c", "DQS5_t", "DQS5_c", "DQS6_t", "DQS6_c", "DQS7_t", "DQS7_c", "DQS8_t", "DQS8_c", "DM0_n", "DM1_n", "DM2_n", "DM3_n", "DM4_n", "DM5_n", "DM6_n", "DM7_n", "DM8_n"],
+      "ohms_min": 14.25,
+      "ohms_max": 15.75,
+      "source": "requirements.csv T-DQ: Samsung ECC Unbuffered DIMM, 8Gb B-die (M391A), Rev. 1.1 Apr. 2018, page 10; Samsung Unbuffered DIMM, 8Gb C-die, Rev. 1.4 Apr. 2018, page 10; SK hynix DDR4 UDIMM, 8Gb D-die, Rev. 1.3 Jan. 2020, page 12-13. 15 ohm, 5 %: 14.25 to 15.75 ohm.",
+      "status": "sourced"
+    }
+  ],
   "capacitors": [
     {
       "id": "C-VDD",
       "rail": "VDD",
       "return": "VSS",
       "min_count": 45,
+      "min_count_no_ecc": 40,
       "farads_min": 1e-07,
       "farads_max": 1e-06,
       "source": "requirements.csv C-VDD: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; NXP AN5097, Rev. 1 07/2016, page 7; ISSI AN43QR001, Rev. C 08/23/2023, page 1-2. The place is sourced, count and value are proposed.",
@@ -104,6 +115,7 @@
       "rail": "VPP",
       "return": "VSS",
       "min_count": 18,
+      "min_count_no_ecc": 16,
       "farads_min": 1e-06,
       "farads_max": 2.2e-06,
       "source": "requirements.csv C-VPP: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ISSI AN43QR001, Rev. C 08/23/2023, page 1. The place is sourced, count and value are proposed.",
@@ -144,6 +156,7 @@
       "rail": "VREFCA",
       "return": "VDD",
       "min_count": 9,
+      "min_count_no_ecc": 8,
       "farads_min": 1e-07,
       "farads_max": 1e-07,
       "source": "requirements.csv C-VREFCA: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; Samsung ECC Unbuffered DIMM, 8Gb B-die (M391A), Rev. 1.1 Apr. 2018, page 10; ISSI AN43QR001, Rev. C 08/23/2023, page 1; Texas Instruments SPRAD06C, March 2025, page 14; NXP AN5097, Rev. 1 07/2016, page 3. The place is sourced, count and value are proposed.",
