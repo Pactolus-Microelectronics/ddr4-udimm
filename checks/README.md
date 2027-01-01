@@ -32,7 +32,7 @@ GitHub updates the runner image, so the exact Python version is not pinned. Noth
 | `check_spec.py` | The files in `spec/` have the agreed columns and words, every sourced line names document, revision and page. Every net of the card edge is in exactly one rule. Values, counts and status in `rules.json` are those of `requirements.csv`, and the lists of nets without a check are exactly the agreed ones. | That the page says what the line says. That the rail, the form and the group of nets of a termination are right: only the value is compared. Somebody who changes both files in the same way is not stopped. |
 | `check_repo.py archive` | Every file in `archive/v1` is the file of commit `9759e24`, and no path of version 1 is gone. | That version 1 is correct. It is not. Files that stayed at their old place, such as `README.md`, may have been edited. |
 | `check_repo.py strays` | There is no KiCad schematic, board or project outside the archive, the test circuits and the design. | That every sheet in `hardware/` belongs to the design. |
-| `check_design.py` | All 288 pads of the card edge, all 78 balls of each DRAM, all pads of U10, and every termination and capacitor rule agree with `reference/` and `spec/rules.json`. No part is on the board that no rule asks for. | The DRAM's part number, where parts are placed, resistor arrays (they are refused, not checked). That the reference or the rules are right, anything about the board layout, signal quality or timing, or that the module works. |
+| `check_design.py` | All 288 pads of the card edge, all 78 balls of each DRAM, all pads of U10, and every termination and capacitor rule agree with `reference/` and `spec/rules.json`. No part joins nets that no rule allows. | That there are no additional capacitors between an allowed pair of supplies: they are not reported, whatever their value. The DRAM's part number, where parts are placed, resistor arrays (they are refused, not checked). That the reference or the rules are right, anything about the board layout, signal quality or timing, or that the module works. |
 | ERC of KiCad | KiCad finds no electrical rule violation, with warnings and excluded violations counted. The log lists the checks that the project switched off. | That a connection is the right one. Version 1 passed ERC with pin 239 on the wrong net. |
 
 `check_design.py` reads pad numbers and nets only, never the pin names of a symbol: a symbol with a wrong pin name
@@ -41,7 +41,7 @@ would agree with itself. Its error codes:
 | Code | Meaning |
 |---|---|
 | `PART-MISSING` | The card edge, a DRAM or U10 is not in the schematic, or is marked as not fitted |
-| `EXTRA-PART` | A part is on the board that no rule asks for, for example a 0 ohm resistor between two supplies, or a second chip on an address line |
+| `EXTRA-PART` | A part joins nets that no rule allows, for example a 0 ohm resistor between two supplies, or a second chip on an address line |
 | `EDGE-NET`, `BALL-NET` | A pad or ball is on another net than the reference says, is connected and must be open, or does not exist in the reference |
 | `PART-PAD` | A pad of U10 is on another net than the rules say. For pad 7: it is connected to nothing, and must go to `EVENT_n` or to VSS |
 | `EDGE-ONLY` | `EVENT_n` reaches something else than the one pad it may reach |
@@ -66,7 +66,7 @@ would agree with itself. Its error codes:
 - Balls F2, G2, G8 and N7 are `NC` only if the chosen chip has a single die. **No program checks this.** A person must
   confirm the four balls in the data sheet of the final chip before the schematic is released.
 
-**No part without a rule.** The rules give the pairs of nets that a resistor or a capacitor may join. Any other part with a
+**No connection without a rule.** The rules give the pairs of nets that a resistor or a capacitor may join. Any other part with a
 connected pad is an error, also a test point. A design that needs such a part needs a rule for it first. Parts marked "do not
 populate" or "exclude from board" are left out. A part that is only excluded from the parts list is an error in
 any place, because nobody orders it and it can still be copper, such as a solder bridge. A bridge that is marked "do not populate" is not found.
@@ -85,6 +85,16 @@ build with U9 fitted must be checked too. Every other DRAM must be fitted.
 - Only resistors and capacitors with two pins are followed. Resistor arrays are not supported: one is reported as an extra part, and
   its lines as missing a resistor. Support for them must be added here, with tests, before the design uses one.
 - No value is checked for the resistors at pad 7 of U10 and in `EVENT_n`. A 10 kohm part would pass in both positions.
+- Only the first word of a value is read. "36R DNP", "36R/NC" or "36 not fitted" counts as a fitted 36 ohm resistor. Use KiCad's own
+  "do not populate" mark instead. A tolerance that is written behind a value ("240R 10%") is not compared.
+- Additional capacitors between an allowed pair of supplies are not reported, whatever their value. In a review, 1 F between VDD and
+  VSS passed.
+- The rail and the form of a termination in `rules.json` are not compared with `requirements.csv`. With the rail of T-CA changed from
+  VTT to VDD, `check_spec.py` stays green.
+- These changes stay green too, so a person must read them: the line B-DIE deleted from `requirements.csv`; the single-die condition
+  removed from the reason of a ball in `decisions.csv`; another name in `decided_by`; pad 234 decided as "12V, NC".
+
+These gaps must be closed, with tests, before the first schematic is checked in wave 2. What no program can check stays with a person.
 
 ## Swapped data lines
 
