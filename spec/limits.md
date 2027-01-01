@@ -5,7 +5,7 @@ These numbers decide later whether the version 2 module passes. They were writte
 
 **A limit changes only through a pull request that is merged before the run it judges.** A failed run is published too.
 
-The same rows are in [limits.csv](limits.csv): 212 rows, of which 127 are sourced, 2 derived and 83 proposed.
+The same rows are in [limits.csv](limits.csv): 244 rows, of which 159 are sourced, 2 derived and 83 proposed.
 
 | Status | Meaning |
 |---|---|
@@ -35,13 +35,13 @@ Short names of the sources: **M8** Micron 8Gb chip, **I8** ISSI 8Gb chip, **N8**
 | SET-08-2400, SET-08-3200 | Transmit uncertainty DQ to DQS added to every eye | ≤ 0.1 | ≤ 0.1 | UI | peak to peak at the rate of SET-07; our judgement, no source | Waits for a decision | proposed |
 | SET-09-2400, SET-09-3200 | Command rate used for the verdict | 1 | 1 | tCK | 2N is run and reported as well | Waits for a decision | proposed |
 | SET-10 | Command/address pattern length | ≥ 1000000 | ≥ 1000000 | tCK | pseudo-random on every line, a new value each tCK; the lines on both sides switch too | Waits for a decision | proposed |
-| SET-11 | Extra corner runs per speed and build, with the build chip's pad capacitance | ≥ 36 | ≥ 36 | runs | the 18 runs of SET-03 with BLD-01 to BLD-03 all at the lower end, and again all at the upper end; they count for the verdict like SET-03 | Waits for a decision | proposed |
+| SET-11 | Extra corner runs per speed and build, with the build chip's load | ≥ 36 | ≥ 36 | runs | the 18 runs of SET-03 with the pad and package load of the build chip at the low end, and again at the high end; they count for the verdict like SET-03 | Waits for a decision | proposed |
 
 ### The simulated chip is not the built chip
 
 Decided by the owner on 1 January 2027. **Simulated:** Winbond W664GG8RB-06 (4 Gb), because its model is open to everybody. **Built:** Nanya NT5AD1024M8C3-JR (8 Gb) as the first choice, Alliance AS4C1G8D4D-62BCN (8 Gb) as the fallback, if there is a data sheet we may cite. Every report names both chips.
 
-All corners are run again with the load of the build chip (SET-11). For that, `C_comp` in the Winbond model is replaced by these values, and nothing else:
+All corners are run again with the load of the build chip (SET-11), once at the low end and once at the high end. The load is the pad of the die plus the package. These are Nanya's limits:
 
 | Id | Quantity | 2400 | 3200 | Unit | Condition | Source | Status |
 |---|---|---|---|---|---|---|---|
@@ -50,19 +50,44 @@ All corners are run again with the load of the build chip (SET-11). For that, `C
 | BLD-03-2400, BLD-03-3200 | Command, address, control capacitance (CI) | 0.2 to 0.7 | 0.2 to 0.55 | pF | Nanya NT5AD1024M8C3-JR; pad of the die, package not counted; simulation input for SET-11 | N8 p. 268 | sourced |
 | BLD-04-2400, BLD-04-3200 | DQ or DM minus the mean of DQS_t and DQS_c (CDIO) | ±0.1 | ±0.1 | pF | Nanya NT5AD1024M8C3-JR; pad of the die, package not counted; simulation input for SET-11 | N8 p. 268 | sourced |
 | BLD-05-2400, BLD-05-3200 | Command, address or control minus the mean of CK_t and CK_c (CDI) | ±0.1 | ±0.1 | pF | Nanya NT5AD1024M8C3-JR; pad of the die, package not counted; simulation input for SET-11 | N8 p. 268 | sourced |
+| BLD-06-2400, BLD-06-3200 | Package impedance, data (DQ, DQS, DM) | 45 to 85 | 48 to 85 | ohm | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-07-2400, BLD-07-3200 | Package delay, data (DQ, DQS, DM) | 14 to 42 | 14 to 40 | ps | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-08-2400, BLD-08-3200 | Package inductance, data (DQ, DQS, DM) | ≤ 3.3 | ≤ 3.3 | nH | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-09-2400, BLD-09-3200 | Package capacitance, data (DQ, DQS, DM) | ≤ 0.78 | ≤ 0.78 | pF | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-10-2400, BLD-10-3200 | Package impedance, address and command | 50 to 90 | 50 to 90 | ohm | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-11-2400, BLD-11-3200 | Package delay, address and command | 14 to 45 | 14 to 40 | ps | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-12-2400, BLD-12-3200 | Package inductance, address and command | ≤ 3.6 | ≤ 3.6 | nH | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-13-2400, BLD-13-3200 | Package capacitance, address and command | ≤ 0.74 | ≤ 0.74 | pF | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-14-2400, BLD-14-3200 | Package impedance, control | 50 to 90 | 50 to 90 | ohm | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-15-2400, BLD-15-3200 | Package delay, control | 14 to 42 | 14 to 40 | ps | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-16-2400, BLD-16-3200 | Package inductance, control | ≤ 3.4 | ≤ 3.4 | nH | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-17-2400, BLD-17-3200 | Package capacitance, control | ≤ 0.7 | ≤ 0.7 | pF | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-18-2400, BLD-18-3200 | Package impedance, CK | 50 to 90 | 50 to 90 | ohm | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-19-2400, BLD-19-3200 | Package delay, CK | 14 to 42 | 14 to 42 | ps | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-20-2400, BLD-20-3200 | Package inductance, CK | ≤ 3.4 | ≤ 3.4 | nH | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
+| BLD-21-2400, BLD-21-3200 | Package capacitance, CK | ≤ 0.7 | ≤ 0.7 | pF | Nanya NT5AD1024M8C3-JR; x8 package only; simulation input for SET-11 | N8 p. 269 | sourced |
 
-| Pad capacitance, pF | Winbond model, minimum / typical / maximum | Nanya at 2400 | Nanya at 3200 | "All low" run | "All high" run, 2400 / 3200 |
-|---|---|---|---|---|---|
-| DQ, DQS, DM | 0.795 / 0.829 / 0.845 | 0.55 to 1.15 | 0.55 to 1.00 | 0.55 | 1.15 / 1.00 |
-| CK | 0.500 / 0.507 / 0.519 | 0.20 to 0.70 | 0.20 to 0.70 | 0.20 | 0.70 / 0.65 |
-| Command, address, control | 0.447 / 0.458 / 0.468 | 0.20 to 0.70 | 0.20 to 0.55 | 0.20 | 0.70 / 0.55 |
+**What is put into the model.** In the Winbond model these values replace `C_comp` of the die and the L and C of every pin in the `[Pin]` table. The pin values count before the `[Package]` values, so a change of `[Package]` alone would do nothing. Die and package go to the same end together.
 
-- **Same way of counting.** Both columns are the die without its package: `C_comp` in the Winbond file, and "silicon pad" in the Nanya sheet (note 1, p. 268). The Winbond sheet itself gives no pad capacitance.
-- **Both ends are needed.** Nanya's limits reach higher and lower than the Winbond model. The CK value 0.65 follows from BLD-05: command and CK may differ by at most 0.1 pF.
-- **The package stays Winbond's.** Both sheets print the same limits for an x8 package: data 45 to 85 ohm and 14 to 42 ps at 2400, 48 to 85 ohm and 14 to 40 ps at 3200; command/address 50 to 90 ohm and 14 to 45 ps at 2400, 14 to 40 ps at 3200; clock 50 to 90 ohm and 14 to 42 ps (Winbond W664GG8RB A03 p. 224, N8 p. 269). So these limits give no second package to run.
-- **Alliance:** its comparison sheet of June 2026 gives only "CIO = 1.0 pF max". That lies inside Nanya's range. Address and clock values are missing there.
+| | Winbond model: die; package of the pins | Low run: die; package | High run at 2400 | High run at 3200 |
+|---|---|---|---|---|
+| DQ, DQS, DM | 0.795 / 0.829 / 0.845 pF; 0.49 to 0.68 pF, 1.76 to 2.19 nH | 0.55 pF; 0.165 pF, 1.19 nH | 1.15 pF; 0.78 pF, 2.26 nH | 1.00 pF; 0.78 pF, 2.05 nH |
+| Address, command | 0.447 / 0.458 / 0.468 pF; 0.47 to 0.59 pF, 1.83 to 2.93 nH | 0.20 pF; 0.156 pF, 1.26 nH | 0.70 pF; 0.74 pF, 2.74 nH | 0.55 pF; 0.74 pF, 2.16 nH |
+| Control | as above; 0.44 to 0.54 pF, 1.85 to 1.90 nH | 0.20 pF; 0.156 pF, 1.26 nH | 0.70 pF; 0.70 pF, 2.52 nH | 0.55 pF; 0.70 pF, 2.29 nH |
+| CK | 0.500 / 0.507 / 0.519 pF; 0.63 pF, 2.24 to 2.25 nH | 0.20 pF; 0.156 pF, 1.26 nH | 0.70 pF; 0.70 pF, 2.52 nH | 0.65 pF; 0.70 pF, 2.52 nH |
 
-**What the extra runs don't show.** They change only the load. The drivers, the termination inside the chip, the receiver, the real package and the timing of the build chip stay unknown, because Nanya's model is behind a login. For a read, a changed `C_comp` is only an approximation: the driver tables still belong to the Winbond die. One value for all nine chips also hides differences from chip to chip.
+Die values of the model are minimum / typical / maximum. Package, low: C = shortest delay / highest impedance, L = shortest delay × highest impedance. Example for data: 14 ps / 85 ohm = 0.165 pF. Package, high: C is the printed maximum and L = longest delay² / C. Example for data at 2400: 42² / 0.78 = 2.26 nH. All pairs stay inside the printed limits for impedance, delay and L.
+
+- **Same way of counting.** The die values leave out the package in both sources: `C_comp` in the Winbond file, and "silicon pad" in the Nanya sheet (note 1, p. 268). The Winbond sheet itself gives no pad capacitance.
+- **Why both ends.** Winbond's model is one point inside Nanya's limits. For an address line at 3200 it has about 1 pF with its package, and Nanya's limits allow 0.36 to 1.29 pF. Winbond's own sheet prints the same package limits as Nanya's (A03 p. 224), but the simulation uses Winbond's model, not its limits.
+- **CK at 3200** uses 0.65 and not 0.70 pF, because command and CK may differ by at most 0.1 pF (BLD-05).
+- **Alliance:** its comparison sheet of June 2026 gives only "CIO = 1.0 pF max". That lies inside Nanya's range. Address, clock and package values are missing there.
+
+**What the extra runs don't show:**
+
+- The drivers, the termination inside the chip, the receiver and the timing of the build chip. Nanya's model is behind a login. For a read, a changed load is only an approximation: the driver tables still belong to the Winbond die.
+- Differences from pin to pin inside Nanya's package, and from chip to chip. All pins of a group get the same value.
+- Address lines that are heavier than the clock. BLD-05 allows 0.1 pF. That is about 2 ps for each chip (38.5 ohm × 0.1 pF / 2) and about 15 ps at the ninth, more than CA-08. The host's clock phase takes away only the part that all chips share. In the low and high runs both move together.
 
 ## Impedance
 
@@ -264,11 +289,11 @@ The makers draw the line between DC and AC at different places: 250 kHz in M8 p.
 
 **Is the main board's supply part of PDN-02 and PDN-03? Our proposal: no.** From 250 kHz up, the module must meet them alone. In the simulation the edge contacts are open for VDD, and only the capacitors and copper of the module carry the current. So the result doesn't depend on a main board that we would have to assume. Below 250 kHz the host answers.
 
-This agrees with the split of the 60 mV: PWR-11 is the module's noise above 250 kHz, PWR-10 the drop on the module, PWR-09 the host's share. We found no physical reason against it, but it leaves things out:
+This agrees with the split of the 60 mV: PWR-11 is the module's noise above 250 kHz, PWR-10 the drop on the module, PWR-09 the host's share. One physical reason speaks against it, the third point here. We still recommend it, because every other way needs an invented main board. What it leaves out:
 
 - **Below 250 kHz.** PWR-09 must hold the host's error and also its answer to the module's current step. Even if the step may take the whole 18 mV, the host and the socket need 18 mV / 3.40 A = 5.3 mohm. Nobody on the module can check that.
 - **Long bursts.** This is a limit over frequency, not over time. With the edge really open, 133 uF lose 30 mV in 1.2 us at 3.40 A. So a run over time needs a host.
-- **A resonance between host and module.** The inductance of the socket and the capacitors of the module can ring inside the band. Example with an assumed 0.3 nH and 100 uF: 0.9 MHz. An open edge doesn't show this, so it is not always the worst case. A second run with an assumed host is published **as information**, without a verdict.
+- **A resonance between host and module.** The inductance of the socket and the capacitors of the module can ring inside the band. Example with an assumed 0.3 nH and 100 uF: 0.9 MHz. **With a host connected, the impedance at such a point can be higher than with the edge open.** So the open edge is not always the worst case. A second run with an assumed host is published **as information**, without a verdict.
 
 The build without U9 has a step of 8/9. The same noise would allow 11.4 mohm at 2400 and 9.9 mohm at 3200. We keep the values for nine chips for both builds: one limit, and the stricter one.
 
@@ -295,17 +320,17 @@ Tolerance, DC bias and the other losses of the capacitors are in the check of th
 | TST-05 | Hours at 1.14 V measured on the module | ≥ 12 | ≥ 12 | h | each module; part of the accepted 96 h, the split is ours | Accepted by the owner, 1 January 2027 | proposed |
 | TST-06 | Hours at 1.26 V measured on the module | ≥ 12 | ≥ 12 | h | each module; part of the accepted 96 h, the split is ours | Accepted by the owner, 1 January 2027 | proposed |
 | TST-07 | Full passes of Memtest86+ in every block above | ≥ 4 | ≥ 4 | passes | each module; the longer of hours and passes counts | Waits for a decision | proposed |
-| TST-08 | Errors | 0 | 0 | errors | all modules, TST-03 to TST-07; a corrected ECC error counts; flips of the Rowhammer runs are judged by TST-14, not here | Accepted by the owner, 1 January 2027 | proposed |
+| TST-08 | Errors | 0 | 0 | errors | all modules, TST-03 to TST-07; a corrected ECC error counts | Accepted by the owner, 1 January 2027 | proposed |
 | TST-09 | Cold starts | ≥ 50 | ≥ 50 | starts | each module; power off at least 10 s | Waits for a decision | proposed |
 | TST-10 | Failed or slower starts | 0 | 0 | starts | all modules; a start at another speed counts | Waits for a decision | proposed |
-| TST-11 | Data rate of the test | 2400 | 2400 | MT/s | TST-03 to TST-19; DDR4-3200 runs are published but decide nothing in release B | Accepted by the owner, 1 January 2027 | proposed |
-| TST-12 | Rowhammer: full runs of Memtest86+ v9.20 test 11 | ≥ 6 | ≥ 6 | runs | each module, TST-13 too; half at room temperature, half at 80 to 85 degC case; refresh interval of TMP-03 | Waits for a decision | proposed |
+| TST-11 | Data rate of the test | 2400 | 2400 | MT/s | TST-03 to TST-10; DDR4-3200 runs are published but decide nothing in release B | Accepted by the owner, 1 January 2027 | proposed |
+| TST-12 | Rowhammer: full runs of Memtest86+ v9.20 test 11 | ≥ 6 | ≥ 6 | runs | each module, TST-13 too; half at room temperature, half at 80 to 85 degC case; DDR4-2400; refresh interval of TMP-03 | Waits for a decision | proposed |
 | TST-13 | Rowhammer: bought modules tested in the same way | ≥ 1 | ≥ 1 | modules | same slot, settings and temperature; same DRAM part if one can be bought | Waits for a decision | proposed |
-| TST-14 | Rowhammer: bit flips | none | none | flips | no limit; publish the count for every module; flips on a built module and none on the bought one: find the cause before the release | Waits for a decision | proposed |
+| TST-14 | Rowhammer: bit flips | none | none | flips | no limit, and no error in the sense of TST-08; publish the count for every module; flips on a built module and none on the bought one: find the cause before the release | Waits for a decision | proposed |
 | TST-15 | Errors in one full pass of the normal tests right after each Rowhammer run | 0 | 0 | errors | each built module | Waits for a decision | proposed |
 | TST-16 | Cold: case temperature just before a cold start | 0 to 3 | 0 to 3 | degC | coldest and warmest DRAM; power off for at least 1 h in the cold air | Waits for a decision | proposed |
 | TST-17 | Cold: starts | ≥ 10 | ≥ 10 | starts | each module; each one from TST-16 | Waits for a decision | proposed |
-| TST-18 | Cold: hours of Memtest86+ in air of 0 to 3 degC, 1.20 V | ≥ 12 | ≥ 12 | h | each module; at least 4 full passes; starts with a cold start; case temperature is logged | Waits for a decision | proposed |
+| TST-18 | Cold: hours of Memtest86+ in air of 0 to 3 degC, 1.20 V | ≥ 12 | ≥ 12 | h | each module; DDR4-2400; at least 4 full passes; starts with a cold start; case temperature is logged | Waits for a decision | proposed |
 | TST-19 | Cold: errors, failed and slower starts | 0 | 0 | events | all modules; counts only if the bought module passes in the same setup | Waits for a decision | proposed |
 
 ## Arithmetic
@@ -394,7 +419,7 @@ A refresh command reaches all chips of the rank at once, so the last line can re
 
 ### Check of the VDD start values
 
-**45 x 1 uF + 4 x 22 uF.** A hand calculation with all capacitors in parallel at one point. It ignores the copper between them, so it can show that a set is too small, never that it is enough. To stay below the limit at 250 kHz the bank needs 1 / (2π × 250 kHz × 8.8 mohm) = 72 uF at 3200, and 63 uF for 10.1 mohm at 2400. That is the capacitance that is really left, not the printed one:
+**45 x 1 uF + 4 x 22 uF.** A hand calculation with all capacitors in parallel at one point. It ignores the copper between them, so it can show that a set is too small, never that it is enough. It speaks only about PDN-02. PDN-03, seen from one chip, needs the layout. To stay below the limit at 250 kHz the bank needs 1 / (2π × 250 kHz × 8.8 mohm) = 72 uF at 3200, and 63 uF for 10.1 mohm at 2400. That is the capacitance that is really left, not the printed one:
 
 | What is taken away | 1 uF, 0402 | 22 uF, 0805 | Source |
 |---|---|---|---|
@@ -420,8 +445,8 @@ The examples are KEMET C0402C105K9PACTU and C0805C226M9PACTU, both X5R, 6.3 V. *
 
 Bold: above the 8.8 mohm of 3200. What this says:
 
-- **A typical bank passes at both speeds. With everything at its worst it fails at 3200**, by 9 % with U9 and 13 % without at 250 kHz, and by 10 % and 24 % at the peak. At 2400 only the peak without U9 is too high (10.9 against 10.1 mohm).
-- **The mounting decides the peak and the high end.** With 0.9 nH instead of 0.5 nH the peak of a typical bank is 10.3 mohm with U9 and 11.5 mohm without. At 50 MHz one capacitor may have at most 1.26 nH in total (1.12 nH without U9), before any copper is counted.
+- **With 0.5 nH for the mounting, a typical bank passes at both speeds. With 0.9 nH its peak fails at both. With everything at its worst it fails at 3200**, by 9 % with U9 and 13 % without at 250 kHz, and by 10 % and 24 % at the peak. At 2400 only the peak without U9 is too high (10.9 against 10.1 mohm).
+- **The mounting decides the peak and the high end.** At 0.9 nH the peak of a typical bank is 10.3 mohm with U9 and 11.5 mohm without. At 50 MHz one capacitor may have at most 1.26 nH in total (1.12 nH without U9), before any copper is counted.
 - **Two more 22 uF help only in part.** 45 + 6 at its worst gives 89 uF and 7.1 mohm at 250 kHz, but still 9.5 mohm at the peak. With 0.3 nH for the mounting the peak is 7.7 mohm.
 - So the start values are a fair start, not a proven set. The supply simulation must use the chosen parts with DC bias, small signal, temperature, tolerance and ageing. We recommend keeping room for two more 22 uF in the layout.
 
@@ -490,7 +515,7 @@ The list of recommendations that the owner answered didn't name these rows.
 - **SET-07** The rate Micron and ISSI name for the mask. ISSI p. 273 names the dual-Dirac method.
 - **SET-08** No public number for a desktop host. **0.10 UI rests on judgement alone.**
 - **SET-09** 1N is harder than 2N. A module that passes 1N is not tied to one host setting. Nine loads at 3200 may fail it. Then the failure is published and the question comes back.
-- **SET-11** The owner decided that the corners are also run with the build chip's capacitance. Running both ends of Nanya's range, and so 36 runs, is ours.
+- **SET-11** The owner decided that the corners are also run with the build chip's capacitance. Running both ends of Nanya's limits for die and package, and so 36 runs, is ours.
 
 **Lengths and narrow parts**
 
@@ -541,7 +566,7 @@ What a limit can judge: almost only the chip and the host, not our board. DDR4 c
 | **A2, recommended** | Memtest86+ v9.20 test 11 on our 3 modules and on at least 1 bought module, 3 runs at room temperature and 3 at 80 to 85 °C case | No limit on flips, but: all runs finish, 0 errors in a normal pass right after each run, and the counts are published. Flips on ours and none on the bought one: find the cause before the release |
 | A3 | A2, and Blacksmith (Intel) or ZenHammer (AMD) for 12 hours on each module | As A2 |
 
-- **Why this tool.** It is open source (GPL-2.0), starts from a USB stick without an operating system, and runs on both platforms. Test 11 uses patterns in the style of Blacksmith and is switched off by default. The README of v9.20 says that a flip it causes doesn't mean a defective cell in normal use. That is why TST-08 doesn't count them.
+- **Why this tool.** It is open source (GPL-2.0), starts from a USB stick without an operating system, and runs on both platforms. Test 11 uses patterns in the style of Blacksmith and is switched off by default. The README of v9.20 says that a flip it causes doesn't mean a defective cell in normal use. So the flips would not be errors in the sense of TST-08 if A2 is chosen.
 - **Why not A3 first.** Blacksmith has the address map of one processor built in, the Intel Core i7-8700K. ZenHammer is for AMD Zen 2 and Zen 3, and found flips on 7 and 6 of 10 DDR4 modules (p. 1). Any other processor needs research first. 12 hours is the time the Blacksmith authors used per module (p. 9). Versions if A3 is chosen: Blacksmith commit 60bae8e, and ZenHammer branch `ddr4_zen2_zen3_pub` at a commit written down before the run.
 - **Why two temperatures.** In tests on 248 DDR4 chips, a weak cell flipped only inside its own range of temperature, and the weakness tended to grow with heat (Orosa et al., p. 1-2).
 - **Bought module:** best with the same DRAM part, same slot, same settings. One module is a comparison, not a statistic.
