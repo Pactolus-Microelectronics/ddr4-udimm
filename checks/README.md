@@ -44,6 +44,9 @@ would agree with itself. Its error codes:
 | `CAP-MISSING`, `CAP-VALUE` | Too few capacitors; the second code when one is there that fits no rule |
 | `CANNOT-CHECK` | The check could not run (exit code 2). This is never a pass. |
 
+`spec/rules.json` may list functions of the card edge that this module leaves open (`unused_edge_nets`), for example the second
+chip select of a module with one rank. Those pads must then be unconnected, and no other part may use the net.
+
 Known limit: only resistors and capacitors with two pins are followed. A resistor array is reported as a missing termination.
 
 ## Swapped data lines

@@ -13,7 +13,8 @@ Exit codes
      An empty input therefore never passes.
 
 What is compared
-  Card edge: pad number -> net, all 288 pads. Only numbers and nets. Pin NAMES of the symbol are never read,
+  Card edge: pad number -> net, all 288 pads. Pads that the reference calls NC, RFU or TDQS*_c, and the functions
+  that the rules list as unused_edge_nets, must be unconnected. Only numbers and nets. Pin NAMES of the symbol are never read,
   because a symbol with a wrong name would agree with itself.
   DRAM: ball -> net, 78 balls of every DRAM, for the byte that the rules file gives to that DRAM.
   Terminations and capacitors: by following two-pin parts from net to net. Parts marked "do not
@@ -80,9 +81,10 @@ def read_table(path, key, column, expected):
     table = {r[key]: (r[column] or "").strip() for r in rows}
     if len(rows) != len(table) or set(table) != set(expected) or not all(table.values()):
         raise CannotCheck(f"{path}: must list each of the {len(expected)} {key}s once, with a {column}")
-    bad = [r[key] for r in rows if r.get("verdict") not in ("same", "variant", "option")]
+    # "decided": the sources differ and the owner chose; reference/decisions.csv says why.
+    bad = [r[key] for r in rows if r.get("verdict") not in ("same", "variant", "option", "decided")]
     if bad:
-        raise CannotCheck(f"{path}: the two sources do not agree on {key} {bad[0]}")
+        raise CannotCheck(f"{path}: {key} {bad[0]} has no verdict that settles it")
     return table
 
 
@@ -105,6 +107,9 @@ def read_rules(path):
         if not all(isinstance(b, int) and 0 <= b <= 8 for b in drams.values()):
             raise CannotCheck(f"{path}: the byte of a DRAM must be 0 to 8")
         limits(rules["zq"], "ohms_min", "ohms_max")
+        # Optional. Without it every named pad must be on its net, which is the stricter check.
+        if "unused_edge_nets" in rules and not isinstance(rules["unused_edge_nets"]["nets"], list):
+            raise CannotCheck(f"{path}: unused_edge_nets needs a list of nets")
         for r in rules["termination"]:
             limits(r, "ohms_min", "ohms_max")
             if not r["nets"] or r["type"] not in ("to_rail", "differential"):
@@ -178,9 +183,17 @@ class Netlist:
         return bad
 
 
-def check_edge(nl, ref, table):
+def check_edge(nl, ref, table, unused):
+    """unused: edge functions that this module leaves open, from the rules. Their pads must be unconnected, and no
+    other part may be on a net of that name. So a net that the module needs cannot be excused by listing it."""
+    if unused - set(table.values()):
+        raise CannotCheck(f"unused_edge_nets: no edge pad has the net {' '.join(sorted(unused - set(table.values())))}")
+    for net in sorted(unused):
+        others = [f"{r}.{p}" for r, p in nl.members.get(net, []) if r != ref]
+        if others:
+            yield f"EDGE-NET {net}: expected no such net, the rules call it unused, found it on {' '.join(others)}"
     for pad, net in table.items():
-        if net in ("NC", "RFU") or net.startswith("TDQS"):
+        if net in ("NC", "RFU") or net.startswith("TDQS") or net in unused:
             if not nl.unconnected(ref, pad):
                 yield f"EDGE-NET {ref}.{pad}: expected unconnected ({net}), found {nl.found(ref, pad)}"
         elif nl.found(ref, pad) != net:
@@ -304,7 +317,7 @@ def check(netlist, edge, balls, rules):
         if ref not in nl.parts:
             errors.append(f"PART-MISSING {ref}: expected in the schematic, found none")
     if j1 in nl.parts:
-        errors += check_edge(nl, j1, edge)
+        errors += check_edge(nl, j1, edge, set(rules.get("unused_edge_nets", {"nets": []})["nets"]))
     for ref, byte in drams.items():
         if ref in nl.parts:
             errors += check_dram(nl, ref, byte, balls, limits(rules["zq"], "ohms_min", "ohms_max"))

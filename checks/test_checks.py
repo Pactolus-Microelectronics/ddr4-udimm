@@ -211,6 +211,35 @@ class Checker(unittest.TestCase):
         pads[pad] = "SOME_SUPPLY"
         self.expect_one(f"EDGE-NET J1.{pad[1]}: expected unconnected", pads, values)
 
+    def test_unused_edge_nets(self):
+        rules = json.loads(RULES.read_text(encoding="utf-8"))
+
+        def unused(net):
+            path = self.dir / f"{net}.json"
+            path.write_text(json.dumps(rules | {"unused_edge_nets": {"nets": [net]}}), encoding="utf-8")
+            return path
+
+        def pad_of(net):
+            return next(k for k, n in pads.items() if k[0] == "J1" and n == net)
+
+        pads, values = self.circuit()
+        self.expect_one("EDGE-NET J1.", pads, values, rules=unused("SA2"))          # listed, but the pad has a net
+        pads[pad_of("SA2")] = None
+        self.assertEqual(self.check(pads, values, rules=unused("SA2")), (0, []))
+        self.expect_one("EDGE-NET J1.", pads, values)                               # open, but not listed
+        pads, values = self.circuit()
+        pads[pad_of("DQ0")] = None
+        self.expect_one("EDGE-NET DQ0:", pads, values, rules=unused("DQ0"))         # the DRAM needs it
+        self.assertEqual(self.check(pads, values, rules=unused("NO_SUCH_NET"))[0], 2)
+
+    def test_verdicts(self):
+        pads, values = self.circuit()
+        text, path = EDGE.read_text(encoding="utf-8"), self.dir / "edge.csv"
+        for verdict, code in (("decided", 0), ("DISAGREE", 2)):
+            path.write_text(re.sub(r",\w+$", f",{verdict}", text, flags=re.M).replace(f",{verdict}", ",verdict", 1),
+                            encoding="utf-8")
+            self.assertEqual(self.check(pads, values, edge=path)[0], code)
+
     def test_terminations(self):
         pads, values = self.circuit()
         self.expect_one("TERM-VALUE T-TEST-CA A0", pads, values | {"R1": "47"})

@@ -59,7 +59,8 @@ def check_rules(path):
     problems = []
     if rules["parts"] != {"edge": "J1", "dram": DRAMS}:
         problems.append(f"SPEC-PARTS {path.name}: expected J1 and U1 to U9 for bytes 0 to 8, found {rules['parts']}")
-    every = [{"id": "zq", **rules["zq"]}, *rules["termination"], *rules["capacitors"]]
+    every = [{"id": key, **rules[key]} for key in ("zq", "unused_edge_nets") if key in rules]
+    every += [*rules["termination"], *rules["capacitors"]]
     ids = [r["id"] for r in every]
     for r in every:
         if ids.count(r["id"]) > 1:
