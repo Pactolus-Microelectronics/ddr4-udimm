@@ -107,6 +107,19 @@ run, then the checker reads the netlist. A faulty sheet must give exit code 1, e
 So a crash does not count as a find. Another test gives every pad a net of its own and compares what KiCad exports with
 what the generator wrote, without using the checker.
 
+**Real red runs.** On 1 January 2027 each faulty sheet was also put in place of the good one, on a branch of its own
+(`lane/proof-…`). Each run turned red at the step "Design check of the good test circuit". GitHub deletes logs after some
+time, so the one error line of that step is copied here:
+
+| Sheet | Run | The one error in the log |
+|---|---|---|
+| `wrong-pin` | [53155859918](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155859918) | `EDGE-NET J1.239: expected VSS, found VDD` |
+| `open-pin-on-vdd` | [53155859940](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155859940) | `EDGE-NET J1.1: expected unconnected (12V, NC), found VDD` |
+| `missing-termination` | [53155860583](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155860583) | `TERM-MISSING T-TEST-CA A1: expected one resistor to VTT, found none` |
+| `missing-capacitor` | [53155860679](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155860679) | `CAP-MISSING C-TEST-VDD VDD-VSS: expected at least 2 of 1.4e-07 to 1.6e-07 F, found 1` |
+
+The [implementation record](../docs/implementations/2027-01-01-v2-checks.md) has the commits and says which later steps failed too.
+
 The good sheet takes its nets from `reference/`. It therefore shows that the chain works, not that the reference is right.
 
 ## How to run
