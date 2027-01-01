@@ -143,8 +143,10 @@ def read_rules(path):
                     raise CannotCheck(f"rule {r['id']}: a differential rule needs two nets")
                 if r["form"] not in ("direct", "common_node"):
                     raise CannotCheck(f"rule {r['id']}: unknown form {r['form']!r}")
-                if r["form"] == "common_node" and not r["rail"]:
-                    raise CannotCheck(f"rule {r['id']}: a common node needs a rail")
+                if r["form"] == "common_node":
+                    limits(r, "farads_min", "farads_max")
+                    if not r["rail"]:
+                        raise CannotCheck(f"rule {r['id']}: a common node needs a rail")
         for r in rules["capacitors"]:
             limits(r, "farads_min", "farads_max")
             if not (r["rail"] and r["return"]) or not isinstance(r["min_count"], int) or r["min_count"] < 1:
@@ -361,8 +363,14 @@ def check_termination(nl, rule):
     else:
         if nl.outside(refs, lo, hi):
             yield f"TERM-VALUE {where}: expected {wanted}, found {' '.join(nl.outside(refs, lo, hi))}"
-        if rule["form"] == "common_node" and not nl.between("C", halves[0][0], rail):
-            yield f"TERM-MISSING {where}: expected a capacitor from the common node to {rail}, found none"
+        if rule["form"] == "common_node":
+            caps = nl.between("C", halves[0][0], rail)
+            lo, hi = limits(rule, "farads_min", "farads_max")
+            if not caps:
+                yield f"TERM-MISSING {where}: expected a capacitor from the common node to {rail}, found none"
+            elif nl.outside(caps, lo, hi):
+                yield (f"CAP-VALUE {where}: expected {lo:g} to {hi:g} F from the common node to {rail}, "
+                       f"found {' '.join(nl.outside(caps, lo, hi))}")
 
 
 def check_capacitor(nl, rule, rules, ecc):

@@ -42,7 +42,7 @@ would agree with itself. Its error codes:
 | `SERIES-MISSING`, `SERIES-EXTRA`, `SERIES-VALUE` | A data line has no series resistor where a rule asks for one, has more than one or another part on it, or the value is wrong |
 | `ZQ-RES` | A DRAM has no ZQ resistor of its own, or its value is wrong |
 | `TERM-MISSING`, `TERM-EXTRA`, `TERM-VALUE` | A termination is not there, is there twice, or has a wrong value |
-| `CAP-MISSING`, `CAP-VALUE` | Too few capacitors; the second code when one is there that fits no rule |
+| `CAP-MISSING`, `CAP-VALUE` | Too few capacitors; the second code when one is there that fits no rule, or when the capacitor of a clock termination has a wrong value |
 | `CANNOT-CHECK` | The check could not run (exit code 2). This is never a pass. |
 
 `spec/rules.json` may list functions of the card edge that this module leaves open (`unused_edge_nets`), for example the second

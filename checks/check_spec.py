@@ -55,7 +55,9 @@ def check_csv(path):
 
 
 def check_rules(path):
-    rules = read_rules(path)        # raises if the design check could not use the file
+    # Raises if the design check could not use the file: a missing key, an empty range, an unknown word. This covers
+    # every key that the checker needs, such as farads_min and farads_max of a termination with a common node.
+    rules = read_rules(path)
     problems = []
     if rules["parts"] != {"edge": "J1", "dram": DRAMS}:
         problems.append(f"SPEC-PARTS {path.name}: expected J1 and U1 to U9 for bytes 0 to 8, found {rules['parts']}")

@@ -23,7 +23,7 @@ sys.path[:0] = [str(ROOT / "checks"), str(ROOT / "checks" / "fixtures")]
 import check_repo  # noqa: E402
 import check_spec  # noqa: E402
 import make_fixtures  # noqa: E402
-from check_design import Netlist, parse_value  # noqa: E402
+from check_design import CannotCheck, Netlist, parse_value  # noqa: E402
 
 EDGE, BALLS = ROOT / "reference" / "edge_pins.csv", ROOT / "reference" / "dram_balls_x8.csv"
 RULES = ROOT / "checks" / "fixtures" / "rules.json"
@@ -342,6 +342,8 @@ class Checker(unittest.TestCase):
         self.expect_one("TERM-VALUE T-TEST-CK0", pads, values | {"R4": "100"})
         self.expect_one("TERM-MISSING T-TEST-CK0", pads, values, dnp=["R4"])
         self.expect_one("TERM-MISSING T-TEST-CK0", pads, values, dnp=["C1"])
+        for wrong in ("15n", "1.5u", "150"):        # too small, too large, no unit
+            self.expect_one("CAP-VALUE T-TEST-CK0", pads, values | {"C1": wrong})
         more = pads | {("R9", "1"): "A0", ("R9", "2"): "VTT"}
         self.expect_one("TERM-EXTRA T-TEST-CA A0", more, values | {"R9": "51"})
 
@@ -370,10 +372,14 @@ class Checker(unittest.TestCase):
         pads, values = self.circuit()
         rules = json.loads(RULES.read_text(encoding="utf-8"))
         term, cap, line = rules["termination"][0], rules["capacitors"][0], rules["series"][0]
+        pair = rules["termination"][1]
         bad_rules = [{}, rules | {"termination": []}, rules | {"capacitors": []},
                      {k: v for k, v in rules.items() if k != "zq"}, {k: v for k, v in rules.items() if k != "series"},
                      rules | {"series": [line | {"nets": ["A0"]}]}, rules | {"series": [line | {"nets": ["DQ8"]}]},
                      rules | {"series": [line, line]}, rules | {"series": [line | {"ohms_max": 0}]},
+                     *(rules | {"termination": [{k: v for k, v in pair.items() if k != key}]}
+                       for key in ("farads_min", "farads_max", "rail", "form")),
+                     rules | {"termination": [pair | {"farads_min": 0, "farads_max": 0}]},
                      rules | {"capacitors": [cap | {"min_count_no_ecc": 0}]},
                      rules | {"capacitors": [cap | {"min_count_no_ecc": cap["min_count"] + 1}]},
                      rules | {"capacitors": [cap | {"min_count": 0}]},
@@ -418,6 +424,19 @@ class Files(unittest.TestCase):
         self.assertEqual(len(check_repo.strays([sub])), 1)
         self.assertEqual(check_repo.strays([sub, top]), [])
         self.assertEqual(len(check_repo.strays([top, "other/x.kicad_pro"])), 1)
+
+    def test_spec_rules(self):
+        """The form check of spec/rules.json must refuse what the design check could not use."""
+        rules = json.loads(RULES.read_text(encoding="utf-8"))
+        rules["parts"]["dram"] = check_spec.DRAMS
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "rules.json"
+            path.write_text(json.dumps(rules), encoding="utf-8")
+            self.assertEqual(check_spec.check_rules(path), [])
+            del rules["termination"][1]["farads_max"]
+            path.write_text(json.dumps(rules), encoding="utf-8")
+            with self.assertRaisesRegex(CannotCheck, "T-TEST-CK0"):
+                check_spec.check_rules(path)
 
     def test_spec_form(self):
         header = check_spec.COLUMNS["limits.csv"]

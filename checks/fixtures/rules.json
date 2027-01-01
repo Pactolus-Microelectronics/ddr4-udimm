@@ -10,7 +10,7 @@
     {"id": "T-TEST-CA", "nets": ["A0", "A1", "BG0"], "type": "to_rail", "rail": "VTT",
      "ohms_min": 50, "ohms_max": 52, "source": "invented for the test", "status": "proposed"},
     {"id": "T-TEST-CK0", "nets": ["CK0_t", "CK0_c"], "type": "differential", "form": "common_node", "rail": "VDD",
-     "ohms_min": 70, "ohms_max": 80, "source": "invented for the test", "status": "proposed"}
+     "ohms_min": 70, "ohms_max": 80, "farads_min": 1.4e-7, "farads_max": 1.6e-7, "source": "invented for the test", "status": "proposed"}
   ],
   "capacitors": [
     {"id": "C-TEST-VDD", "rail": "VDD", "return": "VSS", "min_count": 2,
