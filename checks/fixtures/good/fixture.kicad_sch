@@ -741,7 +741,7 @@
 	(global_label "VDD" (shape passive) (at 116.84 281.94 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "79a0e356-e5d6-5ad8-aa06-73bd300ea448"))
 	(no_connect (at 116.84 284.48) (uuid "29a82e9f-1207-5a45-8b98-657eed6ccb74"))
 	(global_label "SA2" (shape passive) (at 116.84 287.02 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "459ef10b-c75a-5013-8e53-c364b0a95473"))
-	(global_label "VSS" (shape passive) (at 116.84 289.56 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "1df32320-48bc-5e3d-aac1-5ae0596229fd"))
+	(global_label "VDD" (shape passive) (at 116.84 289.56 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "1df32320-48bc-5e3d-aac1-5ae0596229fd"))
 	(no_connect (at 116.84 292.1) (uuid "1c53c9ce-d231-5dd9-976d-3b5c8b2593f6"))
 	(global_label "DQ37" (shape passive) (at 116.84 292.1 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "82f819ae-1a51-5b15-b1af-0f75c2b04282"))
 	(global_label "VSS" (shape passive) (at 116.84 294.64 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "6a65f1ca-1074-55f8-ab3f-808fb1aa3d6b"))
