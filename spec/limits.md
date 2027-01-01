@@ -316,12 +316,12 @@ Tolerance, DC bias and the other losses of the capacitors are in the check of th
 | TST-01 | Modules tested | ≥ 3 | ≥ 3 | modules | release B; all from the published files; static-discharge rules of limits.md for every handling | Accepted by the owner, 1 January 2027 | proposed |
 | TST-02 | Platforms | ≥ 2 | ≥ 2 | platforms | one Intel and one AMD main board, and with U9 fitted one must report ECC errors | Accepted by the owner, 1 January 2027 | proposed |
 | TST-03 | Hours at room temperature, 1.20 V | ≥ 48 | ≥ 48 | h | each module; split over the platforms; part of the accepted 96 h, the split is our judgement | Accepted by the owner, 1 January 2027 | proposed |
-| TST-04 | Hours at 80 to 85 degC case, 1.20 V | ≥ 24 | ≥ 24 | h | each module; part of the accepted 96 h, the split is our judgement; heater with its own over-temperature cut-off, never unattended (our safety judgement); the method must be written down before the test; no note, no test: a person who knows the laboratory signs and dates a safety check first | Accepted by the owner, 1 January 2027 | proposed |
+| TST-04 | Hours at 80 to 85 degC case, 1.20 V | ≥ 24 | ≥ 24 | h | each module; part of the accepted 96 h, the split is our judgement; heater with its own over-temperature cut-off, never unattended, somebody is there the whole time (our safety judgement); the method must be written down before the test; no note, no test: a person who knows the laboratory signs and dates a safety check first | Accepted by the owner, 1 January 2027 | proposed |
 | TST-05 | Hours at 1.14 V measured on the module | ≥ 12 | ≥ 12 | h | each module; part of the accepted 96 h, the split is our judgement | Accepted by the owner, 1 January 2027 | proposed |
 | TST-06 | Hours at 1.26 V measured on the module | ≥ 12 | ≥ 12 | h | each module; part of the accepted 96 h, the split is our judgement | Accepted by the owner, 1 January 2027 | proposed |
 | TST-07 | Full passes of Memtest86+ in every block above | ≥ 4 | ≥ 4 | passes | each module; the longer of hours and passes counts | Accepted by the owner, 1 January 2027 | proposed |
 | TST-08 | Errors | 0 | 0 | errors | all modules, TST-03 to TST-07; a corrected ECC error counts | Accepted by the owner, 1 January 2027 | proposed |
-| TST-09 | Cold starts | ≥ 50 | ≥ 50 | starts | each module; power off at least 10 s | Accepted by the owner, 1 January 2027 | proposed |
+| TST-09 | Starts from power off | ≥ 50 | ≥ 50 | starts | each module; power off at least 10 s; not the cold test (TST-16 to TST-19), so it needs no note | Accepted by the owner, 1 January 2027 | proposed |
 | TST-10 | Failed or slower starts | 0 | 0 | starts | all modules; a start at another speed counts | Accepted by the owner, 1 January 2027 | proposed |
 | TST-11 | Data rate of the test | 2400 | 2400 | MT/s | TST-03 to TST-10; DDR4-3200 runs are published but decide nothing in release B | Accepted by the owner, 1 January 2027 | proposed |
 | TST-12 | Rowhammer: full runs of Memtest86+ v9.20 test 11 | ≥ 6 | ≥ 6 | runs | each module, TST-13 too; half at room temperature, half at 80 to 85 degC case; DDR4-2400; refresh interval of TMP-03; hot runs with the heater rule of TST-04; for the hot runs no note, no test: a person who knows the laboratory signs and dates a safety check first; one run covers only a sample of the rows, so 0 flips does not prove immunity | Accepted by the owner, 1 January 2027 | proposed |
@@ -351,12 +351,15 @@ They come before every test. The rules marked **(owner)** were set by the owner 
 - **Never wear the strap while working near open mains voltage.** It connects you to ground. Take it off first, or cut the mains.
 - Carry and store modules in shielding bags. Open a bag only at the grounded mat, with the strap on.
 - Switch the computer off and cut the mains before a module goes in or comes out.
+- With the plug out, the computer has no ground. Connect its bare metal case to the same ground point as the mat and the strap before you touch the board. Use a ground point made for static control, never your own connection to a wall socket. (Our own judgement.)
+- Never switch on a bare main board while it lies on the conductive mat or on a shielding bag. Use an insulating support. (Our own judgement.)
+- Test the strap before each session. (Our own judgement.)
 
 **Dry air is the method for the cold test, not nitrogen.** Nitrogen pushes the oxygen out of a room, and people lose consciousness without warning. Use it only in a chamber made for it, with the exhaust led outside, an oxygen monitor in the room and a trained operator. Never use it in a walk-in chamber or a closed room.
 
 **Mains and water.** The computer's power supply stays outside the cold space, or is rated for it. It is connected through a residual-current device. If anything is wet, don't switch it on and don't touch it. Cut the mains first, away from the wet place, and let everything dry.
 
-**Heat, 80 to 85 °C.** Surfaces at this temperature burn skin. Use a controlled heater with its own over-temperature cut-off, and never leave it unattended. The heating method is still to be written down, before the test and before the note is signed.
+**Heat, 80 to 85 °C.** Surfaces at this temperature burn skin. Use a controlled heater with its own over-temperature cut-off, and never leave it unattended: somebody is there the whole time, for example in shifts. This also holds for the 24 hours of TST-04. The heating method is still to be written down, before the test and before the note is signed.
 
 ## Arithmetic
 
@@ -461,10 +464,15 @@ This is a hand calculation with all capacitors in parallel at one point. It igno
 | 85 °C | × 0.85 | × 0.90 | × 0.89 | × 0.87 | chart, 3 |
 | Ageing, 5 % per decade of hours, from 48 h to 10,000 h | × 0.88 | × 0.88 | × 0.88 | × 0.88 | 1 |
 | **Typical:** bias and small signal | VDD 0.79, VTT 0.83 | VDD 0.73, VTT 0.80 | 0.55 | 0.59 | |
-| **Worst of the sheet:** all of them, VPP at 2.75 V | VDD 0.54, VTT 0.56 | VDD 0.46, VTT 0.51 | 0.37 | 0.39 | |
+| **Worst of the sheet:** all rows above together, VPP at 2.75 V | VDD 0.54, VTT 0.56 | VDD 0.46, VTT 0.51 | 0.37 | 0.39 | |
 | **The owner's hard case** | 0.33 | 0.40 | 0.33 | 0.40 | given by the owner for 2.2 and 22 uF; using it for 1 and 4.7 uF is ours |
 
 The examples are KEMET C0402C225K9PACTU, C0603C226M9PACTU, C0402C105K8PACTU and C0603C475K9PACTU. **The charts are the maker's simulation of a typical part and "not a specification".** Multiplying all losses is our assumption. X5R parts are rated up to 85 °C, and the hot test goes up to 85 °C at the DRAM case, so there is no reserve.
+
+**Two losses are not in this table.**
+
+- **Frequency.** Between the test frequency (120 Hz for 22 uF, 1 kHz for the others) and 250 kHz, the capacitance falls by about 7 %, and by about 8 % for 22 uF (chart, p. 2, read for all four parts). With this loss too, the worst at 250 kHz is 7.3 mohm with U9 and 7.8 without for VDD with 4 x 22 uF, 17.8 mohm for VTT with 2 x 22 uF, and 81 and 89 mohm for VPP. All of these still pass.
+- **Voltage.** The worst case of VDD uses the bias loss at 1.20 V. At 1.26 V it is about 1 % more.
 
 **ESR and inductance,** read from the same charts (p. 2), not measured. The losses above don't change them in this calculation.
 
@@ -496,7 +504,7 @@ The inductance comes from the impedance at 50 MHz. Pads and vias add 0.5 nH. Tha
 | Without U9, 40 + 6, worst of the sheet | 108 uF | 5.8 | 1.4 at 2.5 MHz | 2.3 | 6.0 | 8.8 |
 | Without U9, 40 + 6, owner's hard case | 82 uF | 7.7 | 2.5 at 3.0 MHz | 4.4 | 6.0 | 8.7 |
 
-- **Passes:** with 0.5 nH, both builds meet both limits printed, typical and at the worst of the sheet. The worst is 7.2 mohm, without U9.
+- **Passes:** with 0.5 nH, both builds meet both limits printed, typical and at the worst of the sheet. The worst is 7.2 mohm, without U9, and 7.8 mohm with the loss over frequency.
 - **Fails: the owner's hard case with 4 x 22 uF, at 3200.** 9.3 mohm with U9 and 9.8 without, against 8.8. Only 68 and 64 uF are left, and 72 are needed. At 2400 it passes, and without U9 only just (9.8 against 10.1).
 - **Both spare places filled:** the hard case passes at 250 kHz, with 7.4 and 7.7 mohm. So the spare places have a use.
 - **Fails: 0.9 nH without U9 and with 4 x 22 uF, at 3200, even with the printed capacitance.** 9.2 mohm at 50 MHz, in all four cases. With 6 x 22 uF it is 8.7 to 8.8 mohm: no margin. So the vias decide. Pads and vias of one capacitor may add at most 0.99 nH with U9 and **0.85 nH** without. With six 22 uF it is 1.05 and 0.91 nH. No copper is counted in this.
@@ -524,7 +532,7 @@ ISSI says that 25 uF can be provided for each DRAM (AN43QR001 p. 1). Four 22 uF 
 | Worst of the sheet | 38.4 uF, 16.4 mohm | 49.5 uF, 12.7 mohm |
 | The owner's hard case | 27.0 uF, **23.3 mohm: fails** | 35.8 uF, 17.6 mohm |
 
-With 0.9 nH the bank goes above 20.1 mohm from about 38 MHz on. No row sets a limit for VTT there, so this is information.
+With 0.9 nH the bank goes above 20.1 mohm from about 38 MHz on. PWR-14 limits the noise there too, but we don't know the current at these frequencies. So this is a warning and no verdict. The simulation must check PWR-14 there.
 
 **VPP, 18 x 1 uF (16 without U9) + 1 x 4.7 uF.** Limit: 144 mohm (PDN-04), which needs 4.4 uF.
 
@@ -634,7 +642,7 @@ What the guides say:
 
 - **TMP-05** Micron's and SK hynix's module sheets allow up to 95 °C with doubled refresh, and Micron's chip sheet up to 105 °C (M8 p. 255). Our simulation and tests stop at 85 °C, so we claim no more.
 - **TST-07** The Memtest86+ README recommends no number of passes. MemTest86, a different program, runs 4 by default, calls one pass enough for constant errors and advises longer runs for rare ones.
-- **TST-09, TST-10** 50 starts on 3 modules give the 2 % bound above. A failed start needs an explanation, like an error.
+- **TST-09, TST-10** 50 starts from power off on 3 modules give the 2 % bound above. A failed start needs an explanation, like an error. This is not the cold test (TST-16 to TST-19), so it needs no note.
 - **TST-12 to TST-19** The Rowhammer test and the cold test, in the decision below.
 
 ### Decision: Rowhammer test and cold test
