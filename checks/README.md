@@ -51,6 +51,7 @@ What a pass does not show:
 
 - **It reads the list, not the schematic.** A part that is used in the schematic and is not in `parts.csv` is not seen. The parts list
   of the design must be compared with `parts.csv` in wave 2.
+- A higher D-COMP in `requirements.csv`, or a DRAM changed to "no" or to "not verified", does not turn the run red.
 - The height of the solder under a part is not included.
 - A wrong number that was copied from a data sheet, or a nominal height in place of the largest one, is not noticed.
 - Only the first word of a value is read, as in `check_design.py`: "22u or 10u" counts as 22 uF.
