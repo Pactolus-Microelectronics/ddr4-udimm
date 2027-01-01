@@ -49,7 +49,7 @@ It has a different pinout and must not be used.
 | File, revision, date | asf18c2gx72az.pdf, Rev. D, 3/16 |
 | URL | https://static6.arrow.com/aropdfconversion/d5004c85ecd8c82643af781a658d1e97c08e2a9b/770634839423192770634739607153asf18c2gx72az.pdf.pdf (Arrow, read in a browser) |
 | SHA-256 | 31555664b4f43c9555a7cc06d34b60320b444fbeb1e0c9489de19185728be98c (468450 bytes) |
-| Pages used | 3 (Table 4, first part) |
+| Pages used | 3 and 4 (Table 4) |
 
 ### MICRON-16GB-DDR4-H (source of `dram_balls_x8.csv`)
 
@@ -157,23 +157,27 @@ All 78 labels were compared. 68 are the same in the three documents. The ten oth
 
 Edge table:
 
-1. All 288 symbols were typed from pictures of pages 4 and 5 of MICRON-UDIMM-CORE-B, row by row.
+1. All 288 symbols were typed from browser screenshots of pages 4 and 5 of MICRON-UDIMM-CORE-B, row by row.
+   The plain text of the table in MICRON-ATF16C2GX64AZ-F had already been seen by then, so the two readings are
+   not blind to each other.
 2. The same table in MICRON-ATF16C2GX64AZ-F was rebuilt by a script from the text layer. The script uses the
    position of each word (`pdftotext -bbox`, Poppler 24.04.0), because the plain text output mixes the columns.
 3. The two lists were compared without spaces: 288 pins each, 0 differences.
-4. Pages 5 and 6 of MICRON-ATF16C2GX64AZ-F were rendered with `pdftoppm` 24.04.0 and looked at,
+4. Pages 5 and 6 of MICRON-ATF16C2GX64AZ-F were rendered with `pdftoppm` 24.04.0 at 150 dpi and looked at,
    to see that its text layer agrees with its print.
-5. Page 3 of MICRON-ASF18C2GX72AZ-D was read by eye against the table. It has 184 of the 288 pins, among them all
-   pins of CB0 to CB7, DQS8 and DM8_n, and pin 239. No difference was seen. Page 4, with the other 104 pins, did
-   not load and was not read.
+5. Pages 3 and 4 of MICRON-ASF18C2GX72AZ-D, the module with ECC, were read by eye against the table. All 288 pins
+   are there. No difference was seen.
 
 Ball table:
 
-1. The 78 labels were typed from a picture of page 23 of MICRON-16GB-DDR4-H and looked at again at 300 dpi.
-2. A script rebuilt the figure from the word positions in the text layer. 78 balls, 0 differences.
-3. The same was done for the 8 Gb figure: 78 balls, 0 differences. The font of that figure has no Unicode map
-   and every character code is 29 too low. The script adds 29. For 4 Gb, the script's output was compared with
-   the 8 Gb labels, and the seven differences it found were checked in the picture of page 19.
+1. The 78 labels of the 8 Gb figure were typed from a picture of its page 24.
+2. A script rebuilt each figure from the word positions in its text layer. For 8 Gb there are 0 differences from
+   the typed labels. (The font of that figure has no Unicode map and every character code is 29 too low. The
+   script adds 29.)
+3. For 16 Gb the script found ten labels that differ from the 8 Gb ones. Then the 16 Gb figure on page 23 was read
+   at 300 dpi and its 78 labels were written down. So this reading was not blind: the ten differences were
+   already known. Compared with the script's output: 78 balls, 0 differences. `dram_balls_x8.csv` comes from this list.
+4. For 4 Gb the script found seven labels that differ from the 8 Gb ones. They were checked in the picture of page 19.
 
 What this does not prove: the three module documents come from one publisher and have the same unusual
 symbols, so the other two find copying errors, not errors by Micron. An independent publisher has to do that.
