@@ -34,7 +34,7 @@ at the foot of the page. (Samsung's own table of contents lists the pin table on
 - Original URL: https://download.semiconductor.samsung.com/resources/data-sheet/ECC_DDR4_8Gb_B_die_Unbuffered_DIMM_Rev1.1_Apr.18.pdf
   (answered "not found" on 2027-01-01)
 - Read from the archived copy of that URL, made on 2024-07-03:
-  https://web.archive.org/web/20240703153311/https://download.semiconductor.samsung.com/resources/data-sheet/ECC_DDR4_8Gb_B_die_Unbuffered_DIMM_Rev1.1_Apr.18.pdf
+  https://web.archive.org/web/20240703153311id_/https://download.semiconductor.samsung.com/resources/data-sheet/ECC_DDR4_8Gb_B_die_Unbuffered_DIMM_Rev1.1_Apr.18.pdf
 - SHA-256: `f1e0128acdb19d9c798a1bfed6494235318dbdd6288aebc1ba229aa231f7af9f` (80 pages)
 - Pages used: 5 (table), 4, 6, 7 and 8 (parts, pin descriptions, notes)
 
@@ -53,9 +53,9 @@ at the foot of the page. (Samsung's own table of contents lists the pin table on
 
 | Id | Document | Pages | URL and SHA-256 |
 |---|---|---|---|
-| `SKHYNIX-UDIMM-8GB-D-R1.3` | SK hynix, "DDR4 SDRAM UDIMM, Based on 8Gb D-die", Rev. 1.3, January 2020, x64 and x72 | 3, 5 to 10 | https://assets.sourcengine.com/datasheets/7e3f2db7-98b9-53cd-99d0-e35bb3c9f247.pdf `88af916b4e844725c122d7677497c54f5b74630e376fc00b209ff76c99a20338` |
+| `SKHYNIX-UDIMM-8GB-D-R1.3` | SK hynix, "DDR4 SDRAM UDIMM, Based on 8Gb D-die", Rev. 1.3, January 2020, x64 and x72 | 3, 5, 8 to 10 | https://assets.sourcengine.com/datasheets/7e3f2db7-98b9-53cd-99d0-e35bb3c9f247.pdf `88af916b4e844725c122d7677497c54f5b74630e376fc00b209ff76c99a20338` |
 | `SKHYNIX-H5ANAG8NCJR-R1.5` | SK hynix, "16Gb DDR4 SDRAM", Rev. 1.5, September 2020 | 6, 9 to 11 | https://pdf.jiepei.com/h5anag6ncjr-vkc-45779262.html?page=6 (web viewer: only the text of the pages could be read, there is no file to hash) |
-| `IM-IM4G08D4GAB-V2.0` | Intelligent Memory, 4 Gbit DDR4 SDRAM x8, version 2.0 | 3, 4 | https://csi.pl/wp-content/uploads/2024/06/DS_DDR4_4Gb_512Mx8_IM4G08D4GAB.pdf `610d596c2de4cab992cb26a66514dadf9e0f3559877b62243bcfd713f11eee37` |
+| `IM-IM4G08D4GAB-V2.0` | Intelligent Memory, 4 Gbit DDR4 SDRAM x8, version 2.0 | 3, 4, 7, 8 | https://csi.pl/wp-content/uploads/2024/06/DS_DDR4_4Gb_512Mx8_IM4G08D4GAB.pdf `610d596c2de4cab992cb26a66514dadf9e0f3559877b62243bcfd713f11eee37` |
 
 ## How the rows were copied and checked
 
@@ -129,6 +129,8 @@ So a footprint drawn from the component side has A1 at the top left and needs no
 | H8 | RAS only, no A16 (page 4) | RAS_n A16 (page 6) | RAS_n A16 (page 6) |
 | Row address | A0 to A14 (page 3) | A0 to A15 (page 11) | A0 to A16 (page 11) |
 
+- The 4 Gb document is not consistent about TEN. Its ball table has no TEN ball (G9 is NC, page 4), but its state
+  diagram names TEN (page 7) and its power-up steps say to hold TEN low (page 8). Ask the maker before this part is used.
 - TEN is optional on x4 and x8 chips of 8 Gb and more (SK hynix 8 Gb and 16 Gb, page 10).
 - A17 exists only on x4 chips (SK hynix 8 Gb and 16 Gb, page 9). Ball N7 is NC in the 8 Gb x8 table.
 - On H8 the 8 Gb x8 chip prints A16 but does not use it as a row address. The 16 Gb x8 chip does.
@@ -155,4 +157,6 @@ So a footprint drawn from the component side has A1 at the top left and needs no
 
 - Three Nanya data sheets (8 Gb A, C and H die) were downloaded, and only their cover text and page headings were seen. They are marked "NTC Proprietary,
   Level: Property" on the pages seen, so nothing was taken from them.
+- Two more sheets were downloaded and nothing was taken from them: "8G bits DDR4 SDRAM" (D1028AN9..., from the
+  distributor DigiKey) and Samsung's x16 sheet K4A8G165WC.
 - Samsung's component data sheet for K4A8G085WB was not found at a place that could be opened.
