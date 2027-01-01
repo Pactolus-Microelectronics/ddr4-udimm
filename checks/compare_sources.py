@@ -6,7 +6,11 @@
 
 Exit 1 when the two sources give a pin a different function. That is a question for a person: this script
 must not choose a winner. The rules below were written before either transcription existed, so that they
-could not be bent to fit the data.
+could not be bent to fit the data. One thing was added after the first run, and it concerns spelling only: a
+space inside a table cell stands for a line break, so it separates names like a slash, and A10_AP is A10/AP.
+
+What is left goes to the owner. reference/decisions.csv holds the answers, one row for each pin. A decision counts
+only where the sources disagree, and both printed symbols stay in the merged table beside it.
 
 What it does not prove: both publishers build to the same JEDEC standard, so an error in the standard
 itself would be in both tables.
@@ -22,7 +26,7 @@ REF = ROOT / "reference"
 
 # Other spellings of one function. Left: spelling after clean(). Right: our net name.
 ALIASES = {
-    "A10/AP": "A10", "A12/BC_N": "A12", "A14/WE_N": "A14", "WE_N/A14": "A14", "WE_N": "A14",
+    "A10/AP": "A10", "A10_AP": "A10", "A12/BC_N": "A12", "A14/WE_N": "A14", "WE_N/A14": "A14", "WE_N": "A14",
     "A15/CAS_N": "A15", "CAS_N/A15": "A15", "CAS_N": "A15", "A16/RAS_N": "A16", "RAS_N/A16": "A16", "RAS_N": "A16",
     "PARITY": "PAR", "VREF_CA": "VREFCA", "VDD_SPD": "VDDSPD", "VSSQ": "VSS", "VDDQ": "VDD",
 }
@@ -32,7 +36,7 @@ CHIP_KEEPS = {"VSSQ", "VDDQ"}
 
 def clean(symbol):
     """Spelling only: case, spaces, and the ways to write active-low and differential names."""
-    s = re.sub(r"\s+", "", symbol).upper().replace("#", "_N").replace(",", "/")
+    s = re.sub(r"[\s,/]+", "/", symbol.strip()).upper().replace("#", "_N")
     s = re.sub(r"(?<=\d)([TC])(?=/|$)", r"_\1", s) if s.startswith(("DQS", "TDQS", "CK")) else s
     return s
 
@@ -90,16 +94,34 @@ def read(side, name, key):
     return table
 
 
+def decisions(name, expected):
+    path = REF / "decisions.csv"
+    if not path.exists():
+        return {}
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = [r for r in csv.DictReader(f) if r["table"] == name]
+    for r in rows:
+        if r["key"] not in expected or not all(r[c].strip() for c in ("net", "decided_by", "date", "reason")):
+            sys.exit(f"decisions.csv: unusable row {r}")
+    if len({r["key"] for r in rows}) != len(rows):
+        sys.exit(f"decisions.csv: two decisions for one {name} row")
+    return {r["key"]: r["net"] for r in rows}
+
+
 def merge(name, key, expected, column, chip):
     a, b = read("a", name, key), read("b", name, key)
     for side, t in (("a", a), ("b", b)):
         if set(t) != set(expected):
             sys.exit(f"{side}/{name}: missing {sorted(set(expected) - set(t))}, unknown {sorted(set(t) - set(expected))}")
-    out, bad, count = io.StringIO(), 0, {}
+    out, bad, count, decided = io.StringIO(), 0, {}, decisions(name, expected)
     w = csv.writer(out, lineterminator="\n")
     w.writerow([key, column, "symbol_a", "symbol_b", "verdict"])
     for k in expected:
         verdict, function = compare(a[k]["symbol"], b[k]["symbol"], chip)
+        if k in decided:
+            if verdict != "DISAGREE":
+                sys.exit(f"decisions.csv: the sources agree on {name} {k}, so there is nothing to decide")
+            verdict, function = "decided", decided[k]
         count[verdict] = count.get(verdict, 0) + 1
         if verdict == "DISAGREE":
             bad += 1
