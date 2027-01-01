@@ -1,0 +1,31 @@
+{
+  "about": "INVENTED NUMBERS for a test circuit. They are not the values of the module. The real rules are in spec/rules.json. SPDX-License-Identifier: Apache-2.0",
+  "parts": {"edge": "J1", "dram": {"U1": 0}},
+  "zq": {"ohms_min": 300, "ohms_max": 300, "source": "invented for the test", "status": "proposed"},
+  "ten": {"ohms_max": 500, "source": "invented for the test", "status": "proposed"},
+  "part_pads": {
+    "U10": {"pads": {"1": "SA0", "2": "SA1", "3": "SA2", "4": "VSS", "5": "SDA", "6": "SCL", "8": "VDDSPD", "9": "VSS"},
+            "source": "as in the module", "status": "proposed"}
+  },
+  "no_termination": {"nets": ["RESET_n", "ALERT_n"], "source": "as in the module", "status": "proposed"},
+  "unused_edge_nets": {"nets": ["CS1_n", "ODT1", "CKE1"], "source": "as in the module", "status": "proposed"},
+  "edge_only_to": [
+    {"net": "EVENT_n", "part": "U10", "pad": "7", "max_series_resistors": 1, "source": "as in the module", "status": "proposed"}
+  ],
+  "series": [
+    {"id": "S-TEST-DQ", "nets": ["DQ0", "DQ1", "DQ2", "DQ3", "DQ4", "DQ5", "DQ6", "DQ7", "DQS0_t", "DQS0_c", "DM0_n"],
+     "ohms_min": 19, "ohms_max": 21, "source": "invented for the test", "status": "proposed"}
+  ],
+  "termination": [
+    {"id": "T-TEST-CA", "nets": ["A0", "A1", "BG0"], "type": "to_rail", "rail": "VTT",
+     "ohms_min": 50, "ohms_max": 52, "source": "invented for the test", "status": "proposed"},
+    {"id": "T-TEST-CK0", "nets": ["CK0_t", "CK0_c"], "type": "differential", "form": "common_node", "rail": "VDD",
+     "ohms_min": 70, "ohms_max": 80, "farads_min": 1.4e-7, "farads_max": 1.6e-7, "source": "invented for the test", "status": "proposed"}
+  ],
+  "capacitors": [
+    {"id": "C-TEST-VDD", "rail": "VDD", "return": "VSS", "min_count": 2,
+     "farads_min": 1.4e-7, "farads_max": 1.6e-7, "source": "invented for the test", "status": "proposed"},
+    {"id": "C-TEST-VPP", "rail": "VPP", "return": "VSS", "min_count": 1,
+     "farads_min": 3e-6, "farads_max": 3.6e-6, "source": "invented for the test", "status": "proposed"}
+  ]
+}

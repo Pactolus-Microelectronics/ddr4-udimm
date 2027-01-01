@@ -1,0 +1,220 @@
+{
+  "about": "Rules for the netlist check. Ids are those of requirements.csv. min_count is for the board with nine DRAMs, min_count_no_ecc for the board without U9. Status proposed: no public source gives it for a module. Where the owner has accepted or decided it, the source says so. SPDX-License-Identifier: CC-BY-SA-4.0",
+  "parts": {
+    "edge": "J1",
+    "dram": {
+      "U1": 0,
+      "U2": 1,
+      "U3": 2,
+      "U4": 3,
+      "U5": 4,
+      "U6": 5,
+      "U7": 6,
+      "U8": 7,
+      "U9": 8
+    }
+  },
+  "zq": {
+    "id": "B-ZQ",
+    "ohms_min": 237.6,
+    "ohms_max": 242.4,
+    "source": "requirements.csv B-ZQ: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; Micron 8Gb DDR4 SDRAM, Rev. T 09/2021, page 28; Samsung ECC Unbuffered DIMM, 8Gb B-die (M391A), Rev. 1.1 Apr. 2018, page 10. 240 ohm, 1 %: 237.6 to 242.4 ohm.",
+    "status": "sourced"
+  },
+  "ten": {
+    "id": "B-TEN",
+    "ohms_max": 1000,
+    "source": "requirements.csv B-TEN: Micron 8Gb DDR4 SDRAM, Rev. T 09/2021, page 27; Micron 8Gb DDR4 SDRAM, Rev. T 09/2021, page 257; ISSI AN43QR001, Rev. C 08/23/2023, page 4; reference/decisions.csv, 2027-01-01, ball G9; Accepted by the owner, 1 January 2027. The direct wire (0 ohm) is the decision. The limit of 1 kohm is proposed.",
+    "status": "proposed"
+  },
+  "part_pads": {
+    "U10": {
+      "id": "E-PADS",
+      "pads": {
+        "1": "SA0",
+        "2": "SA1",
+        "3": "SA2",
+        "4": "VSS",
+        "5": "SDA",
+        "6": "SCL",
+        "8": "VDDSPD",
+        "9": "VSS"
+      },
+      "source": "requirements.csv E-PADS: ST M34E04B (DocID028428), Rev. 1 Oct. 2015, page 6; Renesas TSE2004GB2B0, May 9, 2018, page 8; onsemi N34C04, Rev. 3 Sept. 2024, page 1; Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8. Pad 9 is the exposed pad, see E-EP.",
+      "status": "sourced"
+    }
+  },
+  "no_termination": {
+    "id": "S-NOTERM",
+    "nets": ["RESET_n", "ALERT_n"],
+    "source": "requirements.csv S-NOTERM: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; Micron atf4c512x64az (UDIMM, 1 rank, x16 chips), Rev. D 10/18, page 10; NXP AN5097, Rev. 1 07/2016, page 7",
+    "status": "derived"
+  },
+  "unused_edge_nets": {
+    "id": "S-RANK1",
+    "nets": ["CKE1", "CS1_n", "ODT1"],
+    "source": "requirements.csv S-RANK1: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; Micron atf4c512x64az (UDIMM, 1 rank, x16 chips), Rev. D 10/18, page 4; Samsung ECC Unbuffered DIMM, 8Gb B-die (M391A), Rev. 1.1 Apr. 2018, page 10; reference/decisions.csv, 2027-01-01, pins 89, 91, 203",
+    "status": "derived"
+  },
+  "edge_only_to": [
+    {
+      "id": "S-EVENT-NET",
+      "net": "EVENT_n",
+      "part": "U10",
+      "pad": "7",
+      "max_series_resistors": 1,
+      "source": "requirements.csv S-EVENT-NET: reference/decisions.csv, 2027-01-01, pin 78. The resistor is E-EVENT. The other position, E-PIN7-VSS, is never fitted at the same time.",
+      "status": "derived"
+    }
+  ],
+  "termination": [
+    {
+      "id": "T-CA",
+      "nets": ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "BA0", "BA1", "BG0", "BG1", "ACT_n"],
+      "type": "to_rail",
+      "rail": "VTT",
+      "ohms_min": 33,
+      "ohms_max": 39,
+      "source": "requirements.csv T-CA: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ISSI AN43QR001, Rev. C 08/23/2023, page 4; Texas Instruments SPRAD06C, March 2025, page 10; NXP AN5097, Rev. 1 07/2016, page 9-10; Accepted by the owner, 1 January 2027. The form is sourced, the value is proposed. Start value: 39 ohm.",
+      "status": "proposed"
+    },
+    {
+      "id": "T-PAR",
+      "nets": ["PAR"],
+      "type": "to_rail",
+      "rail": "VTT",
+      "ohms_min": 33,
+      "ohms_max": 39,
+      "source": "requirements.csv T-PAR: ISSI AN43QR001, Rev. C 08/23/2023, page 4; Accepted by the owner, 1 January 2027. Form and value are proposed. Start value: 39 ohm.",
+      "status": "proposed"
+    },
+    {
+      "id": "T-CTRL",
+      "nets": ["CS0_n", "CKE0", "ODT0"],
+      "type": "to_rail",
+      "rail": "VTT",
+      "ohms_min": 33,
+      "ohms_max": 39,
+      "source": "requirements.csv T-CTRL: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ISSI AN43QR001, Rev. C 08/23/2023, page 4; Texas Instruments SPRAD06C, March 2025, page 10; Accepted by the owner, 1 January 2027. The form is sourced, the value is proposed. Start value: 39 ohm.",
+      "status": "proposed"
+    },
+    {
+      "id": "T-CK0",
+      "nets": ["CK0_t", "CK0_c"],
+      "type": "differential",
+      "form": "common_node",
+      "rail": "VDD",
+      "ohms_min": 33,
+      "ohms_max": 47,
+      "farads_min": 1e-08,
+      "farads_max": 1e-07,
+      "source": "requirements.csv T-CK0: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ISSI AN43QR001, Rev. C 08/23/2023, page 3; NXP AN5097, Rev. 1 07/2016, page 6, 8; Accepted by the owner, 1 January 2027. The form is sourced, the value is proposed. Start value: 39 ohm. Capacitor: T-CK0-C, proposed, start value 0.1 uF.",
+      "status": "proposed"
+    },
+    {
+      "id": "T-CK1",
+      "nets": ["CK1_t", "CK1_c"],
+      "type": "differential",
+      "form": "direct",
+      "ohms_min": 75,
+      "ohms_max": 120,
+      "source": "requirements.csv T-CK1: SK hynix DDR4 UDIMM, 8Gb D-die, Rev. 1.3 Jan. 2020, page 13; SK hynix DDR4 UDIMM, 8Gb D-die, Rev. 1.3 Jan. 2020, page 15; Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; Accepted by the owner, 1 January 2027. The form is sourced, the value is proposed. Start value: 75 ohm.",
+      "status": "proposed"
+    }
+  ],
+  "series": [
+    {
+      "id": "T-DQ",
+      "nets": ["DQ0", "DQ1", "DQ2", "DQ3", "DQ4", "DQ5", "DQ6", "DQ7", "DQ8", "DQ9", "DQ10", "DQ11", "DQ12", "DQ13", "DQ14", "DQ15", "DQ16", "DQ17", "DQ18", "DQ19", "DQ20", "DQ21", "DQ22", "DQ23", "DQ24", "DQ25", "DQ26", "DQ27", "DQ28", "DQ29", "DQ30", "DQ31", "DQ32", "DQ33", "DQ34", "DQ35", "DQ36", "DQ37", "DQ38", "DQ39", "DQ40", "DQ41", "DQ42", "DQ43", "DQ44", "DQ45", "DQ46", "DQ47", "DQ48", "DQ49", "DQ50", "DQ51", "DQ52", "DQ53", "DQ54", "DQ55", "DQ56", "DQ57", "DQ58", "DQ59", "DQ60", "DQ61", "DQ62", "DQ63", "CB0", "CB1", "CB2", "CB3", "CB4", "CB5", "CB6", "CB7", "DQS0_t", "DQS0_c", "DQS1_t", "DQS1_c", "DQS2_t", "DQS2_c", "DQS3_t", "DQS3_c", "DQS4_t", "DQS4_c", "DQS5_t", "DQS5_c", "DQS6_t", "DQS6_c", "DQS7_t", "DQS7_c", "DQS8_t", "DQS8_c", "DM0_n", "DM1_n", "DM2_n", "DM3_n", "DM4_n", "DM5_n", "DM6_n", "DM7_n", "DM8_n"],
+      "ohms_min": 14.25,
+      "ohms_max": 15.75,
+      "source": "requirements.csv T-DQ: Samsung ECC Unbuffered DIMM, 8Gb B-die (M391A), Rev. 1.1 Apr. 2018, page 10; Samsung Unbuffered DIMM, 8Gb C-die, Rev. 1.4 Apr. 2018, page 10; SK hynix DDR4 UDIMM, 8Gb D-die, Rev. 1.3 Jan. 2020, page 12-13. 15 ohm, 5 %: 14.25 to 15.75 ohm.",
+      "status": "sourced"
+    }
+  ],
+  "capacitors": [
+    {
+      "id": "C-VDD",
+      "rail": "VDD",
+      "return": "VSS",
+      "min_count": 45,
+      "min_count_no_ecc": 40,
+      "farads_min": 2.2e-06,
+      "farads_max": 2.2e-06,
+      "source": "requirements.csv C-VDD: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; NXP AN5097, Rev. 1 07/2016, page 7; ISSI AN43QR001, Rev. C 08/23/2023, page 1-2; Decided by the owner, 1 January 2027. The place is sourced, count and value are proposed. Start value, nominal.",
+      "status": "proposed"
+    },
+    {
+      "id": "C-VDD-BULK",
+      "rail": "VDD",
+      "return": "VSS",
+      "min_count": 4,
+      "farads_min": 2.2e-05,
+      "farads_max": 2.2e-05,
+      "source": "requirements.csv C-VDD-BULK: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ISSI AN43QR001, Rev. C 08/23/2023, page 2; Decided by the owner, 1 January 2027. The place is sourced, count and value are proposed. Start value, nominal.",
+      "status": "proposed"
+    },
+    {
+      "id": "C-VPP",
+      "rail": "VPP",
+      "return": "VSS",
+      "min_count": 18,
+      "min_count_no_ecc": 16,
+      "farads_min": 1e-06,
+      "farads_max": 1e-06,
+      "source": "requirements.csv C-VPP: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ISSI AN43QR001, Rev. C 08/23/2023, page 1; Accepted by the owner, 1 January 2027. The place is sourced, count and value are proposed. Start value, nominal.",
+      "status": "proposed"
+    },
+    {
+      "id": "C-VPP-BULK",
+      "rail": "VPP",
+      "return": "VSS",
+      "min_count": 1,
+      "farads_min": 4.7e-06,
+      "farads_max": 4.7e-06,
+      "source": "requirements.csv C-VPP-BULK: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ISSI AN43QR001, Rev. C 08/23/2023, page 2; Accepted by the owner, 1 January 2027. The place is sourced, count and value are proposed. Start value, nominal.",
+      "status": "proposed"
+    },
+    {
+      "id": "C-VTT",
+      "rail": "VTT",
+      "return": "VDD",
+      "min_count": 13,
+      "farads_min": 2.2e-06,
+      "farads_max": 2.2e-06,
+      "source": "requirements.csv C-VTT: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; Samsung ECC Unbuffered DIMM, 8Gb B-die (M391A), Rev. 1.1 Apr. 2018, page 10; ISSI AN43QR001, Rev. C 08/23/2023, page 1; Texas Instruments SPRAD06C, March 2025, page 10; Decided by the owner, 1 January 2027. The place is sourced, count and value are proposed. Start value, nominal.",
+      "status": "proposed"
+    },
+    {
+      "id": "C-VTT-BULK",
+      "rail": "VTT",
+      "return": "VDD",
+      "min_count": 2,
+      "farads_min": 2.2e-05,
+      "farads_max": 2.2e-05,
+      "source": "requirements.csv C-VTT-BULK: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ISSI AN43QR001, Rev. C 08/23/2023, page 1; NXP AN5097, Rev. 1 07/2016, page 3; Decided by the owner, 1 January 2027. The place is sourced, count and value are proposed. Start value, nominal.",
+      "status": "proposed"
+    },
+    {
+      "id": "C-VREFCA",
+      "rail": "VREFCA",
+      "return": "VDD",
+      "min_count": 9,
+      "min_count_no_ecc": 8,
+      "farads_min": 1e-07,
+      "farads_max": 1e-07,
+      "source": "requirements.csv C-VREFCA: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; Samsung ECC Unbuffered DIMM, 8Gb B-die (M391A), Rev. 1.1 Apr. 2018, page 10; ISSI AN43QR001, Rev. C 08/23/2023, page 1; Texas Instruments SPRAD06C, March 2025, page 14; NXP AN5097, Rev. 1 07/2016, page 3; Accepted by the owner, 1 January 2027. The place is sourced, count and value are proposed. Start value, nominal.",
+      "status": "proposed"
+    },
+    {
+      "id": "C-VDDSPD",
+      "rail": "VDDSPD",
+      "return": "VSS",
+      "min_count": 1,
+      "farads_min": 1e-07,
+      "farads_max": 1e-07,
+      "source": "requirements.csv C-VDDSPD: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ST M34E04B (DocID028428), Rev. 1 Oct. 2015, page 8; Accepted by the owner, 1 January 2027. The place is sourced, count and value are proposed. Start value, nominal.",
+      "status": "proposed"
+    }
+  ]
+}
