@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Compare two independent transcriptions of the same pin table and write the merged reference.
+
+  python checks/compare_sources.py          write reference/edge_pins.csv and reference/dram_balls_x8.csv
+  python checks/compare_sources.py --check  write nothing; fail if the committed files would change
+
+Exit 1 when the two sources give a pin a different function. That is a question for a person: this script
+must not choose a winner. The rules below were written before either transcription existed, so that they
+could not be bent to fit the data.
+
+What it does not prove: both publishers build to the same JEDEC standard, so an error in the standard
+itself would be in both tables.
+"""
+import csv
+import io
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+REF = ROOT / "reference"
+
+# Other spellings of one function. Left: spelling after clean(). Right: our net name.
+ALIASES = {
+    "A10/AP": "A10", "A12/BC_N": "A12", "A14/WE_N": "A14", "WE_N/A14": "A14", "WE_N": "A14",
+    "A15/CAS_N": "A15", "CAS_N/A15": "A15", "CAS_N": "A15", "A16/RAS_N": "A16", "RAS_N/A16": "A16", "RAS_N": "A16",
+    "PARITY": "PAR", "VREF_CA": "VREFCA", "VDD_SPD": "VDDSPD", "VSSQ": "VSS", "VDDQ": "VDD",
+}
+# On the chip the standard keeps VDDQ and VSSQ apart from VDD and VSS, so there they are not aliases.
+CHIP_KEEPS = {"VSSQ", "VDDQ"}
+
+
+def clean(symbol):
+    """Spelling only: case, spaces, and the ways to write active-low and differential names."""
+    s = re.sub(r"\s+", "", symbol).upper().replace("#", "_N").replace(",", "/")
+    s = re.sub(r"(?<=\d)([TC])(?=/|$)", r"_\1", s) if s.startswith(("DQS", "TDQS", "CK")) else s
+    return s
+
+
+def functions(symbol, chip):
+    """The set of functions that a source gives to a pin, in our names."""
+    s = clean(symbol)
+    if s in ALIASES and not (chip and s in CHIP_KEEPS):
+        return {ALIASES[s]}
+    out = set()
+    for part in s.split("/"):
+        part = part if chip and part in CHIP_KEEPS else ALIASES.get(part, part)
+        # One pin carries data mask, DBI and TDQS_t. The mode register chooses between them.
+        m = re.fullmatch(r"(?:DM|DBI)(\d*)_N", part)
+        if m:
+            part = f"DM{m[1]}_N"
+        m = re.fullmatch(r"T?DQS(\d+)_T", part)
+        if m and not chip and int(m[1]) >= 9:
+            part = f"DM{int(m[1]) - 9}_N"
+        m = re.fullmatch(r"T?DQS(\d+)_C", part)
+        if m and not chip and int(m[1]) >= 9:
+            part = f"TDQS{m[1]}_C"
+        if chip and part == "TDQS_T":
+            part = "DM_N"
+        out.add(part)
+    return out
+
+
+def optional(f):
+    """Functions that a 64-bit or x8 table may leave out, and then calls NC. Nothing else may differ."""
+    return bool(re.fullmatch(r"CB[0-7]|DQS8_[TC]|DM8_N|TDQS\d*_C", f))
+
+
+def net(functions_):
+    name = sorted(functions_ - {"NC"})[0] if functions_ - {"NC"} else "NC"
+    return re.sub(r"_([NTC])$", lambda m: "_" + m[1].lower(), name)
+
+
+def compare(a, b, chip):
+    fa, fb = functions(a, chip), functions(b, chip)
+    if fa == fb:
+        return ("same" if clean(a) == clean(b) else "variant"), net(fa)
+    extra = (fa | fb) - (fa & fb) - {"NC"}
+    if len((fa | fb) - {"NC"}) == 1 and all(optional(f) for f in extra | ((fa | fb) - {"NC"})):
+        return "option", net(fa | fb)
+    return "DISAGREE", "/".join(sorted(fa | fb))
+
+
+def read(side, name, key):
+    with open(REF / "sources" / side / name, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    table = {r[key].strip(): r for r in rows}
+    if len(table) != len(rows):
+        sys.exit(f"{side}/{name}: a {key} is listed twice")
+    return table
+
+
+def merge(name, key, expected, column, chip):
+    a, b = read("a", name, key), read("b", name, key)
+    for side, t in (("a", a), ("b", b)):
+        if set(t) != set(expected):
+            sys.exit(f"{side}/{name}: missing {sorted(set(expected) - set(t))}, unknown {sorted(set(t) - set(expected))}")
+    out, bad, count = io.StringIO(), 0, {}
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow([key, column, "symbol_a", "symbol_b", "verdict"])
+    for k in expected:
+        verdict, function = compare(a[k]["symbol"], b[k]["symbol"], chip)
+        count[verdict] = count.get(verdict, 0) + 1
+        if verdict == "DISAGREE":
+            bad += 1
+            print(f"DISAGREE {name} {key} {k}: a={a[k]['symbol']!r} b={b[k]['symbol']!r}")
+        w.writerow([k, function, a[k]["symbol"], b[k]["symbol"], verdict])
+    print(f"{name}: {len(expected)} rows, {count}")
+    return out.getvalue(), bad
+
+
+def main():
+    pins = [str(n) for n in range(1, 289)]
+    balls = [r + c for r in "ABCDEFGHJKLMN" for c in "123789"]
+    bad = 0
+    for args in (("edge_pins.csv", "pin", pins, "net", False), ("dram_balls_x8.csv", "ball", balls, "function", True)):
+        text, n = merge(*args)
+        bad += n
+        path = REF / args[0]
+        if "--check" in sys.argv:
+            if not path.exists() or path.read_text(encoding="utf-8") != text:
+                print(f"{path.name} is not what the two sources give")
+                bad += 1
+        elif not n:
+            path.write_text(text, encoding="utf-8", newline="\n")
+    sys.exit(bool(bad))
+
+
+if __name__ == "__main__":
+    main()
