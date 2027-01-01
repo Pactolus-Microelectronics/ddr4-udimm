@@ -29,7 +29,7 @@ GitHub updates the runner image, so the exact Python version is not pinned. Noth
 | Check | A pass shows | A pass does not show |
 |---|---|---|
 | `compare_sources.py --check` | The reference tables are what the two transcribed sources give, and the sources agree. | That the JEDEC standard, or a transcription error made twice, is right. |
-| `check_spec.py` | The files in `spec/` have the agreed columns and words, every sourced line names document, revision and page. Every net of the card edge is in exactly one rule. Values, counts and status in `rules.json` are those of `requirements.csv`, and the lists of nets without a check are exactly the agreed ones. No part of `parts.csv`, and no DRAM of `chips.csv` that fits and has a height, is higher than D-COMP allows. Each capacitor rule has a part in the list. | That the page says what the line says. That the rail, the form and the group of nets of a termination are right: only the value is compared. Somebody who changes both files in the same way is not stopped. |
+| `check_spec.py` | The files in `spec/` have the agreed columns and words, every sourced line names document, revision and page. Every net of the card edge is in exactly one rule. Values, counts and status in `rules.json` are those of `requirements.csv`, and the lists of nets without a check are exactly the agreed ones. No part of `parts.csv`, and no DRAM of `chips.csv` that fits and has a height, is higher than D-COMP allows. Each capacitor rule has a part in the list, and each part that names a capacitor rule has a value inside it. | That the page says what the line says. That the rail, the form and the group of nets of a termination are right: only the value is compared. Somebody who changes both files in the same way is not stopped. |
 | `check_repo.py archive` | Every file in `archive/v1` is the file of commit `9759e24`, and no path of version 1 is gone. | That version 1 is correct. It is not. Files that stayed at their old place, such as `README.md`, may have been edited. |
 | `check_repo.py strays` | There is no KiCad schematic, board or project outside the archive, the test circuits and the design. | That every sheet in `hardware/` belongs to the design. |
 | `check_design.py` | All 288 pads of the card edge, all 78 balls of each DRAM, all pads of U10, and every termination and capacitor rule agree with `reference/` and `spec/rules.json`. No part joins nets that no rule allows. | That there are no additional capacitors between an allowed pair of supplies: they are not reported, whatever their value. The DRAM's part number, where parts are placed, resistor arrays (they are refused, not checked). That the reference or the rules are right, anything about the board layout, signal quality or timing, or that the module works. |
@@ -40,11 +40,12 @@ written in the program. Its codes for the parts list:
 
 | Code | Meaning |
 |---|---|
-| `PART-HEIGHT` | A part is higher than D-COMP allows, or its height in `parts.csv` is missing or not a plain number |
+| `PART-HEIGHT` | A part is higher than D-COMP allows, or its height is missing or not a plain number. In `chips.csv` this is for DRAMs that fit the footprint |
 | `PART-LIMIT` | The limit cannot be read from line D-COMP |
-| `PART-VALUE` | No part in `parts.csv` has a value that fits this capacitor rule |
+| `PART-VALUE` | A part names a capacitor rule, and its value is not inside this rule |
+| `PART-NONE` | No part in `parts.csv` names this capacitor rule |
 | `PART-ID` | A part names a requirement that does not exist |
-| `REMARK` | Not an error: a DRAM that fits the footprint has no height in `chips.csv`, so it was not compared |
+| `REMARK` | Not an error: the height of a DRAM that fits the footprint is given as "not verified" in `chips.csv`, so it was not compared |
 
 What a pass does not show:
 
@@ -52,7 +53,8 @@ What a pass does not show:
   of the design must be compared with `parts.csv` in wave 2.
 - The height of the solder under a part is not included.
 - A wrong number that was copied from a data sheet, or a nominal height in place of the largest one, is not noticed.
-- One part with the right value is enough for a rule. Another part of the same rule with a wrong value is not reported.
+- Only the first word of a value is read, as in `check_design.py`: "22u or 10u" counts as 22 uF.
+- The spare places, such as P-SPARE-VDD, have no rule. The value of a part that names only a spare place is not compared.
 - Only capacitor rules must have a part. If the resistors or the SPD chip are missing from the list, the run stays green and their
   height is not compared.
 - Size, dielectric and voltage are not compared with anything.

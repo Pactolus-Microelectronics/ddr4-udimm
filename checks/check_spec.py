@@ -8,7 +8,7 @@
   Agreement     rules.json and requirements.csv have the same ids, with the same values, counts and status.
                 How a value is written: spec/specification.md, "How a script reads the values".
   Parts         no part of parts.csv, and no DRAM of chips.csv that fits, is higher than line D-COMP of requirements.csv allows.
-                Every capacitor rule has at least one part with the right value.
+                Every capacitor rule has a part, and every part that names a capacitor rule has a value inside it.
 
 A line that starts with REMARK names something that could not be compared. It does not change the exit code.
 Exit codes: 0 = fine, 1 = a problem was found or a file is missing.
@@ -169,7 +169,7 @@ def check_rules(path, edge=ROOT / "reference" / "edge_pins.csv"):
 
 
 def check_parts(path):
-    """Heights against line D-COMP of requirements.csv, and a part for every capacitor rule. path: parts.csv."""
+    """Heights against line D-COMP of requirements.csv, and values against the capacitor rules. path: parts.csv."""
     def read(name):
         with open(path.with_name(name), encoding="utf-8", newline="") as f:
             return [{k: (v or "").strip() for k, v in row.items() if k} for row in csv.DictReader(f)]
@@ -183,30 +183,31 @@ def check_parts(path):
         yield f"PART-LIMIT D-COMP: expected '<number> max' in mm in requirements.csv, found {row['value'] + ' ' + row['unit']!r}"
     for r in [*parts, *chips]:
         name, height = r["part_number"], r["height_max_mm"]
-        if not re.fullmatch(NUMBER, height) or not float(height):
-            if r in chips:
-                yield f"REMARK {name}: its height in chips.csv is {height!r}, so it was not compared with D-COMP"
-            else:
-                yield f"PART-HEIGHT {name}: expected its largest height in mm as a plain number, found {height!r}"
+        if r in chips and height == "not verified":
+            yield f"REMARK {name}: its height in chips.csv is {height!r}, so it was not compared with D-COMP"
+        elif not re.fullmatch(NUMBER, height) or not float(height):
+            yield f"PART-HEIGHT {name}: expected its largest height in mm as a plain number, found {height!r}"
         elif limit and float(height) > float(limit[1]):
             yield f"PART-HEIGHT {name}: {height} mm, D-COMP allows {limit[1]} mm"
 
-    values = {}     # requirement id: the values of its parts
-    for r in parts:
-        for key in r["ids"].split(";"):
-            values.setdefault(key.strip(), []).append(r["value"])
-            if key.strip() not in requirements:
-                yield f"PART-ID {r['part_number']}: expected ids of requirements.csv, found {key.strip()!r}"
     with open(path.with_name("rules.json"), encoding="utf-8") as f:
         rules = json.load(f)
     wanted = {r["id"]: r for r in rules["capacitors"]}
     wanted |= {f"{r['id']}-C": r for r in rules["termination"] if "farads_min" in r}     # at a common node, such as T-CK0-C
-    for key, r in wanted.items():
-        low, high = r["farads_min"], r["farads_max"]
-        farads = [parse_value(v, "C") for v in values.get(key, [])]
-        if not any(v is not None and low * (1 - 1e-9) <= v <= high * (1 + 1e-9) for v in farads):
-            yield (f"PART-VALUE {key}: expected a part of {low:g} to {high:g} F in parts.csv, "
-                   f"found {', '.join(values.get(key, [])) or 'none'}")
+    used = set()
+    for r in parts:
+        for key in (k.strip() for k in r["ids"].split(";")):
+            used.add(key)
+            if key not in requirements:
+                yield f"PART-ID {r['part_number']}: expected ids of requirements.csv, found {key!r}"
+            if key in wanted:       # a spare place such as P-SPARE-VDD has no rule, so nothing is compared for it
+                low, high = wanted[key]["farads_min"], wanted[key]["farads_max"]
+                farads = parse_value(r["value"], "C")
+                if farads is None or not low * (1 - 1e-9) <= farads <= high * (1 + 1e-9):
+                    yield f"PART-VALUE {r['part_number']}: expected {low:g} to {high:g} F for {key}, found {r['value']!r}"
+    for key in wanted:
+        if key not in used:
+            yield f"PART-NONE {key}: expected at least one part in parts.csv, found none"
 
 
 def main():

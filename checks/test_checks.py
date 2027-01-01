@@ -725,28 +725,31 @@ class Files(unittest.TestCase):
             writer.writerows(rows)
             return out.getvalue()
 
-        def needs(value="1.20 max", unit="mm", ids=("D-COMP", "C-A", "T-K-C", "T-R")):
+        def needs(value="1.20 max", unit="mm", ids=("D-COMP", "C-A", "T-K-C", "T-R", "P-SPARE")):
             return table("requirements.csv", *({"id": i, "value": value, "unit": unit, "status": "sourced"} for i in ids))
 
         def part(number, ids, value, height="0.50"):
             return {"part_number": number, "ids": ids, "value": value, "height_max_mm": height}
 
-        def parts(height="0.50", ids="C-A"):
-            return table("parts.csv", part("C0805C226M9PACTU", ids, "22u", height), part("SMALL", "C-A; T-K-C", "0.1u"),
-                         part("BIG", "C-A", "22u"), part("SERIES", "T-R", "series"))
+        def parts(height="0.50", ids="C-A", value="22u"):
+            return table("parts.csv", part("C0805C226M9PACTU", ids, value, height), part("SMALL", "T-K-C", "0.1u"),
+                         part("BIG", "C-A; P-SPARE", "22u"), part("SERIES", "T-R", "series"))
 
-        def chips(height, fits):
+        def chips(height, fits="yes"):
             return table("chips.csv", {"part_number": "CHIP", "height_max_mm": height, "fits_footprint": fits})
+
+        def wrong(number, key, limits, found):
+            return f"PART-VALUE {number}: expected {limits} F for {key}, found {found!r}"
 
         def rules(low):
             return json.dumps({"capacitors": [{"id": "C-A", "farads_min": low, "farads_max": 22e-6}],
                                "termination": [{"id": "T-R"}, {"id": "T-K", "farads_min": 1e-8, "farads_max": 1e-7}]})
 
         good = {"requirements.csv": needs(), "limits.csv": table("limits.csv", {"status": "proposed"}),
-                "chips.csv": chips("1.20", "yes"), "parts.csv": parts(), "rules.json": rules(22e-6)}
+                "chips.csv": chips("1.20"), "parts.csv": parts(), "rules.json": rules(22e-6)}
         no_number = "PART-HEIGHT C0805C226M9PACTU: expected its largest height in mm as a plain number, found "
         no_limit = "PART-LIMIT D-COMP: expected '<number> max' in mm in requirements.csv, found "
-        no_part = "expected a part of {} F in parts.csv, found {}".format
+        no_parts = [f"PART-NONE {key}: expected at least one part in parts.csv, found none" for key in ("C-A", "T-K-C")]
         remark = "REMARK CHIP: its height in chips.csv is 'not verified', so it was not compared with D-COMP"
         columns = f"SPEC-COLUMNS parts.csv: expected {check_spec.COLUMNS['parts.csv']}, found "
         cases = [       # what is different from the good tables (None: no such file), and every line that is printed before OK
@@ -759,20 +762,26 @@ class Files(unittest.TestCase):
             ({"parts.csv": parts(ids="C-B")}, ["PART-ID C0805C226M9PACTU: expected ids of requirements.csv, found 'C-B'"]),
             ({"parts.csv": table("parts.csv", part("SMALL", "T-K-C", "0.1u"), part("BIG", "C-A", "22u") | {"page": ""})},
              ["SPEC-SOURCE parts.csv line 3: expected a page, found nothing"]),
-            ({"requirements.csv": needs(ids=("C-A", "T-K-C", "T-R"))}, [no_limit + "'no such line '"]),
+            ({"requirements.csv": needs(ids=("C-A", "T-K-C", "T-R", "P-SPARE"))}, [no_limit + "'no such line '"]),
             ({"requirements.csv": needs("about 1.20")}, [no_limit + "'about 1.20 mm'"]),
             ({"requirements.csv": needs(unit="inch")}, [no_limit + "'1.20 max inch'"]),
-            ({"chips.csv": chips("1.40", "yes")}, ["PART-HEIGHT CHIP: 1.40 mm, D-COMP allows 1.20 mm"]),
+            ({"chips.csv": chips("1.40")}, ["PART-HEIGHT CHIP: 1.40 mm, D-COMP allows 1.20 mm"]),
             ({"chips.csv": chips("1.40", "no")}, []),
-            ({"chips.csv": chips("not verified", "yes")}, [remark]),
+            ({"chips.csv": chips("not verified")}, [remark]),
+            ({"parts.csv": parts("not verified")}, [no_number + "'not verified'"]),     # these words are for chips.csv only
+            *(({"chips.csv": chips(h)}, [no_number.replace("C0805C226M9PACTU", "CHIP") + repr(h)])
+              for h in ("", "1,40", "1.2 typ", "0", "unknown", "Not verified")),
             ({"chips.csv": chips("1.40", "Yes")}, ["SPEC-STATUS chips.csv line 2: expected one of no, not verified, yes, found 'Yes'"]),
-            ({"rules.json": rules(1e-9).replace("2.2e-05", "1e-09")}, ["PART-VALUE C-A: " + no_part("1e-09 to 1e-09", "22u, 0.1u, 22u")]),
-            ({"rules.json": rules(22e-6).replace("T-K", "T-Z")}, ["PART-VALUE T-Z-C: " + no_part("1e-08 to 1e-07", "none")]),
-            ({"parts.csv": table("parts.csv")}, ["SPEC-EMPTY parts.csv: expected at least one line, found none",
-                                                 "PART-VALUE C-A: " + no_part("2.2e-05 to 2.2e-05", "none"),
-                                                 "PART-VALUE T-K-C: " + no_part("1e-08 to 1e-07", "none")]),
-            ({"parts.csv": ""}, [columns, "PART-VALUE C-A: " + no_part("2.2e-05 to 2.2e-05", "none"),
-                                 "PART-VALUE T-K-C: " + no_part("1e-08 to 1e-07", "none")]),
+            # One wrong part beside a right one. T-K-C allows a range, C-A one value. A spare place has no rule.
+            *(({"parts.csv": parts(value=v)}, [wrong("C0805C226M9PACTU", "C-A", "2.2e-05 to 2.2e-05", v)])
+              for v in ("10u", "22n", "22", "", "series")),
+            ({"parts.csv": parts(ids="C-A; T-K-C")}, [wrong("C0805C226M9PACTU", "T-K-C", "1e-08 to 1e-07", "22u")]),
+            ({"parts.csv": parts(ids="P-SPARE", value="10u")}, []),
+            ({"rules.json": rules(1e-9).replace("2.2e-05", "1e-09")},
+             [wrong(n, "C-A", "1e-09 to 1e-09", "22u") for n in ("C0805C226M9PACTU", "BIG")]),
+            ({"rules.json": rules(22e-6).replace("T-K", "T-Z")}, [no_parts[1].replace("T-K", "T-Z")]),
+            ({"parts.csv": table("parts.csv")}, ["SPEC-EMPTY parts.csv: expected at least one line, found none", *no_parts]),
+            ({"parts.csv": ""}, [columns, *no_parts]),
             ({"parts.csv": None}, ["SPEC-UNREADABLE parts.csv: FileNotFoundError"]),
         ]
         for change, wanted in cases:
