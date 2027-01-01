@@ -86,11 +86,13 @@ class KiCadChain(unittest.TestCase):
         self.assertIn("pin_not_connected", out)
 
     def test_kicad_sees_every_pad_as_written(self):
-        """Without the checker and without the reference: each pad has a net of its own name, and the netlist of
-        KiCad must give exactly these. It shows that no label misses its pin and that the sheet has no ERC message."""
+        """Without the checker and without the reference: each pad has a net of its own name, except a few that are
+        open, and the netlist of KiCad must give exactly these. It shows that no label misses its pin, that the sheet
+        has no ERC message, and how KiCad names the net of an open pad."""
+        is_open = {"1", "200", "A1", "N9"}
         pads = {"pin": [str(n) for n in range(1, 289)], "ball": [r + c for r in "ABCDEFGHJKLMN" for c in "123789"]}
         for key, column in (("pin", "net"), ("ball", "function")):
-            rows = "".join(f"{p},{key.upper()}_{p}\n" for p in pads[key])
+            rows = "".join(f"{p},{'NC' if p in is_open else f'{key.upper()}_{p}'}\n" for p in pads[key])
             (self.out / f"{key}.csv").write_text(f"{key},{column}\n{rows}", encoding="utf-8")
         sheet, netlist = self.out / "pads.kicad_sch", self.out / "pads.xml"
         sheet.write_bytes(make_fixtures.sheet("good", self.out / "pin.csv", self.out / "ball.csv").encode())
@@ -102,11 +104,15 @@ class KiCadChain(unittest.TestCase):
             r = subprocess.run(["checks/kicad-cli.sh", *args], cwd=ROOT, capture_output=True, encoding="utf-8")
             report = self.out / "pads.rpt"
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr + (report.read_text() if report.exists() else ""))
-        found = Netlist(netlist).net_of
+        nl = Netlist(netlist)
         wanted = {("J1", p): f"PIN_{p}" for p in pads["pin"]} | {("U1", b): f"BALL_{b}" for b in pads["ball"]}
         for ref, _, a, b in make_fixtures.PARTS:
             wanted |= {(ref, "1"): a, (ref, "2"): b}
-        self.assertEqual(found, wanted)
+        for pad in [pad for pad in wanted if pad[1] in is_open and pad[0] in ("J1", "U1")]:
+            self.assertTrue(nl.unconnected(*pad), nl.found(*pad))
+            del wanted[pad], nl.net_of[pad]
+        self.assertEqual(len(wanted), 288 + 78 - 4 + 2 * len(make_fixtures.PARTS))
+        self.assertEqual(nl.net_of, wanted)
 
     def test_unreadable_sheet_is_not_a_pass(self):
         sheet = self.out / "broken.kicad_sch"
@@ -130,14 +136,14 @@ class Checker(unittest.TestCase):
             pads |= {(ref, "1"): a, (ref, "2"): b}
         return pads, {"J1": "x", "U1": "x"} | {p[0]: p[1] for p in parts}
 
-    def check(self, pads, values, dnp=(), netlist=None, **files):
+    def check(self, pads, values, dnp=(), mark="dnp", netlist=None, **files):
         nets = {}
         for (ref, pad), net in pads.items():
             nets.setdefault(net or f"unconnected-({ref}-Pad{pad})", []).append((ref, pad))
         xml = ["<export><components>"]
         for ref, value in values.items():
-            mark = '<property name="dnp"/>' if ref in dnp else ""
-            xml.append(f"<comp ref={quoteattr(ref)}><value>{value}</value>{mark}</comp>")
+            prop = f'<property name="{mark}"/>' if ref in dnp else ""
+            xml.append(f"<comp ref={quoteattr(ref)}><value>{value}</value>{prop}</comp>")
         xml.append("</components><nets>")
         for net, members in nets.items():
             nodes = "".join(f"<node ref={quoteattr(r)} pin={quoteattr(p)}/>" for r, p in members)
@@ -229,7 +235,8 @@ class Checker(unittest.TestCase):
         pads, values = self.circuit()
         self.expect_one("CAP-VALUE C-TEST-VDD", pads, values | {"C2": "15n"})
         self.expect_one("CAP-VALUE C-TEST-VPP", pads, values | {"C4": "3.3"})
-        self.expect_one("CAP-MISSING C-TEST-VDD", pads, values, dnp=["C2"])
+        for mark in ("dnp", "exclude_from_bom", "exclude_from_board"):
+            self.expect_one("CAP-MISSING C-TEST-VDD", pads, values, dnp=["C2"], mark=mark)
 
     def test_missing_part(self):
         pads, values = self.circuit()

@@ -16,8 +16,9 @@ What is compared
   Card edge: pad number -> net, all 288 pads. Only numbers and nets. Pin NAMES of the symbol are never read,
   because a symbol with a wrong name would agree with itself.
   DRAM: ball -> net, 78 balls of every DRAM, for the byte that the rules file gives to that DRAM.
-  Terminations and capacitors: by following two-pin parts from net to net. Parts marked "do not populate"
-  do not count, but the balls of a DRAM marked so are still compared.
+  Terminations and capacitors: by following two-pin parts from net to net. Parts marked "do not
+  populate", "exclude from BOM" or "exclude from board" do not count, because nobody would order or place them.
+  The balls of a DRAM marked so are still compared.
 
 Balls that have no edge pin of their own
   ZQ    must go to VSS through its own resistor, which no other ball shares
@@ -133,8 +134,9 @@ class Netlist:
         root = ET.parse(path).getroot()
         self.parts, self.net_of, self.members = {}, {}, {}
         for c in root.iterfind("components/comp"):
-            dnp = any(p.get("name") == "dnp" for p in c.iterfind("property"))
-            self.parts[c.get("ref")] = (c.findtext("value") or "", not dnp)
+            marks = {p.get("name") for p in c.iterfind("property")}
+            fitted = not marks & {"dnp", "exclude_from_bom", "exclude_from_board"}
+            self.parts[c.get("ref")] = (c.findtext("value") or "", fitted)
         for net in root.iterfind("nets/net"):
             for node in net.iterfind("node"):
                 pad = node.get("ref"), node.get("pin")

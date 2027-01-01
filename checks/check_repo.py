@@ -32,15 +32,15 @@ def tree(commit):
 
 
 def archive():
-    """Every file below archive/v1 is the file of version 1 with the same path, and no file of version 1 is lost:
-    it is in the archive, or still at its old path (README.md, licences and so on, which version 2 goes on using)."""
+    """Every file below archive/v1 is the file of version 1 with the same path, and no path of version 1 is gone: it is
+    in the archive, or still at its old place. A file at its old place (README.md and so on) may have been edited."""
     now, old = tree("HEAD"), tree(V1)
     kept = {p.removeprefix("archive/v1/"): i for p, i in now.items() if p.startswith("archive/v1/")}
     if not kept:
         return ["ARCHIVE-MISSING archive/v1: expected the files of version 1, found none"]
     problems = [f"ARCHIVE-CHANGED archive/v1/{p}: expected {old.get(p, 'no such file')}, found {i}"
                 for p, i in kept.items() if old.get(p) != i]
-    problems += [f"ARCHIVE-LOST {p}: expected in archive/v1 or at its old path, found in neither"
+    problems += [f"ARCHIVE-LOST {p}: expected in archive/v1 or at its old place, found in neither"
                  for p in old if p not in kept and p not in now]
     print(f"compared {len(kept)} archived files with {V1}")
     return problems

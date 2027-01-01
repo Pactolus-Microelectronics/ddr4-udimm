@@ -26,7 +26,7 @@ GitHub updates the runner image, so the exact Python version is not pinned. Noth
 |---|---|---|
 | `compare_sources.py --check` | The reference tables are what the two transcribed sources give, and the sources agree. | That the JEDEC standard, or a transcription error made twice, is right. |
 | `check_spec.py` | The files in `spec/` have the agreed columns and words, and every sourced line names document, revision and page. | That the page says what the line says. |
-| `check_repo.py archive` | Every file in `archive/v1` is the file of commit `9759e24`, and no file of version 1 is lost. | That version 1 is correct. It is not. |
+| `check_repo.py archive` | Every file in `archive/v1` is the file of commit `9759e24`, and no path of version 1 is gone. | That version 1 is correct. It is not. Files that stayed at their old place, such as `README.md`, may have been edited. |
 | `check_repo.py strays` | There is no KiCad schematic, board or project outside the archive, the test circuits and the design. | That every sheet in `hardware/` belongs to the design. |
 | `check_design.py` | All 288 pads of the card edge, all 78 balls of each DRAM, and every termination and capacitor rule agree with `reference/` and `spec/rules.json`. | That the reference or the rules are right, that a capacitor is near its chip, anything about the board layout, signal quality or timing, or that the module works. |
 | ERC of KiCad | KiCad finds no electrical rule violation, with warnings and excluded violations counted. The log lists the checks that the project switched off. | That a connection is the right one. Version 1 passed ERC with pin 239 on the wrong net. |
