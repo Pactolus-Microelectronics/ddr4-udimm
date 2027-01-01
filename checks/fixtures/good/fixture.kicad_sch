@@ -438,7 +438,7 @@
 		(property "Datasheet" "" (at 101.6 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(instances (project "fixture" (path "/9d4612ec-8fa4-5986-9c7c-482dfd541fbd" (reference "J1") (unit 1))))
 	)
-	(no_connect (at 86.36 50.8) (uuid "612d4eed-8133-5a5c-a1a1-759d60c95c84"))
+	(global_label "VDD" (shape passive) (at 86.36 50.8 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "c938edd1-dac6-5db5-9e8d-88821b2c4124"))
 	(global_label "VSS" (shape passive) (at 86.36 53.34 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "fa908a98-f248-5a5f-840f-3c83d751459c"))
 	(global_label "DQ4" (shape passive) (at 86.36 55.88 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "48410eb4-06e4-55ac-81d4-fb3a918940f5"))
 	(global_label "VSS" (shape passive) (at 86.36 58.42 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "c1926f94-1ba9-52b8-9f68-729d4f17856b"))
