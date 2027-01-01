@@ -15,18 +15,50 @@
     }
   },
   "zq": {
+    "id": "B-ZQ",
     "ohms_min": 237.6,
     "ohms_max": 242.4,
     "source": "requirements.csv B-ZQ: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; Micron 8Gb DDR4 SDRAM, Rev. T 09/2021, page 28; Samsung ECC Unbuffered DIMM, 8Gb B-die (M391A), Rev. 1.1 Apr. 2018, page 10. 240 ohm, 1 %: 237.6 to 242.4 ohm.",
     "status": "sourced"
   },
+  "ten": {
+    "id": "B-TEN",
+    "ohms_max": 1000,
+    "source": "requirements.csv B-TEN: Micron 8Gb DDR4 SDRAM, Rev. T 09/2021, page 27; Micron 8Gb DDR4 SDRAM, Rev. T 09/2021, page 257; ISSI AN43QR001, Rev. C 08/23/2023, page 4; reference/decisions.csv, 2027-01-01, ball G9. A direct wire (0 ohm) is recommended. The value is proposed.",
+    "status": "proposed"
+  },
+  "part_pads": {
+    "U10": {
+      "id": "E-PADS",
+      "pads": {
+        "1": "SA0",
+        "2": "SA1",
+        "3": "SA2",
+        "4": "VSS",
+        "5": "SDA",
+        "6": "SCL",
+        "8": "VDDSPD",
+        "9": "VSS"
+      },
+      "source": "requirements.csv E-PADS: ST M34E04B (DocID028428), Rev. 1 Oct. 2015, page 6; Renesas TSE2004GB2B0, May 9, 2018, page 8; onsemi N34C04, Rev. 3 Sept. 2024, page 1; Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8. Pad 9 is the exposed pad, see E-EP.",
+      "status": "sourced"
+    }
+  },
+  "no_termination": {
+    "id": "S-NOTERM",
+    "nets": ["RESET_n", "ALERT_n"],
+    "source": "requirements.csv S-NOTERM: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; Micron atf4c512x64az (UDIMM, 1 rank, x16 chips), Rev. D 10/18, page 10; NXP AN5097, Rev. 1 07/2016, page 7",
+    "status": "derived"
+  },
   "unused_edge_nets": {
+    "id": "S-RANK1",
     "nets": ["CKE1", "CS1_n", "ODT1"],
     "source": "requirements.csv S-RANK1: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; Micron atf4c512x64az (UDIMM, 1 rank, x16 chips), Rev. D 10/18, page 4; Samsung ECC Unbuffered DIMM, 8Gb B-die (M391A), Rev. 1.1 Apr. 2018, page 10; reference/decisions.csv, 2027-01-01, pins 89, 91, 203",
     "status": "derived"
   },
   "edge_only_to": [
     {
+      "id": "S-EVENT-NET",
       "net": "EVENT_n",
       "part": "U10",
       "pad": "7",
@@ -76,7 +108,7 @@
       "ohms_max": 47,
       "farads_min": 1e-08,
       "farads_max": 1e-07,
-      "source": "requirements.csv T-CK0: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ISSI AN43QR001, Rev. C 08/23/2023, page 3; NXP AN5097, Rev. 1 07/2016, page 8. The form is sourced, the value is proposed. Capacitor: T-CK0-C, proposed.",
+      "source": "requirements.csv T-CK0: Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips), Rev. G 08/2021, page 8; ISSI AN43QR001, Rev. C 08/23/2023, page 3; NXP AN5097, Rev. 1 07/2016, page 6, 8. The form is sourced, the value is proposed. Capacitor: T-CK0-C, proposed.",
       "status": "proposed"
     },
     {
