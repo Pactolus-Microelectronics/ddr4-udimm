@@ -375,8 +375,9 @@ At the end of 12 months, OMI has been successful if the following criteria are r
 > **Current status (schematic milestone reached).** OMI v1 now has an
 > **ERC-clean** DDR4 UDIMM connectivity schematic: a real 288-pin edge connector,
 > footprints for every placed part, and generated netlist/BOM/PDF (see the repository
-> `README.md` → Project Status, and `exports/`). Decoupling, termination and the
-> SPD device are still open items. The remaining Minimum Viable
+> `README.md` → Project Status, and `archive/v1/exports/`). Decoupling, termination and the
+> SPD device are still open items. Version 1 is now in `archive/v1/`, and
+> `archive/README.md` lists its known faults; version 2 starts from an empty schematic. The remaining Minimum Viable
 > Success criteria above — a **physically manufactured** module, **bench bring-up**,
 > and **measured results on real hardware** — are **not yet met**; they remain
 > future/aspirational work beyond the current schematic scope. This charter states

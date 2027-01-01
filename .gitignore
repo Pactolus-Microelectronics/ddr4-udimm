@@ -1,5 +1,5 @@
 # Transient working-doc clutter — keep it out of the repo so it can't recur.
-# NOTE: build/ is deliberately NOT ignored; it holds tracked phase evidence.
+# NOTE: archive/v1/build/ is deliberately NOT ignored; it holds tracked evidence of version 1.
 PHASE*_BRIEF.md
 *_PROPOSAL.md
 AUDIT_*.md
