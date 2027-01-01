@@ -1,0 +1,25 @@
+table,key,net,decided_by,date,reason
+edge_pins.csv,1,"12V, NC",Mert Efe Şensoy,2027-01-01,"Stays open: a connection to any net is an error. Samsung prints 1.2V,NC, which looks like a misprint, because its own pin description lists a 12 V supply that UDIMMs don't use. SK hynix calls 12 V an optional supply on the socket. Micron prints NC."
+edge_pins.csv,18,DM1_n,Mert Efe Şensoy,2027-01-01,"Micron prints DMI_n with a capital I, which looks like a misprint. Samsung prints DM1_n among the names."
+edge_pins.csv,30,NC,Mert Efe Şensoy,2027-01-01,"Stays open. Micron prints NC. Samsung prints TDQS11_t,DQS11_t,NC, the same strobe names as on pin 29, and an x8 UDIMM uses neither."
+edge_pins.csv,54,CB6,Mert Efe Şensoy,2027-01-01,"Both print CB6. Micron adds DBI8_n, which it also prints on pin 51, where it belongs with DM8_n."
+edge_pins.csv,78,EVENT_n,Mert Efe Şensoy,2027-01-01,"Same signal in both. It goes only to the temperature sensor, and stays open in the build without one."
+edge_pins.csv,89,CS1_n,Mert Efe Şensoy,2027-01-01,Same signal in both. Second rank: connected to nothing on this one-rank module.
+edge_pins.csv,91,ODT1,Mert Efe Şensoy,2027-01-01,Same signal in both. Second rank: connected to nothing on this one-rank module.
+edge_pins.csv,93,NC,Mert Efe Şensoy,2027-01-01,"Stays open. Micron prints NC. Samsung prints C0,CS2_n for other module types, which a one-rank UDIMM with x8 chips doesn't use."
+edge_pins.csv,144,NC,Mert Efe Şensoy,2027-01-01,"Stays open. Micron prints NC, Samsung prints RFU (reserved)."
+edge_pins.csv,145,"12V, NC",Mert Efe Şensoy,2027-01-01,Stays open: a connection to any net is an error. Same reason as pin 1.
+edge_pins.csv,203,CKE1,Mert Efe Şensoy,2027-01-01,Same signal in both. Second rank: connected to nothing on this one-rank module.
+edge_pins.csv,205,NC,Mert Efe Şensoy,2027-01-01,"Stays open. Micron prints NC, Samsung prints RFU (reserved)."
+edge_pins.csv,227,NC,Mert Efe Şensoy,2027-01-01,"Stays open. Micron prints NC, Samsung prints RFU (reserved)."
+edge_pins.csv,230,NC,Mert Efe Şensoy,2027-01-01,"Stays open. Micron prints NC. Samsung prints SAVE_n for other module types, which a one-rank UDIMM with x8 chips doesn't use."
+edge_pins.csv,234,NC,Mert Efe Şensoy,2027-01-01,"Stays open. Micron prints NC. Samsung prints A17 for other module types, which a one-rank UDIMM with x8 chips doesn't use."
+edge_pins.csv,235,NC,Mert Efe Şensoy,2027-01-01,"Stays open. Micron prints NC. Samsung prints C2 for other module types, which a one-rank UDIMM with x8 chips doesn't use."
+edge_pins.csv,237,NC,Mert Efe Şensoy,2027-01-01,"Stays open. Micron prints NC. Samsung prints CS3_n,C1 for other module types, which a one-rank UDIMM with x8 chips doesn't use."
+dram_balls_x8.csv,A3,TDQS_c,Mert Efe Şensoy,2027-01-01,Same function in both. Micron adds NF (no function). Stays open on a UDIMM.
+dram_balls_x8.csv,A7,DM_n,Mert Efe Şensoy,2027-01-01,Same function in both. Micron adds NF (no function).
+dram_balls_x8.csv,F2,NC,Mert Efe Şensoy,2027-01-01,"Stays open ONLY IF the chosen chip has a single die. Must be confirmed in the data sheet of the final chip. If that chip is stacked, the owner decides again. Micron also names C2 and ODT1, SK hynix prints NC."
+dram_balls_x8.csv,G2,NC,Mert Efe Şensoy,2027-01-01,"Stays open ONLY IF the chosen chip has a single die. Must be confirmed in the data sheet of the final chip. If that chip is stacked, the owner decides again. Micron also names C0 and CKE1, SK hynix prints NC."
+dram_balls_x8.csv,G8,NC,Mert Efe Şensoy,2027-01-01,"Stays open ONLY IF the chosen chip has a single die. Must be confirmed in the data sheet of the final chip. If that chip is stacked, the owner decides again. Micron also names C1 and CS1_n, SK hynix prints NC."
+dram_balls_x8.csv,G9,TEN,Mert Efe Şensoy,2027-01-01,"Same function in both. Micron adds NF (no function). Goes to VSS, which is right for TEN, NF and NC."
+dram_balls_x8.csv,N7,NC,Mert Efe Şensoy,2027-01-01,"Stays open ONLY IF the chosen chip has a single die. Must be confirmed in the data sheet of the final chip. If that chip is stacked, the owner decides again. Micron says that A17 on this ball depends on the part number. Micron prints NF/NC for x8, SK hynix prints NC."
