@@ -1,5 +1,5 @@
 {
-  "about": "Rules for the netlist check, for the board with all nine DRAMs fitted. Ids are those of requirements.csv. Not testable here: the 15 ohm series resistors (T-DQ). SPDX-License-Identifier: CC-BY-SA-4.0",
+  "about": "Rules for the netlist check, for the board with all nine DRAMs fitted. Ids are those of requirements.csv. Open: the 15 ohm series resistors (T-DQ) split every data line into two nets, and the format has no rule for that, so today the check reports errors on a correct board. SPDX-License-Identifier: CC-BY-SA-4.0",
   "parts": {
     "edge": "J1",
     "dram": {

@@ -31,13 +31,16 @@ build to the JEDEC standard, so their agreement shows that we copied well, and n
 
 `rules.json` describes the board with all parts, so with ECC.
 
+**Open problem of the check.** Shipped modules have a 15 ohm resistor in every data line (T-DQ). The resistor cuts the line
+into two nets. The netlist check of 1 January 2027 wants the same net on the card edge and on the DRAM ball, so it would report an error
+on a correct board. The check must learn this resistor before the schematic is drawn.
+
 On the ECC sheets of Samsung (SAE 10) and SK hynix (HY 14-15), command, address and clock reach the chips in the
 order of bytes 0, 1, 2, 3, ECC, 4, 5, 6, 7. Without U9 its place in the middle of the line stays empty. Simulate both builds.
 
 ## Signals at the card edge
 
-Voltages: command, address and control lines swing around VREFCA (half of VDD). Data lines are terminated to VDD in the
-chips, and their reference is made inside the chips. The SPD lines belong to VDDSPD. "Open" means: no copper beyond the pad,
+The S-REF lines give the reference voltage of each group. "Open" means: no copper beyond the pad,
 no part, no other net.
 
 | Id | Item | What | Value | Source | Status |
@@ -77,6 +80,11 @@ no part, no other net.
 | S-VTT | VTT | Supply pins at the edge. | 2 pins | SAE 5, MU16 5-6 | derived |
 | S-VREFCA | VREFCA | Input. Reference for command, address and control. To every DRAM. | 1 pin | SAE 5, MU8 8 | sourced |
 | S-VDDSPD | VDDSPD | Supply pin of the SPD chip. | 1 pin | SAE 5, MU8 8 | sourced |
+| S-REF-CA | Reference of command, address and control | VREFCA. This is for S-CKE0, S-CS0, S-ODT0, S-ACT, S-BA, S-BG, S-A and S-PAR. | VREFCA | HY 8, TI 14 | sourced |
+| S-REF-CK | Reference of the clock | The crossing of the two lines of the pair. | CK_t / CK_c crossing | HY 6 | sourced |
+| S-REF-DQ | Reference of the data lines | VREFDQ, made inside each receiver, so there is no pin for it. The on-die termination goes to VDDQ. This is for S-DQ, S-CB, S-DM and S-DM8. | VREFDQ (internal) | TI 14, M8 304 | sourced |
+| S-REF-CMOS | Levels of RESET_n and TEN | High is 80 % of VDD or more, low is 20 % of VDD or less. The values are for VDD = 1.2 V. | 0.96 min; 0.24 max V | M8 27 | sourced |
+| S-REF-SPD | Supply of SA0 to SA2, SCL, SDA and EVENT_n | VDDSPD. | VDDSPD | HY 8, RE 9, RE 29 | sourced |
 
 ## DRAM balls that need a decision
 
@@ -87,7 +95,7 @@ Every other ball goes to the net of its name.
 | B-ZQ | ZQ | Each DRAM has its own resistor from ZQ to VSS. Tolerance 1 %. Not shared. | 240 ohm | MU8 8, M8 28, SAE 10 | sourced |
 | B-TEN | TEN (G9) | Must be low in normal use. Tie it to VSS. No module sheet shows how; a direct connection needs no part, and ISSI's guide for chips on a board uses 1 kohm. | 0 to 1000 ohm | M8 27, ISSI 4 | proposed |
 | B-TDQSC | TDQS_c (A3) | Not used on a UDIMM. Leave it open. | 0 nets | SAE 8, M8 24 | sourced |
-| B-NC | F2, G2, G8, N7 | NC on a chip with one die and x8 width. Leave them open. They carry ODT1, CKE1, CS1_n on chips with two ranks (N-DDP). | 0 nets | W4 8, W8 8, M16 25 | sourced |
+| B-NC | F2, G2, G8, N7 | No function on an x8 chip with one die. Winbond prints NC on all four. ISSI prints RFU on N7, and Micron lists other names beside NC. Leave them open. Chips with two ranks have ODT1, CKE1 and CS1_n on F2, G2 and G8 (N-DDP). | 0 nets | W4 8, W8 8, IS4 2, M16 23 | sourced |
 | B-VDDQ | VDDQ and VDD, VSSQ and VSS | VDDQ is joined to VDD on the module, and VSSQ to VSS. | 1 net each | SAE 58, WBG 6 | sourced |
 | B-SWAP | Order of data lines | Lines may change places inside a group of four. The four lines of a group stay together. Shipped modules do this. | 4 lines | MU8 4, MU16 10 | sourced |
 
@@ -117,7 +125,7 @@ The limits hold at the edge pins of the module (MU16 page 18). Currents are for 
 | P-IDD-72-16 | VDD current, 9 chips of 16 Gb | No sheet was found. P-IDD-64 times 9/8. | 1818 mA | MU8 6 | derived |
 | P-IPP-72 | VPP current, 9 chips of 8 Gb | Largest value in the sheets: burst refresh (IPP5B). | 473 mA | HY 73 | sourced |
 | P-IVTT-MAX | VTT current limit of a module | Between -750 and +750 mA. | 750 mA | MU16 16 | sourced |
-| P-IVTT | VTT current of this module, upper bound | 26 lines, all at 0 V, 33 ohm, VTT at its upper limit, driver resistance ignored. | 498 mA | MU16 16, ISSI 4 | derived |
+| P-IVTT | VTT current of this module, upper bound | 26 lines, all at 0 V, 33 ohm, VDD at 1.26 V, VTT at its upper limit, driver resistance ignored. | 522 mA | MU16 16, ISSI 4 | derived |
 
 ## Dimensions
 
@@ -137,10 +145,10 @@ TE drawing. JEDEC MO-309 is the real outline. Micron calls its drawing "for refe
 | D-PAD-GAP | Contact end to board edge | TE draws 0.20. Samsung allows 0.35 at most. | 0.20 to 0.35 mm | TE sheet 2, SAE 79 | sourced |
 | D-PIN1 | First contact | Centre of pin 1 from the end of the board. The same for pin 144 from the other end. | 3.35 mm | MU16 24, SAE 79, KI 2 | sourced |
 | D-SPAN | Contact groups | Pin 1 to 77, then pin 78 to 144, centre to centre. | 64.60; 56.10 mm | MU16 24, SAE 79, HY 77, TE sheet 2 | sourced |
-| D-KEY-PINS | Key notch, between which pins | Between pins 77 and 78 on the front, and between 221 and 222 on the back. | 77/78; 221/222 pins | SAE 79, TE sheet 2 | derived |
+| D-KEY-PINS | Key notch, between which pins | Between pins 77 and 78 on the front, and between 221 and 222 on the back. | 77/78; 221/222 pins | SAE 5, TE sheet 2, HY 77 | sourced |
 | D-KEY-X | Key notch centre, from the pin 1 end | Measured along the lower edge. | 72.25 mm | MU16 24, KI 2 | sourced |
 | D-KEY-X2 | Key notch centre, from the pin 144 end | See the item. | 61.10 mm | MU16 24, KI 2 | derived |
-| D-KEY-PITCH | Key notch centre, from the contacts beside it | 4.30 from pin 77 and 1.65 from pin 78. It is not in the middle of the gap. | 4.30; 1.65 mm | TE sheet 2, SAE 79, HY 77 | sourced |
+| D-KEY-PITCH | Key notch centre, from the contacts beside it | 4.30 from pin 77 and 1.65 from pin 78. It is not in the middle of the gap. | 4.30; 1.65 mm | TE sheet 2, HY 77 | sourced |
 | D-KEY-GAP | Gap in the row of contacts at the key | Centre of pin 77 to centre of pin 78. | 5.95 mm | MU16 24, HY 77 | sourced |
 | D-KEY-W | Key notch width | This width is datum A of the TE drawing. Kingston prints +/-0.10. | 1.50 +/-0.05 mm | SAE 79, HY 77, TE sheet 2 | sourced |
 | D-KEY-H | Key notch height | From the lowest edge. Kingston prints 3.80. | 3.85 +/-0.10 mm | SAE 79, HY 77, TE sheet 2 | sourced |
@@ -153,7 +161,7 @@ TE drawing. JEDEC MO-309 is the real outline. Micron calls its drawing "for refe
 | D-NOTCH-R | Side notches, corner radius | Micron prints 0.75. | 0.65 max mm | KI 2, TE sheet 2 | sourced |
 | D-CORNER | Lower corners | Kingston draws a chamfer of 0.50. | R0.60 max mm | HY 77, KI 2 | sourced |
 | D-TOPCORNER | Upper corners | Micron draws 1.25 x 45 degrees, Samsung a rounded corner, Kingston, SK hynix and TE a square one. Proposal: 1.25 x 45 degrees. | 1.25 x 45 deg mm | MU16 24 | proposed |
-| D-HOLE | Holes near the lower corners | The sources differ in place, and TE and Samsung draw none. They don't hold the module in a socket. Proposal: no holes. | 0 holes | TE sheet 2, SAE 79 | proposed |
+| D-HOLE | Holes near the lower corners | Micron, Samsung, SK hynix and Kingston draw one near each lower corner, and the places they print differ. TE's module layout has none. No source says what they are for. Proposal: no holes, as in the TE layout, until MO-309 is read. | 0 holes | TE sheet 2, MU16 24, KI 2, HY 77, SAE 79 | proposed |
 | D-KEEP-LOW | Zone without parts, above the contacts | From the lowest edge upward. | 4.00 min mm | TE sheet 2 | sourced |
 | D-KEEP-END | Zone without parts, at the two ends | 2.80 up to a height of 17.60, then 2.50. | 2.80; 2.50 min mm | TE sheet 2 | sourced |
 | D-COMP | Height of parts, each side | Measured from the face of the board. | 1.20 max mm | TE sheet 2, SAE 79 | sourced |
@@ -168,7 +176,7 @@ TE drawing. JEDEC MO-309 is the real outline. Micron calls its drawing "for refe
 | E-SIZE | Memory size | EE1004 class: four blocks of 128 bytes, in two pages of 256. | 512 bytes | MU16 15, ST 6, ON 1 | sourced |
 | E-SPEED | Bus clock | At a supply of 2.2 V or more. | 1 max MHz | ST 6, MU16 15 | sourced |
 | E-PAGE | Page select | The host changes the page with the commands SPA0 and SPA1. No wiring. | 2 pages | ST 12, ST 18 | sourced |
-| E-ADDR | Address pins | A0, A1, A2 go to SA0, SA1, SA2 and to nothing else. To change the write protection, a tool puts 7 to 10 V on SA0, so no other part may be on that line. | 3 pins | MU8 8, ST 26 | sourced |
+| E-ADDR | Address pins | A0, A1, A2 go to SA0, SA1, SA2 without a resistor, and to nothing else. To change the write protection, a tool puts 7 to 10 V on SA0, so no other part may be on that line. | 3 pins | MU8 8, RE 29, ST 26 | sourced |
 | E-PKG | Package | 8 pads, 2 x 3 mm. The same size at three makers. Compare the land patterns before the footprint is drawn. | 2 x 3 mm | ON 1, ST 6, RE 1 | sourced |
 | E-PIN7 | Pad 7 of the package | EVENT (TSE2004 class), NC (ST) or write protect with its own pull-down (onsemi). | EVENT; NC; WP | RE 8, ST 6, ON 4 | sourced |
 | E-TS | Temperature sensor | Samsung and SK hynix fit one on ECC modules and none on modules without ECC. Proposal: the same. | ECC build only | SAE 10, HY 13, HY 15 | proposed |
@@ -183,9 +191,9 @@ chooses the final value inside the range.
 
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
-| T-CA | A0 to A16, BA0, BA1, BG0, BG1, ACT_n | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. | 33 to 39 ohm | MU8 8, ISSI 4, TI 10, NXP 9-10 | proposed |
+| T-CA | A0 to A16, BA0, BA1, BG0, BG1, ACT_n | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. ISSI gives 33 to 39 ohm for ODT and PAR only; the proposal uses it for all lines. TI allows 30 to 47 ohm and NXP 25 to 47 ohm. | 33 to 39 ohm | MU8 8, ISSI 4, TI 10, NXP 9-10 | proposed |
 | T-PAR | PAR | Same. Micron's diagram leaves PAR out of the list of terminated lines; ISSI's guide asks for the resistor if parity is used. | 33 to 39 ohm | ISSI 4 | proposed |
-| T-CTRL | CS0_n, CKE0, ODT0 | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. | 33 to 39 ohm | MU8 8, ISSI 4, TI 10 | proposed |
+| T-CTRL | CS0_n, CKE0, ODT0 | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. Same range as T-CA; ISSI gives it for ODT. | 33 to 39 ohm | MU8 8, ISSI 4, TI 10 | proposed |
 | T-CK0 | CK0_t, CK0_c | One resistor from each line to a common point after the last DRAM. The module sheets show this form and no value. | 33 to 47 ohm | MU8 8, ISSI 3, NXP 8 | proposed |
 | T-CK0-C | Capacitor at the common point of T-CK0 | From the common point to VDD. The value is from guides for chips on a board. | 0.01 to 0.1 uF | MU8 8, ISSI 3, NXP 8 | proposed |
 | T-CK1 | CK1_t, CK1_c | One resistor between the two lines. SK hynix prints 75 ohm on its module without ECC and 120 ohm on its module with ECC. Micron shows the same form without a value. | 75 to 120 ohm | HY 13, HY 15, MU8 8 | proposed |
@@ -222,7 +230,7 @@ Result: one wiring fits all three. Wire all of A0 to A16, and tie G9 to VSS.
 **S-RANK1.** MU8 page 8 and SAE page 10 are block diagrams of one-rank modules. They list every line that goes to
 the chips. CKE1, CS1_n and ODT1 are not there. MU4 page 4 prints the three pins as "CS1_n, NC" and so on.
 
-**S-VSS, S-VDD, S-VPP, S-VTT.** Counted in the pin tables of two makers. Both give 94, 26, 5 and 2.
+**S-VSS, S-VDD, S-VPP, S-VTT.** Counted in the pin tables of Samsung (SAE 5) and Micron (MU16 5-6). Both give 94, 26, 5 and 2.
 
 **P-HOST.** All five supplies come from the edge in the block diagrams, and no regulator is drawn.
 
@@ -235,8 +243,8 @@ the chips. CKE1, CS1_n and ODT1 are not there. MU4 page 4 prints the three pins 
 **P-IDD-72-16.** 1616 mA x 9 / 8 = 1818 mA.
 
 **P-IVTT.** Lines with a resistor to VTT: A0 to A16 (17), BA (2), BG (2), ACT_n, PAR, CS0_n, CKE0, ODT0 = 26.
-One line draws at most 0.632 V / 33 ohm = 19.15 mA. 26 x 19.15 mA = 498 mA. This is below the limit of 750 mA
-(P-IVTT-MAX). The real current is lower, because the driver of the host also has a resistance.
+The highest VTT is 0.51 x 1.26 V + 0.020 V = 0.6626 V. One line draws at most 0.6626 V / 33 ohm = 20.08 mA.
+26 x 20.08 mA = 522 mA. This is below the limit of 750 mA (P-IVTT-MAX). The real current is lower, because the driver of the host also has a resistance.
 
 **D-COUNT.** 64.60 / 0.85 + 1 = 77 contacts. 56.10 / 0.85 + 1 = 67 contacts. 77 + 67 = 144 on one side, 288 on two.
 
@@ -255,7 +263,8 @@ at the right. Pin 145 is behind pin 1, and pin 288 is behind pin 144 (MU16 page 
 - From the pin 144 end: 133.35 - 72.25 = **61.10**. From the middle of the board: 72.25 - 66.675 = 5.575, and TE prints 5.575.
 - Check from the other side: 73.90 - 1.65 = 72.25.
 - The middle of the gap between pins 77 and 78 is at 70.925. **The key is not there.** It is 1.325 closer to pin 78.
-- On the back, pin 77 has pin 145 + 76 = 221 behind it, and pin 78 has 222. So the key lies between 221 and 222.
+- Samsung's pin table (SAE 5) prints the word KEY between the rows 77/221 and 78/222. By counting we get the same:
+  on the back, pin 77 has pin 145 + 76 = 221 behind it, and pin 78 has 222. So the key lies between 221 and 222.
 - A mirrored key passes all of this arithmetic. Check the view too: on the front, the long group is at the left.
 
 **D-TAPER.** Both slopes start and end halfway between two contacts. Between 35 and 36: 3.35 + 34 x 0.85 + 0.425 =
@@ -288,13 +297,14 @@ prints 14.10 and 17.10 for the upper notch, measured from the raised corner: plu
 | E-EVENT | Micron's modules without a sensor tie the EVENT pad of the SPD chip to VSS (MU8 8). Samsung and SK hynix use an option resistor. | option resistor (proposed) |
 | D-KEY-H | 3.85 (Samsung, SK hynix, TE), 3.80 (Kingston) | 3.85 |
 | D-KEY-W | Tolerance 0.05 (Samsung, SK hynix, TE), 0.10 (Kingston) | 0.05 |
+| D-KEY-PITCH | Samsung's Detail A (SAE 79) marks 4.30 on the left of the key and points to the back view. On the back, pin 78 is there, not pin 77. TE, SK hynix, Micron and Kingston all agree with 4.30 from pin 77. We read the detail as drawn from the front. | 4.30 from pin 77 |
 | D-KEY-IN | Chamfer 0.35 at most (Samsung), 0.20 +/-0.15 (SK hynix), radius 0.50 (Kingston) | 0.20 +/-0.15, which also meets Samsung |
 | D-LEN | Tolerance 0.13 (Micron, SK hynix), 0.12 (Kingston), 0.15 (Samsung, TE) | 0.13 |
 | D-PAD-GAP | 0.20 (TE), 0.25 and at most 0.35 (Samsung) | 0.20 to 0.35 |
 | D-NOTCH-X | SK hynix prints 129.55 between the notches. 133.35 - 2 x 2.10 is 129.15, and Kingston's drawing also gives 129.15. We read 129.55 as a misprint. | 2.10 |
 | D-NOTCH-R | 0.75 (Micron), 0.65 (Kingston, TE) | 0.65 |
 | D-CORNER | Radius 0.60 at most (SK hynix), chamfer 0.50 (Kingston) | radius |
-| D-HOLE | Micron: 2.50 wide, 2.20 from the end, 4.8 from the bottom. Kingston: 1.75 and 2.25. SK hynix: 2.70 above the corner. Samsung and TE: none. | none (proposed) |
+| D-HOLE | Micron: 2.50 wide, 2.20 from the end, 4.8 from the bottom. Kingston: 1.75 and 2.25. SK hynix: 2.70 above the corner. Samsung draws them without a dimension. TE: none. | none (proposed) |
 | C-VDD | ISSI prints 25 uF for each DRAM. For nine chips that is 225 uF on one module. It may be a misprint for 2.5 uF. | not used |
 
 ## Not found in a public source
@@ -325,7 +335,7 @@ All opened on 1 January 2027. The hash is the SHA-256 of the file that was read.
 
 | Key | Document | Revision | Where | SHA-256 |
 |---|---|---|---|---|
-| MU8 | Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips) | Rev. G 08/2021 | Copy at the distributor Mouser, for Advantech 96D4-16G3200NN-M | `3f0729721de4965e405a26bc946b185d313bff3d238e42f0061d67cca2974ba7` |
+| MU8 | Micron atf8c2gx64az (UDIMM, 1 rank, 8 x8 chips) | Rev. G 08/2021 | https://mouser.com/datasheet/2/638/96D4_16G3200NN_M_datasheet20211215172654-3371725.pdf | `3f0729721de4965e405a26bc946b185d313bff3d238e42f0061d67cca2974ba7` |
 | MU16 | Micron atf16c2gx64az (UDIMM, 2 ranks, x8 chips) | Rev. F 10/18 | https://advdownload.advantech.com/productfile/PIS/96D4-16G3200NN-MI/Product%20-%20Datasheet/96D4-16G3200NN-MI_datasheet20190507193026.pdf | `f4ae0296b152210afc2d49bc7034cf9b6f7fe465e93a05cd8366f613bb974bab` |
 | MU4 | Micron atf4c512x64az (UDIMM, 1 rank, x16 chips) | Rev. D 10/18 | https://advdownload.advantech.com/productfile/PIS/96D4-4G3200NN-MI/Product%20-%20Datasheet/96D4-4G3200NN-MI_datasheet20190507191713.pdf | `55f8a060269f6ab1c1f31963f5d6d7a49c906aedb77e1b43b50b2647dcfe3952` |
 | SAE | Samsung ECC Unbuffered DIMM, 8Gb B-die (M391A) | Rev. 1.1 Apr. 2018 | https://web.archive.org/web/20240703153311id_/https://download.semiconductor.samsung.com/resources/data-sheet/ECC_DDR4_8Gb_B_die_Unbuffered_DIMM_Rev1.1_Apr.18.pdf | `f1e0128acdb19d9c798a1bfed6494235318dbdd6288aebc1ba229aa231f7af9f` |
