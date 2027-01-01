@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from xml.sax.saxutils import quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -714,6 +715,78 @@ class Files(unittest.TestCase):
             }.items():
                 path.write_text(body, encoding="utf-8")
                 self.assertEqual([p.split()[0] for p in check_spec.check_csv(path)], codes, body)
+
+    def test_spec_parts(self):
+        """Heights and capacitor parts, on small tables. Nothing here reads spec/."""
+        def table(name, *rows):
+            out = io.StringIO()
+            writer = csv.DictWriter(out, check_spec.COLUMNS[name].split(","), restval="x", lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+            return out.getvalue()
+
+        def needs(value="1.20 max", unit="mm", ids=("D-COMP", "C-A", "T-K-C", "T-R")):
+            return table("requirements.csv", *({"id": i, "value": value, "unit": unit, "status": "sourced"} for i in ids))
+
+        def part(number, ids, value, height="0.50"):
+            return {"part_number": number, "ids": ids, "value": value, "height_max_mm": height}
+
+        def parts(height="0.50", ids="C-A"):
+            return table("parts.csv", part("C0805C226M9PACTU", ids, "22u", height), part("SMALL", "C-A; T-K-C", "0.1u"),
+                         part("BIG", "C-A", "22u"), part("SERIES", "T-R", "series"))
+
+        def chips(height, fits):
+            return table("chips.csv", {"part_number": "CHIP", "height_max_mm": height, "fits_footprint": fits})
+
+        def rules(low):
+            return json.dumps({"capacitors": [{"id": "C-A", "farads_min": low, "farads_max": 22e-6}],
+                               "termination": [{"id": "T-R"}, {"id": "T-K", "farads_min": 1e-8, "farads_max": 1e-7}]})
+
+        good = {"requirements.csv": needs(), "limits.csv": table("limits.csv", {"status": "proposed"}),
+                "chips.csv": chips("1.20", "yes"), "parts.csv": parts(), "rules.json": rules(22e-6)}
+        no_number = "PART-HEIGHT C0805C226M9PACTU: expected its largest height in mm as a plain number, found "
+        no_limit = "PART-LIMIT D-COMP: expected '<number> max' in mm in requirements.csv, found "
+        no_part = "expected a part of {} F in parts.csv, found {}".format
+        remark = "REMARK CHIP: its height in chips.csv is 'not verified', so it was not compared with D-COMP"
+        columns = f"SPEC-COLUMNS parts.csv: expected {check_spec.COLUMNS['parts.csv']}, found "
+        cases = [       # what is different from the good tables (None: no such file), and every line that is printed before OK
+            ({}, []),
+            ({"parts.csv": parts("1.40")}, ["PART-HEIGHT C0805C226M9PACTU: 1.40 mm, D-COMP allows 1.20 mm"]),
+            ({"parts.csv": parts("1.20")}, []),
+            ({"parts.csv": parts("1.21")}, ["PART-HEIGHT C0805C226M9PACTU: 1.21 mm, D-COMP allows 1.20 mm"]),
+            ({"parts.csv": parts("1.40"), "requirements.csv": needs("1.50 max")}, []),      # the limit is not in the program
+            *(({"parts.csv": parts(h)}, [no_number + repr(h)]) for h in ("", "1.2 typ", "1,20", "high", "-1.00", "0", "nan")),
+            ({"parts.csv": parts(ids="C-B")}, ["PART-ID C0805C226M9PACTU: expected ids of requirements.csv, found 'C-B'"]),
+            ({"requirements.csv": needs(ids=("C-A", "T-K-C", "T-R"))}, [no_limit + "'no such line '"]),
+            ({"requirements.csv": needs("about 1.20")}, [no_limit + "'about 1.20 mm'"]),
+            ({"requirements.csv": needs(unit="inch")}, [no_limit + "'1.20 max inch'"]),
+            ({"chips.csv": chips("1.40", "yes")}, ["PART-HEIGHT CHIP: 1.40 mm, D-COMP allows 1.20 mm"]),
+            ({"chips.csv": chips("1.40", "no")}, []),
+            ({"chips.csv": chips("not verified", "yes")}, [remark]),
+            ({"chips.csv": chips("1.40", "Yes")}, ["SPEC-STATUS chips.csv line 2: expected one of no, not verified, yes, found 'Yes'"]),
+            ({"rules.json": rules(1e-9).replace("2.2e-05", "1e-09")}, ["PART-VALUE C-A: " + no_part("1e-09 to 1e-09", "22u, 0.1u, 22u")]),
+            ({"rules.json": rules(22e-6).replace("T-K", "T-Z")}, ["PART-VALUE T-Z-C: " + no_part("1e-08 to 1e-07", "none")]),
+            ({"parts.csv": table("parts.csv")}, ["SPEC-EMPTY parts.csv: expected at least one line, found none",
+                                                 "PART-VALUE C-A: " + no_part("2.2e-05 to 2.2e-05", "none"),
+                                                 "PART-VALUE T-K-C: " + no_part("1e-08 to 1e-07", "none")]),
+            ({"parts.csv": ""}, [columns, "PART-VALUE C-A: " + no_part("2.2e-05 to 2.2e-05", "none"),
+                                 "PART-VALUE T-K-C: " + no_part("1e-08 to 1e-07", "none")]),
+            ({"parts.csv": None}, ["SPEC-UNREADABLE parts.csv: FileNotFoundError"]),
+        ]
+        for change, wanted in cases:
+            with self.subTest(change), tempfile.TemporaryDirectory() as d:
+                for name, text in (good | change).items():
+                    if text is not None:
+                        (pathlib.Path(d) / name).write_text(text, encoding="utf-8")
+                out = io.StringIO()
+                # check_rules needs a complete rules file and has tests of its own.
+                with contextlib.redirect_stdout(out), mock.patch.object(check_spec, "check_rules", lambda path: []), \
+                        mock.patch.object(sys, "argv", ["check_spec.py", d]):
+                    code = check_spec.main()
+                lines = out.getvalue().splitlines()
+                failed = any(not line.startswith("REMARK ") for line in wanted)
+                self.assertEqual(code, 1 if failed else 0, lines)
+                self.assertEqual([x.split(": [Errno")[0] for x in lines], wanted if failed else [*wanted, "OK"])
 
 
 if __name__ == "__main__":

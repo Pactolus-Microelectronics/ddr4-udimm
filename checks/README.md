@@ -29,11 +29,31 @@ GitHub updates the runner image, so the exact Python version is not pinned. Noth
 | Check | A pass shows | A pass does not show |
 |---|---|---|
 | `compare_sources.py --check` | The reference tables are what the two transcribed sources give, and the sources agree. | That the JEDEC standard, or a transcription error made twice, is right. |
-| `check_spec.py` | The files in `spec/` have the agreed columns and words, every sourced line names document, revision and page. Every net of the card edge is in exactly one rule. Values, counts and status in `rules.json` are those of `requirements.csv`, and the lists of nets without a check are exactly the agreed ones. | That the page says what the line says. That the rail, the form and the group of nets of a termination are right: only the value is compared. Somebody who changes both files in the same way is not stopped. |
+| `check_spec.py` | The files in `spec/` have the agreed columns and words, every sourced line names document, revision and page. Every net of the card edge is in exactly one rule. Values, counts and status in `rules.json` are those of `requirements.csv`, and the lists of nets without a check are exactly the agreed ones. No part of `parts.csv`, and no DRAM of `chips.csv` that fits and has a height, is higher than D-COMP allows. Each capacitor rule has a part in the list. | That the page says what the line says. That the rail, the form and the group of nets of a termination are right: only the value is compared. Somebody who changes both files in the same way is not stopped. |
 | `check_repo.py archive` | Every file in `archive/v1` is the file of commit `9759e24`, and no path of version 1 is gone. | That version 1 is correct. It is not. Files that stayed at their old place, such as `README.md`, may have been edited. |
 | `check_repo.py strays` | There is no KiCad schematic, board or project outside the archive, the test circuits and the design. | That every sheet in `hardware/` belongs to the design. |
 | `check_design.py` | All 288 pads of the card edge, all 78 balls of each DRAM, all pads of U10, and every termination and capacitor rule agree with `reference/` and `spec/rules.json`. No part joins nets that no rule allows. | That there are no additional capacitors between an allowed pair of supplies: they are not reported, whatever their value. The DRAM's part number, where parts are placed, resistor arrays (they are refused, not checked). That the reference or the rules are right, anything about the board layout, signal quality or timing, or that the module works. |
 | ERC of KiCad | KiCad finds no electrical rule violation, with warnings and excluded violations counted. The log lists the checks that the project switched off. | That a connection is the right one. Version 1 passed ERC with pin 239 on the wrong net. |
+
+**Height of parts.** `check_spec.py` compares `height_max_mm` with the value of line D-COMP in `requirements.csv`. The limit is not
+written in the program. Its codes for the parts list:
+
+| Code | Meaning |
+|---|---|
+| `PART-HEIGHT` | A part is higher than D-COMP allows, or its height in `parts.csv` is missing or not a plain number |
+| `PART-LIMIT` | The limit cannot be read from line D-COMP |
+| `PART-VALUE` | No part in `parts.csv` has a value that fits this capacitor rule |
+| `PART-ID` | A part names a requirement that does not exist |
+| `REMARK` | Not an error: a DRAM that fits the footprint has no height in `chips.csv`, so it was not compared |
+
+What a pass does not show:
+
+- **It reads the list, not the schematic.** A part that is used in the schematic and is not in `parts.csv` is not seen. The parts list
+  of the design must be compared with `parts.csv` in wave 2.
+- The height of the solder under a part is not included.
+- A wrong number that was copied from a data sheet, or a nominal height in place of the largest one, is not noticed.
+- One part with the right value is enough for a rule. Another part of the same rule with a wrong value is not reported.
+- Size, dielectric and voltage are not compared with anything.
 
 `check_design.py` reads pad numbers and nets only, never the pin names of a symbol: a symbol with a wrong pin name
 would agree with itself. Its error codes:

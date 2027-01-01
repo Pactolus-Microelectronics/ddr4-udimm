@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Check the form of the specification files, and that the rules are complete and say what the requirements say.
+"""Check the form of the specification files, that the rules are complete and agree with the requirements, and the height of parts.
 
   python checks/check_spec.py [folder]      the folder is spec/ if none is given
 
@@ -7,18 +7,23 @@
   Completeness  every net of the card edge is in exactly one rule, so no line can drop out of the design check unseen
   Agreement     rules.json and requirements.csv have the same ids, with the same values, counts and status.
                 How a value is written: spec/specification.md, "How a script reads the values".
+  Parts         no part of parts.csv, and no DRAM of chips.csv that fits, is higher than line D-COMP of requirements.csv allows.
+                Every capacitor rule has at least one part with the right value.
 
+A line that starts with REMARK names something that could not be compared. It does not change the exit code.
 Exit codes: 0 = fine, 1 = a problem was found or a file is missing.
 
 What it does not prove: that a number is right, or that the source says it. Only a person who opens the source
 at that page can check that. Somebody who changes both files in the same way is not stopped either.
+The parts are those of the list. A part that is only in the schematic is not seen here.
 """
 import csv
+import json
 import pathlib
 import re
 import sys
 
-from check_design import PINS, is_open, read_rules, read_table
+from check_design import PINS, is_open, parse_value, read_rules, read_table
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -29,7 +34,11 @@ COLUMNS = {
     "chips.csv": "maker,part_number,density_gbit,organisation,die,body_mm,height_max_mm,ball_pitch_mm,"
                  "max_rate_mts,datasheet,revision,page,url,supply_status,supply_source,supply_date,ibis_public,"
                  "ibis_url,fits_footprint,note",
+    "parts.csv": "ids,maker,part_number,value,size,dielectric,voltage_v,height_max_mm,datasheet,revision,page,url,note",
 }
+PART_LISTS = ("chips.csv", "parts.csv")     # a line is a part with a data sheet, not a requirement with an id
+FITS = {"yes", "no", "not verified"}        # with another word, a chip would silently drop out of the height check
+NUMBER = r"\d+(?:\.\d+)?"
 DRAMS = {f"U{n + 1}": n for n in range(9)}
 SUPPLIES = {"VSS", "VDD", "VPP", "VTT", "VREFCA", "VDDSPD"}
 # Lists that take a net out of the other checks. Each name here has a reason outside the rules file: the owner's
@@ -53,15 +62,17 @@ def check_csv(path):
             problems.append(f"SPEC-COLUMNS {at}: expected {len(want)} fields, found {len(row)}")
             continue
         r = {k: v.strip() for k, v in zip(want, row)}
-        chips = path.name == "chips.csv"
-        key = (r["maker"], r["part_number"]) if chips else r["id"]
+        part = path.name in PART_LISTS
+        key = (r["maker"], r["part_number"]) if part else r["id"]
         if not all(key) or key in seen:
             problems.append(f"SPEC-ID {at}: expected a name of its own, found {key!r}")
         seen.add(key)
-        if not chips and r["status"] not in STATUS:
+        if not part and r["status"] not in STATUS:
             problems.append(f"SPEC-STATUS {at}: expected one of {' '.join(sorted(STATUS))}, found {r['status']!r}")
-        if chips or r["status"] == "sourced":
-            for field in ("datasheet" if chips else "document", "revision", "page"):
+        if r.get("fits_footprint", "no") not in FITS:
+            problems.append(f"SPEC-STATUS {at}: expected one of {', '.join(sorted(FITS))}, found {r['fits_footprint']!r}")
+        if part or r["status"] == "sourced":
+            for field in ("datasheet" if part else "document", "revision", "page"):
                 if not r[field]:
                     problems.append(f"SPEC-SOURCE {at}: expected a {field}, found nothing")
     return problems
@@ -157,15 +168,58 @@ def check_rules(path, edge=ROOT / "reference" / "edge_pins.csv"):
     return problems
 
 
+def check_parts(path):
+    """Heights against line D-COMP of requirements.csv, and a part for every capacitor rule. path: parts.csv."""
+    def read(name):
+        with open(path.with_name(name), encoding="utf-8", newline="") as f:
+            return [{k: (v or "").strip() for k, v in row.items() if k} for row in csv.DictReader(f)]
+
+    requirements = {r["id"]: r for r in read("requirements.csv")}
+    parts, chips = read("parts.csv"), [r for r in read("chips.csv") if r["fits_footprint"] == "yes"]
+    row = requirements.get("D-COMP", {"value": "no such line", "unit": ""})
+    limit = re.fullmatch(f"({NUMBER}) max", row["value"])
+    if not limit or row["unit"] != "mm":
+        limit = None
+        yield f"PART-LIMIT D-COMP: expected '<number> max' in mm in requirements.csv, found {row['value'] + ' ' + row['unit']!r}"
+    for r in [*parts, *chips]:
+        name, height = r["part_number"], r["height_max_mm"]
+        if not re.fullmatch(NUMBER, height) or not float(height):
+            if r in chips:
+                yield f"REMARK {name}: its height in chips.csv is {height!r}, so it was not compared with D-COMP"
+            else:
+                yield f"PART-HEIGHT {name}: expected its largest height in mm as a plain number, found {height!r}"
+        elif limit and float(height) > float(limit[1]):
+            yield f"PART-HEIGHT {name}: {height} mm, D-COMP allows {limit[1]} mm"
+
+    values = {}     # requirement id: the values of its parts
+    for r in parts:
+        for key in r["ids"].split(";"):
+            values.setdefault(key.strip(), []).append(r["value"])
+            if key.strip() not in requirements:
+                yield f"PART-ID {r['part_number']}: expected ids of requirements.csv, found {key.strip()!r}"
+    with open(path.with_name("rules.json"), encoding="utf-8") as f:
+        rules = json.load(f)
+    wanted = {r["id"]: r for r in rules["capacitors"]}
+    wanted |= {f"{r['id']}-C": r for r in rules["termination"] if "farads_min" in r}     # at a common node, such as T-CK0-C
+    for key, r in wanted.items():
+        low, high = r["farads_min"], r["farads_max"]
+        farads = [parse_value(v, "C") for v in values.get(key, [])]
+        if not any(v is not None and low * (1 - 1e-9) <= v <= high * (1 + 1e-9) for v in farads):
+            yield (f"PART-VALUE {key}: expected a part of {low:g} to {high:g} F in parts.csv, "
+                   f"found {', '.join(values.get(key, [])) or 'none'}")
+
+
 def main():
     folder = pathlib.Path(sys.argv[1]) if sys.argv[1:] else ROOT / "spec"
-    problems = []
-    for name in [*COLUMNS, "rules.json"]:
+    lines = []
+    for check, name in [*((check_csv, n) for n in COLUMNS), (check_rules, "rules.json"), (check_parts, "parts.csv")]:
         try:
-            problems += (check_rules if name == "rules.json" else check_csv)(folder / name)
+            lines += check(folder / name)
         except Exception as e:  # report every file, also after one that cannot be read
-            problems.append(f"SPEC-UNREADABLE {name}: {type(e).__name__}: {e}")
-    print("\n".join(problems) or "OK")
+            lines.append(f"SPEC-UNREADABLE {name}: {type(e).__name__}: {e}")
+    lines = list(dict.fromkeys(lines))      # a missing parts.csv is found twice
+    problems = [line for line in lines if not line.startswith("REMARK ")]
+    print("\n".join([*lines, *([] if problems else ["OK"])]))
     return 1 if problems else 0
 
 
