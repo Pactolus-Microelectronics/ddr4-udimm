@@ -11,7 +11,8 @@ chips, and room for a ninth chip for ECC. The same lines, for a program, are in
 
 - **Status.** *sourced*: the document says it on that page. *derived*: we worked it out from the sources, and the
   way is under [Derivations](#derivations). *proposed*: no public source gives it for a module. Where the
-  owner has accepted the proposal, the source column says "Accepted by the owner, 1 January 2027". The other proposed lines
+  owner has accepted the proposal, the source column says "Accepted by the owner, 1 January 2027". Where the
+  owner gave the value, it says "Decided by the owner, 1 January 2027". The other proposed lines
   have no answer of their own yet: D-TOPCORNER, D-HOLE, D-PLATING, D-BEVEL, E-EVENT, E-PIN7-VSS, C-VREFCA, and the values of
   C-VPP, C-VPP-BULK, C-VTT, C-VTT-BULK and C-VDDSPD.
 - **Source.** A short key and the page number printed on the page. The keys are under [Sources](#sources).
