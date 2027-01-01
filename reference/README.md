@@ -15,17 +15,19 @@ The design never supplies this data itself.
 
 The two merged tables are generated. Don't edit them: change a source or a decision, then run
 `python checks/compare_sources.py`. The check on GitHub Actions fails if they don't match.
+A decision repeats the two prints it was made about. If a source changes later, the script stops: the owner has to be
+asked again.
 
 ## The two sources, and why they are independent
 
 | | A | B |
 |---|---|---|
 | Edge | Micron, DDR4 UDIMM Core, Rev. B, 12/2021, pages 4-5 | Samsung, ECC Unbuffered DIMM based on 8Gb B-die, Rev. 1.1, April 2018, page 5 |
-| Balls | Micron, 16Gb DDR4 SDRAM, Rev. H, 8/2021 | SK hynix, 8Gb DDR4 SDRAM (H5AN8G8NCJR), Rev. 1.4, October 2018, page 6 |
+| Balls | Micron, 16Gb DDR4 SDRAM, Rev. H, 8/2021, page 23 | SK hynix, 8Gb DDR4 SDRAM (H5AN8G8NCJR), Rev. 1.4, October 2018, page 6 |
 
 - The publishers are competitors. Each makes its own chips and publishes its own data sheets.
 - The two readings were made separately. Neither reader saw the other table or version 1.
-- The prints are not copies of each other: 41 of the 288 edge rows and 12 of the 78 ball rows are printed differently,
+- The prints are not copies of each other: 41 of the 288 edge rows (37 without spacing) and 12 of the 78 ball rows are printed differently,
   and each publisher has misprints that the other doesn't have.
 
 What this can't show: all of them build to the same JEDEC standard, and some of its wording is in several data sheets.
@@ -35,9 +37,9 @@ An error in the standard itself would be in both tables. The JEDEC documents wer
 
 | Verdict | Edge | Balls | Meaning |
 |---|---|---|---|
-| same | 254 | 71 | same print, apart from case and spacing |
+| same | 254 | 71 | same print, apart from case, spacing and separators |
 | variant | 9 | 0 | another spelling of the same function |
-| option | 8 | 0 | a check bit or strobe that a 64-bit table may leave out |
+| option | 8 | 0 | pads that one source calls `TDQS*_c` and the other NC |
 | decided | 17 | 7 | the sources differ, and the owner decided |
 
 The rules for the first three were written before any pin had been read. After the first run, one thing was added, for
