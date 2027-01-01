@@ -5,7 +5,7 @@ These numbers decide later whether the version 2 module passes. They were writte
 
 **A limit changes only through a pull request that is merged before the run it judges.** A failed run is published too.
 
-The same rows are in [limits.csv](limits.csv): 181 rows, of which 109 are sourced, 2 derived and 70 proposed.
+The same rows are in [limits.csv](limits.csv): 185 rows, of which 109 are sourced, 2 derived and 74 proposed.
 
 | Status | Meaning |
 |---|---|
@@ -18,7 +18,7 @@ Short names of the sources: **M8** Micron 8Gb chip, **I8** ISSI 8Gb chip, **MU**
 ## How a limit is applied
 
 - **Every chip.** A limit must hold at each of U1 to U9. An average, or the best and worst chip only, is not a result.
-- **Every corner.** The worst of the runs in SET-03 counts, with and without U9.
+- **Every corner.** The worst of the 18 runs in SET-03 counts, with and without U9.
 - **At the ball.** Micron's notes place the DQ offsets at the chip balls (M8 p. 266). So we judge there, with the package and die model connected. The waveform at the die is published as well.
 - **The mask.** The sheet prints VdIVW and TdIVW as the largest mask. For the board they are the smallest opening: the signal must stay outside. The mask is centred on one trained VREFDQ per chip, not one per pin.
 - **Simulation input.** Rows marked this way describe the DRAM or the host. They go into the run. They do not judge the board.
@@ -27,13 +27,14 @@ Short names of the sources: **M8** Micron 8Gb chip, **I8** ISSI 8Gb chip, **MU**
 |---|---|---|---|---|---|---|---|
 | SET-01 | Modules in the simulated channel | 1 | 1 | modules | this module alone on the channel | - | proposed |
 | SET-02 | Main-board trace, controller to socket | 200 to 700 | 200 to 700 | ps | run both ends of the range; socket model included; every signal group | - | proposed |
-| SET-03 | Corner runs per speed and build | ≥ 9 | ≥ 9 | runs | chip model slow/typical/fast (1.14/1.20/1.26 V; 85/25/0 degC case) times board impedance -10/0/+10 % | - | proposed |
+| SET-03 | Corner runs per speed and build | ≥ 18 | ≥ 18 | runs | chip model slow/typical/fast (1.14/1.20/1.26 V; 85/25/0 degC case) times board impedance -10/0/+10 % times both traces of SET-02 | - | proposed |
 | SET-04 | Builds that must pass | 2 | 2 | builds | with and without U9: the fly-by load differs | - | proposed |
 | SET-05 | Driver and termination settings | 1 | 1 | sets | one set per speed for all chips; from the DRAM's own menu; published before the judged run | - | proposed |
-| SET-06 | Pattern length | ≥ 1000000 | ≥ 1000000 | UI | pseudo-random; all other DQ and DM of the byte and the nearest lane of the next byte switch too | - | proposed |
+| SET-06 | DQ pattern length | ≥ 1000000 | ≥ 1000000 | UI | pseudo-random; all other DQ and DM of the byte and the nearest lane of the next byte switch too | - | proposed |
 | SET-07 | Bit error rate of the judged eye | ≤ 1e-16 | ≤ 1e-16 | ratio | extrapolated with the dual-Dirac method; the mask's own rate | - | proposed |
 | SET-08-2400, SET-08-3200 | Transmit uncertainty DQ to DQS added to every eye | ≤ 0.1 | ≤ 0.1 | UI | peak to peak at the rate of SET-07 | - | proposed |
 | SET-09-2400, SET-09-3200 | Command rate used for the verdict | 1 | 1 | tCK | 2N is run and reported as well | - | proposed |
+| SET-10 | Command/address pattern length | ≥ 1000000 | ≥ 1000000 | tCK | pseudo-random on every line, a new value each tCK; the lines on both sides switch too | - | proposed |
 
 ## Impedance
 
@@ -74,8 +75,8 @@ Write leveling is done by the host. Its range is a property of the host, and no 
 
 | Id | Quantity | 2400 | 3200 | Unit | Condition | Source | Status |
 |---|---|---|---|---|---|---|---|
-| DQ-01-2400, DQ-01-3200 | VdIVW: mask height the signal must stay out of | ≥ 130 | ≥ 110 | mV | each of U1..U9; every DQ and DM; at the ball; centred on the trained VREFDQ of that chip | M8 p. 265-266 | sourced |
-| DQ-02-2400, DQ-02-3200 | TdIVW: mask width the signal must stay out of | ≥ 0.2 | ≥ 0.23 | UI | each of U1..U9; every DQ and DM; at the ball | M8 p. 265-266 | sourced |
+| DQ-01-2400, DQ-01-3200 | VdIVW: mask height the signal must stay out of | ≥ 130 | ≥ 110 | mV | each of U1..U9; every DQ and DM; at the ball; centred on the trained VREFDQ of that chip; the sheet prints it as the largest mask, so it is the smallest opening for the board | M8 p. 265-266 | sourced |
+| DQ-02-2400, DQ-02-3200 | TdIVW: mask width the signal must stay out of | ≥ 0.2 | ≥ 0.23 | UI | each of U1..U9; every DQ and DM; at the ball; the sheet prints it as the largest mask, so it is the smallest opening for the board | M8 p. 265-266 | sourced |
 | DQ-03-2400, DQ-03-3200 | VIHL(AC): swing, peak to peak | ≥ 160 | ≥ 140 | mV | each of U1..U9; every DQ and DM; at the ball | M8 p. 265-266 | sourced |
 | DQ-04-2400, DQ-04-3200 | TdIPW: pulse width at the mask centre | ≥ 0.58 | ≥ 0.58 | UI | each of U1..U9; every DQ and DM; at the ball | M8 p. 265-266 | sourced |
 | DQ-05-2400, DQ-05-3200 | tDQS2DQ: DQS to DQ offset the controller must train out | ±0.17 | ±0.22 | UI | each of U1..U9; property of the chip, simulation input | M8 p. 265-266 | sourced |
@@ -96,7 +97,7 @@ Without write training the mask width grows by 2 × tDQS2DQ (M8 p. 225). We assu
 | DQS-02-2400, DQS-02-3200 | Differential level for timing and slew, high and low (absolute value) | ≥ 130 | ≥ 110 | mV | each of U1..U9; at the ball; no step back between the levels | M8 p. 280 / 281 | sourced |
 | DQS-03-2400, DQS-03-3200 | Differential slew rate | 3 to 18 | 2.5 to 18 | V/ns | each of U1..U9; at the ball | M8 p. 280 / 281 | sourced |
 | DQS-04-2400, DQS-04-3200 | Crossing point ratio VIX_DQS | ≤ 25 | ≤ 25 | % | each of U1..U9; at the ball | M8 p. 279 | sourced |
-| DQS-05-2400, DQS-05-3200 | Middle of DQS to the DQ mask centre | ≤ 50 | ≤ 50 | mV | each of U1..U9; at the ball; or the measured DQS-02 level if smaller | M8 p. 279-280 | sourced |
+| DQS-05-2400, DQS-05-3200 | Middle of DQS to the DQ mask centre | ≤ 50 | ≤ 50 | mV | each of U1..U9; at the ball; smaller of 50 mV and the minimum of DQS-02, which is 50 mV at both speeds | M8 p. 279-280 | sourced |
 
 ## Clock
 
@@ -105,7 +106,7 @@ Without write training the mask width grows by 2 × tDQS2DQ (M8 p. 225). We assu
 | CK-01-2400, CK-01-3200 | Differential level for slew, high and low (absolute value) | ≥ 135 | ≥ 110 | mV | each of U1..U9; at the ball; no step back between the levels | M8 p. 273 | sourced |
 | CK-02-2400, CK-02-3200 | Differential AC level, high and low (absolute value) | ≥ 200 | ≥ 180 | mV | each of U1..U9; at the ball | - | derived |
 | CK-03-2400, CK-03-3200 | Single-ended VSEH above and VSEL below VDD/2 | ≥ 95 | ≥ 85 | mV | each of U1..U9; at the ball | M8 p. 274 | sourced |
-| CK-04-2400 | tDVAC: time beyond the differential AC level of 200 mV | ≥ 80 | - | ps | each of U1..U9; at the ball; 80 ps up to 1 V/ns, 105 ps at 2 V/ns, 120 ps above 4 V/ns | M8 p. 273 | sourced |
+| CK-04-2400 | tDVAC: time beyond the differential AC level of 200 mV | ≥ 120 | - | ps | each of U1..U9; at the ball; 120 ps covers every slew rate; the sheet allows less at lower ones, 80 ps up to 1 V/ns | M8 p. 273 | sourced |
 | CK-04-3200 | tDVAC: time beyond the differential AC level of 180 mV | - | none | ps | each of U1..U9; at the ball; no public number (M8 p. 273 prints TBD); publish the value, no verdict | - | proposed |
 | CK-05-2400, CK-05-3200 | Crossing point from VDD/2, full swing | ±120 | ±110 | mV | each of U1..U9; at the ball; VSEH at least 145 mV above VDD/2 | M8 p. 276 | sourced |
 | CK-06-3200 | Crossing point from VDD/2, full swing | - | ±110 | mV | each of U1..U9; at the ball; VSEH at least 135 mV above VDD/2 (Micron prints 145 mV) | I8 p. 214 | sourced |
@@ -117,9 +118,9 @@ Without write training the mask width grows by 2 × tDQS2DQ (M8 p. 225). We assu
 |---|---|---|---|---|---|---|---|
 | CA-01-2400, CA-01-3200 | VIH(AC), VIL(AC) from VREFCA (absolute value) | ≥ 100 | ≥ 90 | mV | each of U1..U9; at the ball | M8 p. 260-261 / 261 | sourced |
 | CA-02-2400, CA-02-3200 | VIH(DC), VIL(DC) from VREFCA (absolute value) | ≥ 75 | ≥ 65 | mV | each of U1..U9; at the ball | M8 p. 260-261 / 261 | sourced |
-| CA-03-2400, CA-03-3200 | tIS base, to the AC level | ≥ 62 | ≥ 40 | ps | each of U1..U9; at the ball; add the slew-rate correction of pages 262-264 | M8 p. 263 | sourced |
-| CA-04-2400, CA-04-3200 | tIH base, to the DC level | ≥ 87 | ≥ 65 | ps | each of U1..U9; at the ball; add the slew-rate correction of pages 262-264 | M8 p. 263 | sourced |
-| CA-05-2400, CA-05-3200 | tIS and tIH measured at VREFCA | ≥ 162 | ≥ 130 | ps | each of U1..U9; at the ball | M8 p. 364 / 377 | sourced |
+| CA-03-2400, CA-03-3200 | tIS base, to the AC level | ≥ 62 | ≥ 40 | ps | each of U1..U9; at the ball; at 1 V/ns and CK at 2 V/ns; otherwise add the correction of pages 262-264 | M8 p. 263 | sourced |
+| CA-04-2400, CA-04-3200 | tIH base, to the DC level | ≥ 87 | ≥ 65 | ps | each of U1..U9; at the ball; at 1 V/ns and CK at 2 V/ns; otherwise add the correction of pages 262-264 | M8 p. 263 | sourced |
+| CA-05-2400, CA-05-3200 | tIS and tIH measured at VREFCA | ≥ 162 | ≥ 130 | ps | each of U1..U9; at the ball; at 1 V/ns and CK at 2 V/ns; the same demand as CA-03 and CA-04, not a second verdict | M8 p. 364 / 377 | sourced |
 | CA-06-2400, CA-06-3200 | tIPW: pulse width | ≥ 410 | ≥ 340 | ps | each of U1..U9; at the ball | M8 p. 364 / 377 | sourced |
 | CA-07-2400, CA-07-3200 | Slew rate | 1 to 7 | 1 to 7 | V/ns | each of U1..U9; at the ball | M8 p. 261 | sourced |
 | CA-08-2400, CA-08-3200 | Setup and hold margin left after CA-03 and CA-04 | ≥ 16.7 | ≥ 12.5 | ps | each of U1..U9; at the ball; one clock phase for the whole module; 0.02 tCK | - | proposed |
@@ -192,8 +193,8 @@ VREFDQ is made inside the chip. Micron says its numbers on p. 258 are estimates 
 
 | Id | Quantity | 2400 | 3200 | Unit | Condition | Source | Status |
 |---|---|---|---|---|---|---|---|
-| PWR-01 | VDD and VDDQ, everything included | 1.14 to 1.26 | 1.14 to 1.26 | V | each of U1..U9; at the balls | I8 p. 203 | sourced |
-| PWR-02 | VPP, everything included | 2.375 to 2.75 | 2.375 to 2.75 | V | each of U1..U9; at the balls | I8 p. 203 | sourced |
+| PWR-01 | VDD and VDDQ | 1.14 to 1.26 | 1.14 to 1.26 | V | each of U1..U9; at the balls; noise must stay inside too (M8 p. 256) | I8 p. 203 | sourced |
+| PWR-02 | VPP | 2.375 to 2.75 | 2.375 to 2.75 | V | each of U1..U9; at the balls; noise must stay inside too (M8 p. 256) | I8 p. 203 | sourced |
 | PWR-03 | VDD and VDDQ noise above 250 kHz | ±60 | ±60 | mV | each of U1..U9; at the balls; only while PWR-01 still holds | M8 p. 256 | sourced |
 | PWR-04 | VPP noise above 250 kHz | ±120 | ±120 | mV | each of U1..U9; at the balls; only while PWR-02 still holds | M8 p. 256 | sourced |
 | PWR-05 | VTT, lower limit | ≥ 0.49*VDD-0.020 | ≥ 0.49*VDD-0.020 | V | module; DC; 0.568 V at VDD = 1.2 V | MU p. 14 | sourced |
@@ -201,12 +202,14 @@ VREFDQ is made inside the chip. Micron says its numbers on p. 258 are estimates 
 | PWR-07 | VTT current | ±750 | ±750 | mA | module | MU p. 14 | sourced |
 | PWR-08 | VDDSPD | 2.25 to 3.6 | 2.25 to 3.6 | V | module | HU p. 3 | sourced |
 | PWR-09 | VDD/VDDQ: host share, slow error at the edge | ±18 | ±18 | mV | assumed, not controlled by the module; 1.5 % | - | proposed |
-| PWR-10 | VDD/VDDQ: DC drop edge to ball, supply and ground added | ≤ 12 | ≤ 12 | mV | each of U1..U9; at the balls; 1 % | - | proposed |
+| PWR-10 | VDD/VDDQ: DC drop edge to ball, supply and ground added | ≤ 12 | ≤ 12 | mV | each of U1..U9; at the balls; 1 %; at the current of PWR-16 | - | proposed |
 | PWR-11 | VDD/VDDQ: noise above 250 kHz | ±30 | ±30 | mV | each of U1..U9; at the balls | - | proposed |
-| PWR-12 | VPP: DC drop edge to ball | ≤ 12.5 | ≤ 12.5 | mV | each of U1..U9; at the balls; host share 37.5 mV | - | proposed |
+| PWR-12 | VPP: DC drop edge to ball | ≤ 12.5 | ≤ 12.5 | mV | each of U1..U9; at the balls; at the current of PWR-17; host share 37.5 mV | - | proposed |
 | PWR-13 | VPP: noise above 250 kHz | ±75 | ±75 | mV | each of U1..U9; at the balls | - | proposed |
 | PWR-14 | VTT noise above 250 kHz | ±20 | ±20 | mV | at the termination resistors | - | proposed |
 | PWR-15 | VDDSPD noise | 2.25 to 3.6 | 2.25 to 3.6 | V | at the SPD device; inside PWR-08, no limit of its own | - | proposed |
+| PWR-16-2400, PWR-16-3200 | VDD/VDDQ load current for PWR-10, nine chips | ≥ 3.99 | ≥ 5.11 | A | write burst plus half of the data termination; 3200 extrapolated | - | proposed |
+| PWR-17 | VPP load current for PWR-12, nine chips | ≥ 0.51 | ≥ 0.51 | A | highest public data sheet | - | proposed |
 
 PWR-03 is not extra room. The noise may use ±60 mV only while the voltage stays inside PWR-01. At 1.20 V the whole room is 60 mV, and it also has to hold the host's error and the drop on the board.
 
@@ -216,9 +219,9 @@ The makers draw the line between DC and AC at different places: 250 kHz in M8 p.
 
 | Id | Quantity | 2400 | 3200 | Unit | Condition | Source | Status |
 |---|---|---|---|---|---|---|---|
-| PDN-01-2400, PDN-01-3200 | VDD/VDDQ current step, nine chips | ≤ 2.33 | ≤ 3.2 | A | write burst minus standby, highest public data sheet; 3200 extrapolated | - | proposed |
-| PDN-02-2400, PDN-02-3200 | VDD/VDDQ impedance seen from all nine chips together | ≤ 12.9 | ≤ 9.4 | mohm | 250 kHz to 50 MHz | - | proposed |
-| PDN-03-2400, PDN-03-3200 | VDD/VDDQ impedance seen from one chip | ≤ 116 | ≤ 84 | mohm | each of U1..U9; 250 kHz to 50 MHz | - | proposed |
+| PDN-01-2400, PDN-01-3200 | VDD/VDDQ current step, nine chips | ≥ 3.38 | ≥ 4.25 | A | write burst minus standby plus data termination, highest public data sheet; 3200 extrapolated; the supply must carry at least this | - | proposed |
+| PDN-02-2400, PDN-02-3200 | VDD/VDDQ impedance seen from all nine chips together | ≤ 8.9 | ≤ 7.1 | mohm | 250 kHz to 50 MHz | - | proposed |
+| PDN-03-2400, PDN-03-3200 | VDD/VDDQ impedance seen from one chip | ≤ 80 | ≤ 64 | mohm | each of U1..U9; 250 kHz to 50 MHz | - | proposed |
 | PDN-04 | VPP impedance seen from all nine chips together | ≤ 160 | ≤ 160 | mohm | 250 kHz to 50 MHz | - | proposed |
 
 ## Temperature and refresh
@@ -226,10 +229,10 @@ The makers draw the line between DC and AC at different places: 250 kHz in M8 p.
 | Id | Quantity | 2400 | 3200 | Unit | Condition | Source | Status |
 |---|---|---|---|---|---|---|---|
 | TMP-01 | Case temperature, normal | 0 to 85 | 0 to 85 | degC | built module; centre of each DRAM | MU p. 15 | sourced |
-| TMP-02 | Case temperature, extended | 85 to 95 | 85 to 95 | degC | built module; only with TMP-04 | MU p. 15 | sourced |
+| TMP-02 | Case temperature, extended | 85 to 95 | 85 to 95 | degC | what such chips allow, only with TMP-04; release B does not claim it, see TMP-05 | MU p. 15 | sourced |
 | TMP-03 | Average refresh interval up to 85 degC | ≤ 7.8 | ≤ 7.8 | us | each DRAM | M8 p. 360 | sourced |
 | TMP-04 | Average refresh interval above 85 up to 95 degC | ≤ 3.9 | ≤ 3.9 | us | each DRAM | M8 p. 360 | sourced |
-| TMP-05 | Highest case temperature allowed for the module | ≤ 95 | ≤ 95 | degC | Micron's chip page 255 goes to 105 degC; both module sheets stop at 95 | - | proposed |
+| TMP-05 | Highest case temperature claimed for release B | ≤ 85 | ≤ 85 | degC | the simulation and the tests stop here | - | proposed |
 
 ## Tests of the built module (release B)
 
@@ -263,12 +266,12 @@ Time units: at 2400 tCK = 833.3 ps and UI = 416.7 ps. At 3200 tCK = 625 ps and U
 
 **Loaded impedance.** Chips hanging on a trace lower its impedance: Z = Z0 / √(1 + C / (c0 × p)). Here c0 is the trace capacitance per mm (delay / Z0), C is the load of one chip and p is the distance between chips.
 
-- Load: up to 0.7 pF in the die (M8 p. 304, DDR4-2400) plus about 0.4 pF in the package (27 ps / 65 ohm, middle of the ranges in M8 p. 301), together 1.1 pF.
+- Load: up to 0.7 pF in the die (M8 p. 304, DDR4-2400) plus about 0.4 pF in the package (27 ps / 70 ohm, middle of the ranges in M8 p. 301), together 1.1 pF.
 - Distance: 12 mm, our assumption for nine chips in a row.
 - Command/address at 50 ohm: c0 × p = 6.67 / 50 × 12 = 1.60 pF, so Z = 50 / √(1 + 1.1 / 1.60) = 38.5 ohm.
 - Clock at 90 ohm differential, 45 ohm per side: 6.67 / 45 × 12 = 1.78 pF, so Z = 45 / √(1 + 1.1 / 1.78) = 35.4 ohm per side, 71 ohm differential.
 
-Both are near their lead-in target (40 and 80 ohm). That is why the trace between chips should be higher.
+Command/address lands inside its lead-in window (36-44 ohm). The clock lands just below its window (72-88 ohm). So the trace between chips should have a higher impedance than the lead-in, and the simulation has to show that the clock is good enough.
 
 **Supply budget for VDD/VDDQ.** 1.20 − 1.14 = 60 mV = 18 mV host + 12 mV drop on the board + 30 mV noise. For VPP: 2.5 − 2.375 = 125 mV = 37.5 + 12.5 + 75 mV.
 
@@ -284,9 +287,20 @@ Both are near their lead-in target (40 and 80 ohm). That is why the trace betwee
 
 ISSI has no 3200 column. The last line continues its 2400 and 2933 values: 468 + 83 × 267 / 533 = 509.6 mA, and 145 + 19 × 267 / 533 = 154.5 mA.
 
-- 2400: 9 × 259 mA = 2.33 A, and 30 mV / 2.33 A = 12.9 mohm. One chip: 30 / 0.259 = 116 mohm.
-- 3200: 9 × 355 mA = 3.20 A, and 30 mV / 3.20 A = 9.4 mohm. One chip: 30 / 0.355 = 84 mohm.
+While writing, the chip's data termination also draws from VDDQ. We add that current on top. If a maker's IDD4W already holds a part of it, our step is too high, which is the safe side. With all eight DQ low it is 8 × 1.2 V / (34 + 48) ohm = 117 mA per chip. 34 ohm (driver) and 48 ohm (termination) are our assumption.
+
+- 2400: 9 × (259 + 117) mA = 3.38 A, and 30 mV / 3.38 A = 8.9 mohm. One chip: 30 / 0.376 = 80 mohm.
+- 3200: 9 × (355 + 117) mA = 4.25 A, and 30 mV / 4.25 A = 7.1 mohm. One chip: 30 / 0.472 = 64 mohm.
+- Without the termination current it would be 12.9 and 9.4 mohm.
 - VPP: ISSI IPP7 − IPP3N = 57 − 5 = 52 mA (I8 p. 252). 9 × 52 mA = 0.468 A, and 75 mV / 0.468 A = 160 mohm.
+
+**Steady current and DC drop.** For the average, half of the DQ bits are low, so the termination counts half (58.5 mA).
+
+- 2400: 9 × (385 + 58.5) mA = 3.99 A. 12 mV / 3.99 A = 3.0 mohm from edge to ball, supply and ground added.
+- 3200: 9 × (509.6 + 58.5) mA = 5.11 A. 12 mV / 5.11 A = 2.3 mohm.
+- VPP: 9 × 57 mA = 0.51 A. 12.5 mV / 0.51 A = 24 mohm.
+
+2.3 mohm is a hard target for a thin board. The first supply simulation will show whether the split has to change.
 
 **Test time and bit error rate.** With no error in N bits, the error rate is below 3 / N with 95 % confidence. DDR4-2400 on 64 lines moves 153.6 Gbit/s. We assume the test keeps the bus busy half the time: 76.8 Gbit/s. To show 1e-16 we need 3e16 bits, which is 108.5 hours. Three modules for 96 hours each give 288 hours, 8.0e16 bits, and a bound of 3.8e-17 over all lines and modules together. This does not show 1e-16 for one single line.
 
@@ -308,10 +322,10 @@ What the guides say:
 
 - **SET-01** The easiest honest case: one module alone. Two modules on a channel are not claimed.
 - **SET-02** UG583 allows about 1017 ps for data in total and 1211 ps for command/address to the first chip. Less our module limits (250 and 500 ps), about 700 ps is left for the main board. 200 ps stands for a socket close to the processor and is a judgement.
-- **SET-03** Three chip corners times three board corners. ±10 % is the tolerance of all three guides.
+- **SET-03** Three chip corners, three board corners and two main-board traces: 18 runs. ±10 % is the tolerance of all three guides.
 - **SET-04** The ninth chip changes the load on the bus, so both builds are separate designs.
 - **SET-05** Real hosts choose these settings by training. One published set stops a different setting being picked for each failing chip.
-- **SET-06** One million bits is a judgement: long enough for the slow part of the signal. The rest is extrapolated.
+- **SET-06, SET-10** One million bits is a judgement: long enough for the slow part of the signal. The rest is extrapolated.
 - **SET-07** The rate Micron and ISSI name for the mask. ISSI p. 273 names the dual-Dirac method.
 - **SET-08** No public number for a desktop host. 0.10 UI is a judgement.
 - **SET-09** 1N is harder than 2N. A module that passes 1N is not tied to one host setting. Nine loads at 3200 may fail it. Then the failure is published and the question comes back.
@@ -348,14 +362,15 @@ What the guides say:
 
 - **PWR-09 to PWR-11** Half of the 60 mV goes to noise, a fifth to the board, the rest to the host. The split is a judgement. The host share is an assumption nobody on the module can check.
 - **PWR-12, PWR-13** The same idea for VPP.
+- **PWR-16, PWR-17** A drop means nothing without a current. We take the highest public one.
 - **PWR-14** No source for VTT noise. 20 mV is the extra room MU p. 14 gives VTT beyond VREFCA.
 - **PWR-15** No source for VDDSPD noise.
-- **PDN-01** The highest public current, so that any chip that fits the footprint may be used. IDD is an average over time. Using it as a step is an assumption.
+- **PDN-01** The highest public current, so that any chip that fits the footprint may be used, plus the data termination. IDD is an average over time. Using it as a step is an assumption.
 - **PDN-02 to PDN-04** Budget divided by step. 250 kHz is Micron's line between DC and noise. Above about 50 MHz the package and the die decide, not the board. 50 MHz is a judgement.
 
 ### Temperature and tests
 
-- **TMP-05** Both module sheets stop at 95 °C. A higher value for one chip doesn't cover the others.
+- **TMP-05** Micron's and SK hynix's module sheets allow up to 95 °C with doubled refresh, and Micron's chip sheet up to 105 °C (M8 p. 255). Our simulation and tests stop at 85 °C, so we claim no more.
 - **TST-01** One module can be luck. Three is the smallest number that shows a repeat, not a yield.
 - **TST-02** Two memory controllers from different makers.
 - **TST-03 to TST-06** 96 hours per module, chosen so that three modules pass the 108.5 hours calculated above. For comparison: Advantech advertises a 48-hour burn-in for its SQRAM modules. That is a product page, not a test standard.
@@ -364,13 +379,13 @@ What the guides say:
 - **TST-09** 50 starts on 3 modules give the 2 % bound above.
 - **TST-11** Decided on 1 January 2027: the first module runs at DDR4-2400.
 
-There is no row for 0 °C. It needs a climate chamber. Until somebody runs it, no claim is made below room temperature.
+The simulation has a 0 °C corner, but the tests have none. A cold test needs a climate chamber. Until somebody runs it, no claim is made below room temperature.
 
 ## What these limits don't prove
 
 - A simulated pass shows that the model passes with the named models, host and settings. It doesn't show that a built module works, or that it works in every computer.
 - The main board, socket and host in the simulation are assumptions. None of them is on the module.
-- The current step leaves out the current of the data termination (VDDQ). The supply simulation has to add it. With all eight DQ low it is about 8 × 1.2 V / (34 + 48) ohm = 117 mA per chip.
+- The current step is the weakest number here. IDD is an average over time, and the 3200 value is extrapolated. A real step can be faster or larger.
 - The values of the 8Gb chips of Micron and ISSI are checked here. Micron's 16Gb sheet (Rev. H, p. 263-264) has the same DQ mask. 4Gb chips and other makers were not compared row by row.
 - Meeting these limits is not JEDEC compliance. No JEDEC document was opened for this file.
 - ±10 % impedance is a target. No board house has been asked or checked.
@@ -393,5 +408,5 @@ All were opened on or before 1 January 2027. Page numbers are the printed ones.
 | | Winbond, DDR4 PCB Layout Guide, rev. 1.0, 8 Oct. 2019 | [Winbond](https://www.winbond.com/resource-files/Winbond%20DDR4%20Layout%20Guide%20ver%201_0.pdf) | 4bf4b12d4522e402 |
 | | AMD, UG583 UltraScale Architecture PCB Design, v1.29, 23 Dec. 2025. Headings "DDR4 SDRAM Data Signals Point-to-Point", "DDR4 SDRAM Clock Fly-By and Clamshell Termination", "DDR4 SDRAM Routing Constraints", "DDR4 UDIMM/RDIMM/SODIMM/LRDIMM Routing Constraints" | docs.amd.com | web page |
 | | PassMark, MemTest86, "Execution Time" | [memtest86.com](https://www.memtest86.com/tech_execution-time.html) | web page |
-| | Memtest86+, README | github.com/memtest86plus/memtest86plus | web page |
-| | Advantech, SQRAM product page | advantech.com | web page |
+| | Memtest86+, README | [GitHub](https://raw.githubusercontent.com/memtest86plus/memtest86plus/main/README.md) | web page |
+| | Advantech, SQRAM product page | [Advantech](https://www.advantech.com/en/embedded-boards-design-in-services/ssd-dram/sq-ram) | web page |
