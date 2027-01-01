@@ -6,6 +6,9 @@ documents, exports and tools. The files are exactly those of commit
 [`9759e24`](https://github.com/Pactolus-Microelectronics/ddr4-udimm/tree/9759e24), each with its old
 path below `v1/`. Nothing in them was corrected.
 
+Three old files are not here, because they were edited in their place: `.gitignore`, `CHARTER.md` and
+`docs/Abstract.txt`. Their old text is at commit `9759e24`.
+
 **Version 1 was never built.** It is a schematic that passed the electrical rule check of KiCad 9.0.8
 with 0 violations (`v1/exports/erc.json`). That check shows that the connections are consistent. It
 does not show that they are right. There is no board layout: `v1/design/power/omi_v1_power/omi_v1_power.kicad_pcb`
