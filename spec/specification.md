@@ -282,8 +282,8 @@ others. The reasons are under [Derivations](#derivations). Parts that fit under 
 | C-VDD-BULK | VDD to VSS, bulk | The module sheets show where it goes, and no count or value. ISSI: 4.7 uF as the bulk value. Four along the board. Value given by the owner: 22 uF. Two spare places come on top (P-SPARE-VDD). Keep the vias very short. | 4/4 x 22 uF | MU8 8, ISSI 2, Decided by the owner, 1 January 2027 | proposed |
 | C-VPP | VPP to VSS, at each DRAM | The module sheets show where it goes, and no count or value. ISSI: 2 to 3 uF for each chip, in parts of 1 uF. Two for each of 9 chips. Without U9: 16. Value: 1 uF, the part that ISSI names. Accepted by the owner. | 18/16 x 1 uF | MU8 8, ISSI 1, Accepted by the owner, 1 January 2027 | proposed |
 | C-VPP-BULK | VPP to VSS, bulk | The module sheets show where it goes, and no count or value. One near the edge pins. ISSI: 4.7 uF as the bulk value. Value: 4.7 uF. Accepted by the owner. | 1/1 x 4.7 uF | MU8 8, ISSI 2, Accepted by the owner, 1 January 2027 | proposed |
-| C-VTT | VTT to VDD, at the resistors | The module sheets show where it goes, and no count or value. They go to VDD. ISSI: 0.1 uF for two resistors; TI: 1 uF for two. 13 for 26 resistors. Value given by the owner: 2.2 uF, the same value as in C-VDD. This is above the values of both guides; the reason is under Derivations. Keep the vias very short. | 13/13 x 2.2 uF | MU8 8, SAE 10, ISSI 1, TI 10, Decided by the owner, 1 January 2027 | proposed |
-| C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. One at each end. Value given by the owner: 22 uF, because with 4.7 uF the largest current, 0.993 A at 250 kHz, gives more than the 20 mV of PWR-14. NXP also asks for 47 to 220 uF at each end. Not followed here; the reason is under Derivations. One spare place comes on top (P-SPARE-VTT). Keep the vias very short. | 2/2 x 22 uF | MU8 8, ISSI 1, NXP 3, Decided by the owner, 1 January 2027 | proposed |
+| C-VTT | VTT to VDD, at the resistors | The module sheets show where it goes, and no count or value. They go to VDD. ISSI: 0.1 uF for two resistors; TI: 1 uF for two. 13 for 26 resistors. Value given by the owner: 2.2 uF, the same value as in C-VDD. This is above the values of both guides; the reason is under Derivations. Keep the vias very short, as for VDD (ours). | 13/13 x 2.2 uF | MU8 8, SAE 10, ISSI 1, TI 10, Decided by the owner, 1 January 2027 | proposed |
+| C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. One at each end. Value given by the owner: 22 uF. Our reason: with 4.7 uF the largest current, 0.993 A at 250 kHz, gives more than the 20 mV of PWR-14. NXP also asks for 47 to 220 uF at each end. Not followed here; the reason is under Derivations. One spare place comes on top (P-SPARE-VTT). Keep the vias very short, as for VDD (ours). | 2/2 x 22 uF | MU8 8, ISSI 1, NXP 3, Decided by the owner, 1 January 2027 | proposed |
 | C-VREFCA | VREFCA to VDD, at each DRAM | The module sheets show where it goes, and no count or value. It goes to VDD. ISSI, TI and NXP: 0.1 uF at each chip. Without U9: 8. Accepted by the owner. | 9/8 x 0.1 uF | MU8 8, SAE 10, ISSI 1, TI 14, NXP 3, Accepted by the owner, 1 January 2027 | proposed |
 | C-VDDSPD | VDDSPD to VSS, at the SPD chip | The module sheets show where it goes, and no count or value. ST: 10 to 100 nF, close to the chip. One. Value: 0.1 uF, the upper end. Accepted by the owner. | 1/1 x 0.1 uF | MU8 8, ST 8, Accepted by the owner, 1 January 2027 | proposed |
 
@@ -389,8 +389,8 @@ prints 14.10 and 17.10 for the upper notch, measured from the raised corner: plu
 **B-ZQ.** 240 ohm with 1 % (MU8 8, SAE 10): 240 x 0.99 = 237.6 ohm and 240 x 1.01 = 242.4 ohm.
 
 **B-TEN (proposed limit).** TEN must stay below 20 % of VDD, so 0.24 V (M8 27). Its largest leakage is 10 uA (M8 257). Through 1 kohm
-this is 10 uA x 1000 ohm = 10 mV, far below 240 mV. A direct wire gives 0 V and needs no part, so the owner chose it. The
-1 kohm is only the limit of the check.
+this is 10 uA x 1000 ohm = 10 mV, far below 240 mV. A direct wire gives 0 V and needs no part, which is our reason. The owner accepted
+it. The 1 kohm is only the limit of the check.
 
 **T-CK0 (proposed range).** The resistors should match the impedance of the line (NXP 8). The guides give 70 ohm
 (ISSI 3) to 95 ohm (NXP 6: clock pair 75 to 95 ohm) for the pair. Half of it is 35 to 47.5 ohm for each line. 33 is the next standard value below.
@@ -438,12 +438,14 @@ resistance of the parts decide. `limits.md` works out the losses and the peak be
 | VDD, without ECC | 64.2 uF | 9.9 mohm | the same | 7.8 mohm |
 | VTT | 27.0 uF | 23.5 mohm | 20.1 mohm | 17.8 mohm |
 
+`limits.md` gives up to 0.2 mohm less, because it includes the inductance.
+
 So the spare places have a use. The simulation with the chosen parts decides if they are filled.
 
 **C-VDD, C-VDD-BULK, P-SPARE-VDD (values from the owner).** ISSI names 0.01, 0.1 and 1 uF for the small capacitors. **2.2 uF is above the
 largest of them**, and none of the
 guides cited in this line names it. The owner chose it on 1 January 2027, after an earlier version of the check in `limits.md` had shown that 45 x 1 uF and
-4 x 22 uF miss PDN-02 at DDR4-3200 with all losses at their worst. 22 uF is also more than ISSI's 4.7 uF for the bulk.
+4 x 22 uF miss PDN-02 at DDR4-3200 with all losses at their worst. The owner gave no reason. This is our reading. 22 uF is also more than ISSI's 4.7 uF for the bulk.
 The vias must be very short, because their inductance decides the impedance at the peak and above it.
 
 **C-VPP, C-VPP-BULK (accepted by the owner).** ISSI asks for 2 to 3 uF for each chip in parts of 1 uF: two of 1 uF give 2 uF. The bulk
@@ -451,7 +453,7 @@ value of ISSI is 4.7 uF. The nominal sum is about five times what PDN-04 needs a
 
 **C-VTT, C-VTT-BULK, P-SPARE-VTT (values from the owner).** 26 resistors, one capacitor for two of them: 13. The 26 lines are the same in both
 builds. ISSI gives 0.1 uF for two resistors and TI gives 1 uF, so 2.2 uF is above both. The owner chose it because 13 x 1 uF and
-2 x 22 uF at their worst give 22.1 mohm, and 20.1 mohm is the limit. It is the same value as in C-VDD, so one part can serve both. The vias must be very short here too.
+2 x 22 uF at their worst give 22.1 mohm, and 20.1 mohm is the limit. It is the same value as in C-VDD, so one part can serve both. Keep the vias very short, as for VDD (ours).
 
 **The VTT sum.** PWR-14 allows 20 mV. The largest change of current is when all 26 lines go from 0 V to VDD at once. One line then changes its
 current by at most 1.26 V / 33 ohm = 38.2 mA, and 26 lines by 0.993 A. This is about twice P-IVTT, which counts one direction only. If this
