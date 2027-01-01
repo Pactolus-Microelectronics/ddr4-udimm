@@ -33,7 +33,10 @@ GRID = 2.54
 # Nets of the DRAM balls in this circuit, where the net does not have the name of the ball's function.
 # U1 is byte 0. The data lines are in straight order here; the unit tests cover the swaps.
 BALL_NET = {"VDDQ": "VDD", "VSSQ": "VSS", "CK_t": "CK0_t", "CK_c": "CK0_c", "CKE": "CKE0", "CS_n": "CS0_n",
-            "ODT": "ODT0", "DQS_t": "DQS0_t", "DQS_c": "DQS0_c", "DM_n": "DM0_n", "ZQ": "ZQ_U1", "TEN": "VSS"}
+            "ODT": "ODT0", "ZQ": "ZQ_U1", "TEN": "VSS"}
+# The data lines go through a series resistor each, so the ball is on a net of its own: {ball function: edge net}
+SERIES = {f"DQ{i}": f"DQ{i}" for i in range(8)} | {"DQS_t": "DQS0_t", "DQS_c": "DQS0_c", "DM_n": "DM0_n"}
+BALL_NET |= {function: f"U1_{function}" for function in SERIES}
 
 # Reference, value, the nets of its two pins. The numbers belong to rules.json in this folder.
 PARTS = [
@@ -47,6 +50,7 @@ PARTS = [
     ("C2", "150n", "VDD", "VSS"),
     ("C3", "0.15uF", "VDD", "VSS"),
     ("C4", "3u3", "VPP", "VSS"),
+    *((f"R{n}", "20", net, BALL_NET[function]) for n, (function, net) in enumerate(SERIES.items(), 11)),
 ]
 
 # The faults: one change to the good circuit each.

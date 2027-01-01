@@ -155,7 +155,14 @@ class Checker(unittest.TestCase):
         args = [x for k, v in files.items() for x in (f"--{k}", v)]
         r = subprocess.run([sys.executable, ROOT / "checks/check_design.py", *args], capture_output=True, encoding="utf-8")
         self.assertEqual(r.stderr, "")
+        self.last = r.stdout
         return r.returncode, errors(r.stdout)
+
+    def rules(self, **changes):
+        """The rules of the test circuit with some keys replaced, as a file."""
+        path = self.dir / "rules.json"
+        path.write_text(json.dumps(json.loads(RULES.read_text(encoding="utf-8")) | changes), encoding="utf-8")
+        return path
 
     def ball(self, function):
         with open(BALLS, encoding="utf-8", newline="") as f:
@@ -172,21 +179,111 @@ class Checker(unittest.TestCase):
     def test_allowed_data_swaps(self):
         pads, values = self.circuit()
         for i, net in enumerate([6, 5, 7, 4, 3, 1, 2, 0]):      # the nibbles exchanged, other order in each
-            pads[self.ball(f"DQ{i}")] = f"DQ{net}"
+            pads[(f"R{11 + i}", "1")] = f"DQ{net}"
         self.assertEqual(self.check(pads, values), (0, []))
 
     def test_forbidden_data_swaps(self):
         pads, values = self.circuit()
-        pads[self.ball("DQ0")], pads[self.ball("DQ4")] = "DQ4", "DQ0"
+        pads[("R11", "1")], pads[("R15", "1")] = "DQ4", "DQ0"
         code, lines = self.check(pads, values)
         self.assertEqual((code, [x.split(":")[0] for x in lines]), (1, ["BALL-NIBBLE U1.DQ0-3", "BALL-NIBBLE U1.DQ4-7"]))
-        for wrong in ("DQ8", "DQ1"):                            # another byte; two balls on one line
-            pads, values = self.circuit()
-            pads[self.ball("DQ0")] = wrong
-            self.expect_one("BALL-NET U1.", pads, values)
+        pads, values = self.circuit()
+        pads[("R11", "1")] = "DQ1"                              # two balls on one line
+        self.expect_one("BALL-NET U1.", pads, values)
+
+    def test_data_lines_without_series_resistors(self):
+        """With no series rule the ball must be on the edge net itself, as the checker demanded before."""
+        pads, values = self.circuit()
+        rules = self.rules(series=[])
+        for function, net in make_fixtures.SERIES.items():
+            pads[self.ball(function)] = net
+        for n in range(11, 22):
+            del pads[(f"R{n}", "1")], pads[(f"R{n}", "2")], values[f"R{n}"]
+        self.assertEqual(self.check(pads, values, rules=rules), (0, []))
+        pads[self.ball("DQ0")] = "DQ8"
+        self.expect_one("BALL-NET U1.", pads, values, rules=rules)
+        pads[self.ball("DQ0")], pads[self.ball("DQS_t")] = "DQ0", "DQS1_t"
+        self.expect_one("BALL-NET U1.", pads, values, rules=rules)
+
+    def test_series_resistors(self):
+        """R11 is in the line of DQ0, R19 and R20 in those of DQS0_t and DQS0_c. Each case: a change, the error."""
+        ball = self.ball("DQ0")
+        name = ".".join(ball)
+        cases = {
+            "edge net directly on the ball": ({ball: "DQ0", ("R11", "1"): None, ("R11", "2"): None}, {}, f"SERIES-MISSING {name}"),
+            "wrong value": ({}, {"R11": "33"}, f"SERIES-VALUE {name}"),
+            "no value": ({}, {"R11": "?"}, f"SERIES-VALUE {name}"),
+            "two side by side": ({("R99", "1"): "DQ0", ("R99", "2"): "U1_DQ0"}, {"R99": "20"}, f"SERIES-EXTRA {name}"),
+            "two in a row": ({("R11", "1"): "MID", ("R99", "1"): "MID", ("R99", "2"): "DQ0"}, {"R99": "20"}, f"SERIES-EXTRA {name}"),
+            "third part, chip side": ({("C99", "1"): "U1_DQ0", ("C99", "2"): "VSS"}, {"C99": "1p"}, f"SERIES-EXTRA {name}"),
+            "third part, edge side": ({("C99", "1"): "DQ0", ("C99", "2"): "VSS"}, {"C99": "1p"}, "SERIES-EXTRA DQ0"),
+            "to another byte": ({("R11", "1"): "DQ8"}, {}, f"BALL-NET {name}"),
+            "to a supply": ({("R11", "1"): "VSS"}, {}, f"BALL-NET {name}"),
+            "ball left open": ({ball: None, ("R11", "1"): None, ("R11", "2"): None}, {}, f"SERIES-MISSING {name}"),
+        }
+        for about, (pad_changes, value_changes, start) in cases.items():
+            with self.subTest(about):
+                pads, values = self.circuit()
+                if about == "two in a row":             # the far resistor hangs on the edge net and reaches no ball
+                    code, lines = self.check(pads | pad_changes, values | value_changes)
+                    self.assertEqual((code, [x.split(":")[0] for x in lines]), (1, [start, "SERIES-EXTRA DQ0"]))
+                else:
+                    self.expect_one(start, pads | pad_changes, values | value_changes)
+        pads, values = self.circuit()
+        line = json.loads(RULES.read_text(encoding="utf-8"))["series"][0]
+        fewer = self.rules(series=[line | {"nets": line["nets"][1:]}])      # no rule asks for a resistor in DQ0
+        self.expect_one(f"SERIES-EXTRA {name}", pads, values, rules=fewer)
+        code, lines = self.check(pads, values, dnp=["R11"])
+        self.assertEqual((code, [x.split(":")[0] for x in lines]), (1, [f"SERIES-MISSING {name}", "SERIES-EXTRA DQ0"]))
+        pads[("R19", "1")], pads[("R20", "1")] = "DQS0_c", "DQS0_t"         # DQS exchanged
+        code, lines = self.check(pads, values)
+        self.assertEqual((code, sorted(x.split(" found ")[1] for x in lines)), (1, ["DQS0_c through R19", "DQS0_t through R20"]))
+
+    def with_ecc(self):
+        """The good circuit and its rules, with an ECC DRAM U9 added: (pads, values, rules)."""
+        pads, values = self.circuit()
+        lines = {f"DQ{i}": f"CB{i}" for i in range(8)} | {"DQS_t": "DQS8_t", "DQS_c": "DQS8_c", "DM_n": "DM8_n"}
+        own = {f"U1_{f}": f"U9_{f}" for f in lines} | {"ZQ_U1": "ZQ_U9"}
+        pads |= {("U9", ball): own.get(net, net) for (ref, ball), net in pads.items() if ref == "U1"}
+        for n, (function, net) in enumerate(lines.items(), 31):
+            pads |= {(f"R{n}", "1"): net, (f"R{n}", "2"): f"U9_{function}"}
+            values[f"R{n}"] = "20"
+        pads |= {("R50", "1"): "ZQ_U9", ("R50", "2"): "VSS", ("C50", "1"): "VDD", ("C50", "2"): "VSS"}
+        values |= {"U9": "x", "R50": "300", "C50": "150n"}
+        rules = json.loads(RULES.read_text(encoding="utf-8"))
+        rules["capacitors"][0] |= {"min_count": 3, "min_count_no_ecc": 2}
+        return pads, values, self.rules(
+            parts={"edge": "J1", "dram": {"U1": 0, "U9": 8}}, capacitors=rules["capacitors"],
+            series=[*rules["series"], rules["series"][0] | {"id": "S-TEST-CB", "nets": list(lines.values())}])
+
+    def test_build_with_and_without_ecc(self):
+        pads, values, rules = self.with_ecc()
+        extra = ["U9", "C50", "R50", *(f"R{n}" for n in range(31, 42))]
+        self.assertEqual(self.check(pads, values, rules=rules), (0, []))
+        self.assertIn("build with ECC;", self.last)
+        self.assertEqual(self.check(pads, values, dnp=extra, rules=rules), (0, []))         # drawn, not fitted
+        self.assertIn("build without ECC (U9 not fitted, not checked);", self.last)
+        absent = {k: n for k, n in pads.items() if k[0] not in extra}
+        rest = {k: v for k, v in values.items() if k not in extra}
+        self.assertEqual(self.check(absent, rest, rules=rules), (0, []))                    # not drawn
+        self.assertIn("build without ECC", self.last)
+        self.expect_one("CAP-MISSING C-TEST-VDD", pads, values, dnp=[*extra, "C2"], rules=rules)
+
+    def test_nothing_is_weaker_with_ecc_fitted(self):
+        pads, values, rules = self.with_ecc()
+        self.expect_one("CAP-MISSING C-TEST-VDD", pads, values, dnp=["C50"], rules=rules)
+        self.expect_one("ZQ-RES U9.", pads, values, dnp=["R50"], rules=rules)
+        self.expect_one("SERIES-VALUE U9.", pads, values | {"R31": "33"}, rules=rules)
+        self.expect_one("BALL-NET U9.", pads | {("U9", self.ball("A0")[1]): "A2"}, values, rules=rules)
+
+    def test_only_the_ecc_dram_may_be_left_out(self):
+        pads, values, rules = self.with_ecc()
+        code, lines = self.check(pads, values, dnp=["U1"], rules=rules)
+        self.assertEqual(code, 1)
+        self.assertEqual(lines[0], "PART-MISSING U1: expected a fitted DRAM, found one that is marked as not fitted")
 
     def test_fixed_balls(self):
-        for function, wrong in (("DQS_t", "DQS1_t"), ("DM_n", "DM1_n"), ("A0", "A1"), ("VPP", "VDD"), ("TEN", "VDD"),
+        for function, wrong in (("A0", "A1"), ("VPP", "VDD"), ("TEN", "VDD"),
                                 ("TEN", None), ("ZQ", "VSS"), ("ZQ", None)):
             with self.subTest(function, wrong=wrong):
                 pads, values = self.circuit()
@@ -212,12 +309,8 @@ class Checker(unittest.TestCase):
         self.expect_one(f"EDGE-NET J1.{pad[1]}: expected unconnected", pads, values)
 
     def test_unused_edge_nets(self):
-        rules = json.loads(RULES.read_text(encoding="utf-8"))
-
         def unused(net):
-            path = self.dir / f"{net}.json"
-            path.write_text(json.dumps(rules | {"unused_edge_nets": {"nets": [net]}}), encoding="utf-8")
-            return path
+            return self.rules(unused_edge_nets={"nets": [net]})
 
         def pad_of(net):
             return next(k for k, n in pads.items() if k[0] == "J1" and n == net)
@@ -228,8 +321,8 @@ class Checker(unittest.TestCase):
         self.assertEqual(self.check(pads, values, rules=unused("SA2")), (0, []))
         self.expect_one("EDGE-NET J1.", pads, values)                               # open, but not listed
         pads, values = self.circuit()
-        pads[pad_of("DQ0")] = None
-        self.expect_one("EDGE-NET DQ0:", pads, values, rules=unused("DQ0"))         # the DRAM needs it
+        pads[pad_of("A0")] = None
+        self.expect_one("EDGE-NET A0:", pads, values, rules=unused("A0"))           # the DRAM needs it
         self.assertEqual(self.check(pads, values, rules=unused("NO_SUCH_NET"))[0], 2)
 
     def test_verdicts(self):
@@ -252,10 +345,8 @@ class Checker(unittest.TestCase):
 
     def test_termination_across_the_pair(self):
         pads, values = self.circuit()
-        rules = json.loads(RULES.read_text(encoding="utf-8"))
-        rules["termination"][1]["form"] = "direct"
-        path = self.dir / "direct.json"
-        path.write_text(json.dumps(rules), encoding="utf-8")
+        terms = json.loads(RULES.read_text(encoding="utf-8"))["termination"]
+        path = self.rules(termination=[terms[0], terms[1] | {"form": "direct"}])
         self.expect_one("TERM-MISSING T-TEST-CK0", pads, values, rules=path)
         pads |= {("R9", "1"): "CK0_t", ("R9", "2"): "CK0_c"}
         self.assertEqual(self.check(pads, values | {"R9": "75"}, rules=path), (0, []))
@@ -276,9 +367,13 @@ class Checker(unittest.TestCase):
     def test_cannot_check_is_exit_2(self):
         pads, values = self.circuit()
         rules = json.loads(RULES.read_text(encoding="utf-8"))
-        term, cap = rules["termination"][0], rules["capacitors"][0]
+        term, cap, line = rules["termination"][0], rules["capacitors"][0], rules["series"][0]
         bad_rules = [{}, rules | {"termination": []}, rules | {"capacitors": []},
-                     {k: v for k, v in rules.items() if k != "zq"},
+                     {k: v for k, v in rules.items() if k != "zq"}, {k: v for k, v in rules.items() if k != "series"},
+                     rules | {"series": [line | {"nets": ["A0"]}]}, rules | {"series": [line | {"nets": ["DQ8"]}]},
+                     rules | {"series": [line, line]}, rules | {"series": [line | {"ohms_max": 0}]},
+                     rules | {"capacitors": [cap | {"min_count_no_ecc": 0}]},
+                     rules | {"capacitors": [cap | {"min_count_no_ecc": cap["min_count"] + 1}]},
                      rules | {"capacitors": [cap | {"min_count": 0}]},
                      rules | {"termination": [term | {"ohms_min": 0, "ohms_max": 0}]}]
         short_table = "\n".join(EDGE.read_text(encoding="utf-8").splitlines()[:-1])

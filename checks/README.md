@@ -39,6 +39,7 @@ would agree with itself. Its error codes:
 | `PART-MISSING` | The card edge or a DRAM is not in the schematic |
 | `EDGE-NET`, `BALL-NET` | A pad or ball is on another net than the reference says |
 | `BALL-NIBBLE` | Data lines of two nibbles are mixed |
+| `SERIES-MISSING`, `SERIES-EXTRA`, `SERIES-VALUE` | A data line has no series resistor where a rule asks for one, has more than one or another part on it, or the value is wrong |
 | `ZQ-RES` | A DRAM has no ZQ resistor of its own, or its value is wrong |
 | `TERM-MISSING`, `TERM-EXTRA`, `TERM-VALUE` | A termination is not there, is there twice, or has a wrong value |
 | `CAP-MISSING`, `CAP-VALUE` | Too few capacitors; the second code when one is there that fits no rule |
@@ -47,7 +48,18 @@ would agree with itself. Its error codes:
 `spec/rules.json` may list functions of the card edge that this module leaves open (`unused_edge_nets`), for example the second
 chip select of a module with one rank. Those pads must then be unconnected, and no other part may use the net.
 
-Known limit: only resistors and capacitors with two pins are followed. A resistor array is reported as a missing termination.
+**Series resistors.** Where a rule in `series` names an edge net, exactly one resistor must lie between the edge pad and the
+ball. The net on the chip side may have any name, and holds only that resistor and that ball. All rules about bytes, nibbles
+and strobes then use the edge net that is found through the resistor.
+
+**With and without ECC.** The ECC DRAM U9 may be absent or not fitted. Then its balls, its ZQ resistor and the series resistors
+of `CB0` to `CB7`, `DQS8` and `DM8_n` are not checked, and a capacitor rule uses `min_count_no_ecc` if it has one. The last line
+of the output says which build was recognised. A pass without ECC says nothing about the ECC part of the drawing, so the
+build with U9 fitted must be checked too. Every other DRAM must be fitted.
+
+**Known limit, for wave 2:** only resistors and capacitors with two pins are followed. Resistor arrays are not supported: one is
+reported as a missing series resistor or a missing termination. Support for them must be added here, with tests, before the
+design uses one.
 
 ## Swapped data lines
 

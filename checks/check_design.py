@@ -17,9 +17,15 @@ What is compared
   that the rules list as unused_edge_nets, must be unconnected. Only numbers and nets. Pin NAMES of the symbol are never read,
   because a symbol with a wrong name would agree with itself.
   DRAM: ball -> net, 78 balls of every DRAM, for the byte that the rules file gives to that DRAM.
+  Series resistors: where a rule asks for one, the ball is on a net of its own, and exactly one resistor leads
+  from there to the edge net. The comparison then uses the edge net.
   Terminations and capacitors: by following two-pin parts from net to net. Parts marked "do not
   populate", "exclude from BOM" or "exclude from board" do not count, because nobody would order or place them.
-  The balls of a DRAM marked so are still compared.
+
+Two builds
+  The ECC DRAM (byte 8) may be absent or not fitted. Then its balls and the series resistors of its lines are not
+  checked, and a capacitor rule uses min_count_no_ecc if it has one. The last line says which build it was. A
+  pass without ECC says nothing about the ECC part of the drawing. Every other DRAM must be fitted.
 
 Balls that have no edge pin of their own
   ZQ    must go to VSS through its own resistor, which no other ball shares
@@ -96,6 +102,14 @@ def limits(rule, low, high):
     return lo, hi
 
 
+def byte_of(net):
+    """The byte (0 to 8) of a data line, a strobe or a data mask of the card edge. None for any other net."""
+    m = re.fullmatch(r"(DQ|CB|DQS|DM)(\d+)(_[tcn])?", net)
+    if not m or (m[3] or "") not in {"DQ": ("",), "CB": ("",), "DQS": ("_t", "_c"), "DM": ("_n",)}[m[1]]:
+        return None
+    return {"DQ": int(m[2]) // 8, "CB": 8}.get(m[1], int(m[2]))
+
+
 def read_rules(path):
     """The rules file. A rule that could never fail is an error, not a pass."""
     with open(path, encoding="utf-8") as f:
@@ -110,6 +124,14 @@ def read_rules(path):
         # Optional. Without it every named pad must be on its net, which is the stricter check.
         if "unused_edge_nets" in rules and not isinstance(rules["unused_edge_nets"]["nets"], list):
             raise CannotCheck(f"{path}: unused_edge_nets needs a list of nets")
+        series = [net for r in rules["series"] for net in r["nets"]]
+        for r in rules["series"]:
+            limits(r, "ohms_min", "ohms_max")
+            if not r["nets"] or len(series) != len(set(series)):
+                raise CannotCheck(f"rule {r['id']}: no nets, or a net that is in a series rule twice")
+            lost = [net for net in r["nets"] if byte_of(net) not in drams.values()]
+            if lost:    # the check starts at the balls of a byte, so it would never look at these
+                raise CannotCheck(f"rule {r['id']}: {lost[0]} is not a line of a byte that has a DRAM")
         for r in rules["termination"]:
             limits(r, "ohms_min", "ohms_max")
             if not r["nets"] or r["type"] not in ("to_rail", "differential"):
@@ -127,6 +149,8 @@ def read_rules(path):
             limits(r, "farads_min", "farads_max")
             if not (r["rail"] and r["return"]) or not isinstance(r["min_count"], int) or r["min_count"] < 1:
                 raise CannotCheck(f"rule {r['id']}: needs rail, return and a min_count of at least 1")
+            if not 1 <= r.get("min_count_no_ecc", 1) <= r["min_count"]:
+                raise CannotCheck(f"rule {r['id']}: min_count_no_ecc must be from 1 to min_count")
     except (KeyError, TypeError, AttributeError) as e:
         raise CannotCheck(f"{path}: not the agreed format ({type(e).__name__}: {e})") from e
     return rules
@@ -203,7 +227,50 @@ def check_edge(nl, ref, table, unused):
             yield f"EDGE-NET {ref}.{pad}: expected no such pad, found {nl.found(ref, pad)}"
 
 
-def check_dram(nl, ref, byte, table, zq):
+def through_series(nl, ref, ball, byte, series, edge_nets):
+    """Follow a ball through its series resistor: (edge net or None, text for a message, errors).
+
+    series: {edge net: rule}. The net on the chip side may have any name that is not an edge net. It joins the ball
+    and the resistor and nothing else. If no rule asks for a resistor on the edge net, none is followed."""
+    at, net = f"{ref}.{ball}", nl.found(ref, ball)
+    if net in series:
+        return net, net, [f"SERIES-MISSING {at}: expected a resistor ({series[net]['id']}) between ball and edge net, "
+                          f"found the ball directly on {net}"]
+    if net in edge_nets or not series:
+        return net, net, []
+    ways = [(r, y if x == net else x) for r, x, y in nl.two_pin["R"] if x != y and net in (x, y)]
+    names = [r for r, _ in ways]
+    others = [f"{r}.{p}" for r, p in nl.members.get(net, []) if (r, p) != (ref, ball) and r not in names]
+    if not ways:
+        return None, net, [f"SERIES-MISSING {at}: expected a resistor to an edge net, found none on net {net}"
+                           + (f", only {' '.join(others)}" if others else "")]
+    far = {end for _, end in ways}
+    if len(ways) > 1 or others:
+        errors = [f"SERIES-EXTRA {at}: expected only the ball and one resistor on net {net}, found {' '.join(names + others)}"]
+        return (far.pop() if len(far) == 1 and far <= edge_nets else None), net, errors
+    (name, end), = ways
+    if end not in edge_nets:
+        return None, net, [f"SERIES-EXTRA {at}: expected one resistor between ball and edge net, "
+                           f"found {name} to net {end}, which is not an edge net"]
+    if end not in series:
+        return end, f"{end} through {name}", ([f"SERIES-EXTRA {at}: expected no resistor to {end}, found {name}"]
+                                              if byte_of(end) == byte else [])
+    lo, hi = limits(series[end], "ohms_min", "ohms_max")
+    bad = nl.outside([name], lo, hi)
+    return end, f"{end} through {name}", ([f"SERIES-VALUE {at}: expected {lo:g} to {hi:g} ohm ({series[end]['id']}), "
+                                           f"found {bad[0]}"] if bad else [])
+
+
+def check_series_edge(nl, j1, drams, net, edge_nets):
+    """The card edge side of a line with a series resistor: only the edge pad and resistors that lead to a ball."""
+    ways = [(r, y if x == net else x) for r, x, y in nl.two_pin["R"] if x != y and net in (x, y)]
+    to_ball = {r for r, end in ways if end not in edge_nets and any(ref in drams for ref, _ in nl.members[end])}
+    extra = [f"{r}.{p}" for r, p in nl.members.get(net, []) if r != j1 and r not in drams and r not in to_ball]
+    if extra:
+        yield f"SERIES-EXTRA {net}: expected only the edge pad and one resistor to a DRAM, found also {' '.join(extra)}"
+
+
+def check_dram(nl, ref, byte, table, zq, series, edge_nets):
     """One DRAM. Data lines may be swapped, but only so far that a host can still undo it:
     the four lines of a nibble stay together; their order, and which half of the byte they use, is free.
 
@@ -219,7 +286,9 @@ def check_dram(nl, ref, byte, table, zq):
     for ball, function in table.items():
         at, found = f"{ref}.{ball}", nl.found(ref, ball)
         if re.fullmatch(r"DQ[0-7]", function):
-            data[int(function[2])] = at, found
+            net, text, errors = through_series(nl, ref, ball, byte, series, edge_nets)
+            yield from errors
+            data[int(function[2])] = at, net, text
         elif function in ("NC", "RFU", "TDQS_c"):
             if not nl.unconnected(ref, ball):
                 yield f"BALL-NET {at}: expected unconnected ({function}), found {found}"
@@ -233,8 +302,13 @@ def check_dram(nl, ref, byte, table, zq):
         elif function == "TEN":
             if found != "VSS" and len(nl.between("R", found, "VSS")) != 1:
                 yield f"BALL-NET {at}: expected VSS, directly or through one resistor (TEN), found {found}"
+        elif function in strobe:
+            net, text, errors = through_series(nl, ref, ball, byte, series, edge_nets)
+            yield from errors
+            if net not in (None, strobe[function]):
+                yield f"BALL-NET {at}: expected {strobe[function]}, found {text}"
         else:
-            net = strobe.get(function) or BALL_NET.get(function) or (function if function in SAME_NAME else None)
+            net = BALL_NET.get(function) or (function if function in SAME_NAME else None)
             if net is None:
                 raise CannotCheck(f"ball {ball}: no rule for the function {function!r}")
             if found != net:
@@ -242,12 +316,14 @@ def check_dram(nl, ref, byte, table, zq):
     if sorted(data) != list(range(8)):
         raise CannotCheck("the ball table does not hold DQ0 to DQ7 once each")
     seen = {}
-    for i, (at, found) in sorted(data.items()):
-        if found not in lane:
-            yield f"BALL-NET {at}: expected one of {lane[0]} to {lane[7]} (DQ{i}), found {found}"
-        elif found in seen:
-            yield f"BALL-NET {at}: expected a data line of its own, found {found}, which is also on {seen[found]}"
-        seen.setdefault(found, at)
+    for i, (at, net, text) in sorted(data.items()):
+        if net is None:         # reported above: the line could not be followed to the card edge
+            continue
+        if net not in lane:
+            yield f"BALL-NET {at}: expected one of {lane[0]} to {lane[7]} (DQ{i}), found {text}"
+        elif net in seen:
+            yield f"BALL-NET {at}: expected a data line of its own, found {text}, which is also on {seen[net]}"
+        seen.setdefault(net, at)
     for half in (range(0, 4), range(4, 8)):
         nets = [data[i][1] for i in half]
         if all(n in lane for n in nets) and len({lane.index(n) // 4 for n in nets}) > 1:
@@ -289,7 +365,7 @@ def check_termination(nl, rule):
             yield f"TERM-MISSING {where}: expected a capacitor from the common node to {rail}, found none"
 
 
-def check_capacitor(nl, rule, rules):
+def check_capacitor(nl, rule, rules, ecc):
     """Count the capacitors in range. A capacitor that fits no rule of this pair of nets is named, because a
     wrong value and a missing part need different repairs."""
     def fits(ref, r):
@@ -297,12 +373,13 @@ def check_capacitor(nl, rule, rules):
     pair = {rule["rail"], rule["return"]}
     fitted = nl.between("C", rule["rail"], rule["return"])
     good = [c for c in fitted if fits(c, rule)]
-    if len(good) >= rule["min_count"]:
+    wanted = rule["min_count"] if ecc else rule.get("min_count_no_ecc", rule["min_count"])
+    if len(good) >= wanted:
         return
     same_pair = [r for r in rules if {r["rail"], r["return"]} == pair]
     stray = [f"{c}={nl.parts[c][0]}" for c in fitted if not any(fits(c, r) for r in same_pair)]
     yield (f"{'CAP-VALUE' if stray else 'CAP-MISSING'} {rule['id']} {rule['rail']}-{rule['return']}: expected at least "
-           f"{rule['min_count']} of {rule['farads_min']:g} to {rule['farads_max']:g} F, found {len(good)}"
+           f"{wanted} of {rule['farads_min']:g} to {rule['farads_max']:g} F, found {len(good)}"
            + (f" and {' '.join(stray)}" if stray else ""))
 
 
@@ -313,19 +390,33 @@ def check(netlist, edge, balls, rules):
     rules = read_rules(rules)
     nl = Netlist(netlist)
     errors, j1, drams = [], rules["parts"]["edge"], rules["parts"]["dram"]
-    for ref in [j1, *drams]:
-        if ref not in nl.parts:
-            errors.append(f"PART-MISSING {ref}: expected in the schematic, found none")
+    fitted = {ref: byte for ref, byte in drams.items() if nl.parts.get(ref, ("", False))[1]}
+    ecc = 8 in fitted.values()
+    if j1 not in nl.parts:
+        errors.append(f"PART-MISSING {j1}: expected in the schematic, found none")
+    for ref, byte in drams.items():
+        if byte != 8 and ref not in fitted:
+            errors.append(f"PART-MISSING {ref}: expected a fitted DRAM, found "
+                          + ("one that is marked as not fitted" if ref in nl.parts else "none"))
     if j1 in nl.parts:
         errors += check_edge(nl, j1, edge, set(rules.get("unused_edge_nets", {"nets": []})["nets"]))
-    for ref, byte in drams.items():
-        if ref in nl.parts:
-            errors += check_dram(nl, ref, byte, balls, limits(rules["zq"], "ohms_min", "ohms_max"))
+    edge_nets = set(edge.values()) - {"NC", "RFU"}
+    series = {net: r for r in rules["series"] for net in r["nets"]}
+    if set(series) - edge_nets:
+        raise CannotCheck(f"series: no edge pad has the net {sorted(set(series) - edge_nets)[0]}")
+    for ref, byte in fitted.items():
+        errors += check_dram(nl, ref, byte, balls, limits(rules["zq"], "ohms_min", "ohms_max"), series, edge_nets)
+    for net in series:
+        if byte_of(net) in fitted.values():
+            errors += check_series_edge(nl, j1, fitted, net, edge_nets)
     for rule in rules["termination"]:
         errors += check_termination(nl, rule)
     for rule in rules["capacitors"]:
-        errors += check_capacitor(nl, rule, rules["capacitors"])
-    return errors, (f"compared {len(edge)} edge pads, {len(drams)} DRAM of {len(balls)} balls, "
+        errors += check_capacitor(nl, rule, rules["capacitors"], ecc)
+    off = [ref for ref, byte in drams.items() if byte == 8]
+    build = "with ECC" if ecc else f"without ECC ({' '.join(off) + ' not fitted, not checked' if off else 'no ECC DRAM in the rules'})"
+    return errors, (f"build {build}; compared {len(edge)} edge pads, {len(fitted)} DRAM of {len(balls)} balls, "
+                    f"{len(series)} lines with a series resistor, "
                     f"{len(rules['termination'])} termination rules, {len(rules['capacitors'])} capacitor rules")
 
 
