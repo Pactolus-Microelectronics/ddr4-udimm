@@ -37,3 +37,5 @@ find pin 239, because they tested the pin table against the project's own rules 
   in its original folders, as it was released in June 2026. The files here also have the corrections
   made until November 2026.
 - **Licences.** Each file keeps the licence it had under its old path. The table is in `v1/README.md`.
+  That table does not name the folders `baseline/`, `build/`, `exports/`, `tools/` and `validation/`. Where
+  a file there has an SPDX line, that line counts.
