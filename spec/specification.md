@@ -10,8 +10,10 @@ chips, and room for a ninth chip for ECC. The same lines, for a program, are in
 **How to read a line**
 
 - **Status.** *sourced*: the document says it on that page. *derived*: we worked it out from the sources, and the
-  way is under [Derivations](#derivations). *proposed*: no public source gives it for a module. It waits for a
-  decision by the project owner.
+  way is under [Derivations](#derivations). *proposed*: no public source gives it for a module. Where the
+  owner has accepted the proposal, the source column says "Accepted by the owner, 1 January 2027". The other proposed lines
+  have no answer of their own yet: D-TOPCORNER, D-HOLE, D-PLATING, D-BEVEL, E-EVENT, E-PIN7-VSS, C-VREFCA, and the values of
+  C-VPP, C-VPP-BULK, C-VTT, C-VTT-BULK and C-VDDSPD.
 - **Source.** A short key and the page number printed on the page. The keys are under [Sources](#sources).
 - **Parts.** J1 is the card edge. U1 to U8 are the DRAMs of bytes 0 to 7. U9 is the ECC DRAM. U10 is the SPD chip.
 - Which pin number carries which signal is in `reference/`, and not here.
@@ -23,15 +25,24 @@ build to the JEDEC standard, so their agreement shows that we copied well, and n
 
 ## Gate before the schematic is released
 
-**Balls F2, G2, G8 and N7 (B-DIE).** They stay open only if the chosen DRAM chip has a **single die**. On a stacked chip they can
+**Balls F2, G2, G8 and N7 (B-DIE).** They stay open only if the DRAM chip that is **built** on the module has a **single die**.
+The simulated chip (N-SIM) does not count here. On a stacked chip they can
 be real inputs. The netlist check can't see which chip will be bought, so people must do this:
 
-- [ ] The final chip is named, with its full part number and the revision of its data sheet.
+- [ ] The chip that is built (N-BUILD) is named, with its full part number and the revision of its data sheet.
 - [ ] That data sheet says that the chip has one die.
 - [ ] F2, G2, G8 and N7 are each confirmed there as balls that may stay open. N7 can be A17 on some part numbers.
 - [ ] If the chip is stacked: stop. The owner decides again.
 
 Until all of this is done, the schematic is not released. Decided by the owner, 2027-01-01 (`reference/decisions.csv`).
+
+What we know on 1 January 2027, before the owner has chosen the chip:
+
+- **Nanya NT5AD1024M8C3-JR, first choice.** Its sheet prints NC on all four balls (NA8 5) and explains NC as no connection
+  inside (NA8 9). Its part number guide says "M=Mono" (NA8 3). This would meet the gate. The boxes stay empty until this chip,
+  with this revision of the sheet, is the one that is ordered.
+- **Alliance Memory AS4C1G8D4D-62BCN, fallback.** Its data sheet is marked confidential, so it was not read. The gate can't be met
+  without a sheet that may be cited.
 
 ## Two builds of one board
 
@@ -39,7 +50,7 @@ Until all of this is done, the schematic is not released. Decided by the owner, 
 |---|---|---|
 | DRAMs | U1 to U8 | U1 to U9 |
 | Parts left out | U9, its 11 series resistors, its ZQ resistor and its capacitors | none |
-| Temperature sensor (E-TS, proposed) | no | yes |
+| Temperature sensor (E-TS, accepted by the owner) | no | yes |
 | Pad 7 of the SPD chip | to VSS (E-PIN7-VSS) | to EVENT_n (E-EVENT) |
 | EVENT_n at the card edge | open: its trace ends at the empty place of E-EVENT | to pad 7 only |
 
@@ -55,10 +66,12 @@ The lines T-, C-, B-ZQ and B-TEN have a plain form in the columns `value` and `u
 |---|---|---|
 | `LOW-HIGH` | `33-39` | the smallest and the largest value allowed |
 | `VALUE` | `0.1` | only this value: LOW and HIGH are the same |
-| `N9/N8 x RANGE` | `45/40 x 0.1-1` | at least N9 capacitors on the board with nine DRAMs, at least N8 with eight, each inside RANGE |
+| `N9/N8 x VALUE` | `45/40 x 1` | at least N9 capacitors of this value on the board with nine DRAMs, at least N8 with eight |
 
-- C- lines always have both counts, T- and B- lines have none. In `rules.json`, N9 is `min_count` and N8 is `min_count_no_ecc`.
+- C- lines always have both counts and one value, no range. T- and B- lines have no count. In `rules.json`, N9 is `min_count` and N8 is `min_count_no_ecc`.
   Without `min_count_no_ecc`, N8 is the same as N9.
+- In C- lines, `farads_min` and `farads_max` are equal. A capacitor of another value does not count, so the run is red if fewer than
+  N9 or N8 have the right value. An **extra** capacitor of another value on the same two nets is not reported. A person must see it.
 - As a regular expression: `^(?:(\d+)/(\d+) x )?(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$`
 - The `id` in `rules.json` is the id of the line. One line has no rule of its own: T-CK0-C is `farads_min` and `farads_max` of
   the rule T-CK0. B-TEN has only an upper limit in the rules (`ohms_max`), because a direct wire is 0 ohm.
@@ -127,12 +140,24 @@ Every other ball goes to the net of its name.
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
 | B-ZQ | ZQ | Each DRAM has its own resistor from ZQ to VSS: 240 ohm, 1 %. Not shared. | 237.6-242.4 ohm | MU8 8, M8 28, SAE 10 | sourced |
-| B-TEN | TEN (G9) | Must be low in normal use. Tie it to VSS (decided by the owner, 2027-01-01). No module sheet shows how. Recommended: a direct wire, so 0 ohm and no part. Also allowed: one resistor of at most 1 kohm, the value in ISSI's guide for chips on a board. Exactly one connection for each chip. | 0-1000 ohm | M8 27, M8 257, ISSI 4, DEC ball G9 | proposed |
+| B-TEN | TEN (G9) | Must be low in normal use. Tie it to VSS (decided by the owner, 2027-01-01). No module sheet shows how. Accepted by the owner: a direct wire, so 0 ohm and no part. The check also lets one resistor of at most 1 kohm pass, the value in ISSI's guide for chips on a board. Exactly one connection for each chip. | 0-1000 ohm | M8 27, M8 257, ISSI 4, DEC ball G9, Accepted by the owner, 1 January 2027 | proposed |
 | B-TDQSC | TDQS_c (A3) | Not used on a UDIMM. Leave it open. | 0 nets | SAE 8, M8 24 | sourced |
-| B-NC | F2, G2, G8, N7 | No function on an x8 chip with one die. Leave them open, but only under the condition of B-DIE. Winbond prints NC on all four. ISSI prints RFU on N7, and Micron lists other names beside NC. Chips with two ranks have ODT1, CKE1 and CS1_n on F2, G2 and G8 (N-DDP). | 0 nets | W4 8, W8 8, IS4 2, M16 23 | sourced |
-| B-DIE | Gate: F2, G2, G8, N7 and the final chip | Decided by the owner, 2027-01-01: the four balls stay open only if the chosen chip has a single die. Confirm all four in the data sheet of the final chip before the schematic is released. If that chip is stacked, the owner decides again. | 1 die | DEC balls F2, G2, G8, N7 | derived |
+| B-NC | F2, G2, G8, N7 | No function on an x8 chip with one die. Leave them open, but only under the condition of B-DIE. Winbond and Nanya print NC on all four. ISSI prints RFU on N7, and Micron lists other names beside NC. Chips with two ranks have ODT1, CKE1 and CS1_n on F2, G2 and G8 (N-DDP). | 0 nets | W4 8, W8 8, NA8 5, 9, IS4 2, M16 23 | sourced |
+| B-DIE | Gate: F2, G2, G8, N7 and the chip that is built | Decided by the owner, 2027-01-01: the four balls stay open only if the chosen chip has a single die. Confirm all four in the data sheet of the chip that is built (N-BUILD), not of the chip that is simulated, before the schematic is released. If that chip is stacked, the owner decides again. | 1 die | DEC balls F2, G2, G8, N7 | derived |
 | B-VDDQ | VDDQ and VDD, VSSQ and VSS | VDDQ is joined to VDD on the module, and VSSQ to VSS. | 1 net each | SAE 58, WBG 6 | sourced |
 | B-SWAP | Order of data lines | Lines may change places inside a group of four. The four lines of a group stay together. Shipped modules do this. | 4 lines | MU8 4, MU16 10 | sourced |
+
+## The DRAM chip: simulated and built
+
+The owner split the two roles on 1 January 2027. **The simulated chip and the built chip differ**, so a simulation that
+passes speaks for the board with the Winbond model. It does not prove the module with the built chip.
+
+| Id | Item | What | Value | Source | Status |
+|---|---|---|---|---|---|
+| N-SIM | Chip in the simulation | Winbond W664GG8RB-06, 4 Gb, DDR4-3200, because its simulation model is open. It is not the chip on the built module. Run the corners also with the input capacitance of the chip that is built. | W664GG8RB-06 | W4 6, Decided by the owner, 1 January 2027 | derived |
+| N-BUILD | Chip on the built module | A chip of 8 Gb. First choice: Nanya NT5AD1024M8C3-JR. Fallback: Alliance Memory AS4C1G8D4D-62BCN, only if a data sheet is found that may be cited. The owner decides by stock and price when ordering. So the built chip and the simulated chip differ. | 8 Gb | NA8 2-3, Decided by the owner, 1 January 2027 | derived |
+| N-SIZE | Memory size of the first built module | 8 GB, without counting the ECC chip. 16 GB stays possible with chips of 16 Gb, on the same board. | 8 GB | NA8 2, Decided by the owner, 1 January 2027 | derived |
+| N-AREA | Space kept free for each DRAM | Takes every checked chip that reaches 3200, at its largest size (spec/chips.md). Room for placement comes on top. If the capacitors then stand too far away: 12.1 x 9.1 mm, which loses one 16 Gb part. | 12.1 x 10.1 mm | NA8 5, Accepted by the owner, 1 January 2027 | proposed |
 
 ## Supplies
 
@@ -216,43 +241,51 @@ TE drawing. JEDEC MO-309 is the real outline. Micron calls its drawing "for refe
 | E-PKG | Package | 8 pads, 2 x 3 mm. The same size at three makers. Compare the land patterns before the footprint is drawn. | 2 x 3 mm | ON 1, ST 1, RE 1 | sourced |
 | E-PADS | Net of each pad of U10 | Direct wires: 1 SA0, 2 SA1, 3 SA2, 4 VSS, 5 SDA, 6 SCL, 8 VDDSPD. Three makers print the same order. The exposed pad is VSS (E-EP). Its number 9 is our name for the footprint; the makers print no number. Pad 7: see E-PIN7. | 1-6, 8, 9 pads | ST 6, RE 8, ON 1, MU8 8 | sourced |
 | E-PIN7 | Pad 7 of the package | EVENT (TSE2004 class), NC (ST) or write protect (onsemi). onsemi asks to tie it directly to VCC or GND, so it must not float: see E-EVENT and E-PIN7-VSS. | EVENT; NC; WP | RE 8, ST 6, ON 4 | sourced |
-| E-TS | Temperature sensor | Samsung and SK hynix fit one on ECC modules and none on modules without ECC. Proposal: the same. | ECC build only | SAE 10, HY 13, HY 15 | proposed |
+| E-TS | Temperature sensor | Samsung and SK hynix fit one on ECC modules and none on modules without ECC. Accepted by the owner: the same. | ECC build only | SAE 10, HY 13, HY 15, Accepted by the owner, 1 January 2027 | proposed |
 | E-EVENT | Pad 7 to EVENT_n, option position 1 | An option resistor from pad 7 to the edge. Fitted only if the SPD chip has a temperature sensor. Samsung and SK hynix do this. Proposal: 0 ohm. | 0 ohm | SAE 10, HY 13, HY 15 | proposed |
 | E-PIN7-VSS | Pad 7 to VSS, option position 2 | An option resistor from pad 7 to VSS. Fitted only if the SPD chip has no sensor. On the onsemi chip, low means that writing is allowed. Micron ties this pad to VSS on its module. Fit exactly one of the two positions, never both: both would hold EVENT_n low. Proposal: 0 ohm. | 0 ohm | MU8 8, ON 4 | proposed |
 | E-EP | Exposed pad under the package | Connect it to VSS. onsemi prints it as VSS, Renesas says that JEDEC suggests ground, and ST allows VSS or open. | VSS | ON 1, RE 8, ST 30 | sourced |
 | E-CONTENT | Contents, needed later | Bytes 0-127: chip and timing data. 128-255: data of this kind of module. 256-319: reserved, 00h. 320-383: maker data. 384-511: free for the user. | 0 to 511 byte | MU16 15 | sourced |
-| E-ID | Maker ID | Never the ID of another company. Proposal until the project has its own JEDEC ID: write 00h in the maker ID fields and the real name in the part number. | 00h | - | proposed |
+| E-ID | Module maker field (Module Manufacturer's ID Code, bytes 320-321) | 00h in both bytes until the project has its own JEDEC ID. Never the ID of another company. The real name stands in the module part number (bytes 329-348). | 00h | SQR 19, AQD 14, Accepted by the owner, 1 January 2027 | proposed |
+| E-ID-DRAM | DRAM maker field (DRAM Manufacturer's ID Code, bytes 350-351) | The ID of the real maker of the fitted DRAM chips, and of nobody else. Write it when the chips are chosen, and change it if the chips change. The SQR sheet does the same: it names the maker of the chips here and the maker of the module in bytes 320-321. This replaces the earlier rule, which allowed no ID of another company in any field. | maker of the fitted chips | SQR 19, AQD 14, Decided by the owner, 1 January 2027 | sourced |
 
 ## Termination
 
-The form is sourced: the block diagrams show it. Most values are not. "Proposed" means the value here. The simulation
-chooses the final value inside the range.
+The form is sourced: the block diagrams show it. Most values are not. "Proposed" means the value here. The owner
+accepted the start values on 1 January 2027. The ranges stay, and the simulation chooses the final value inside them.
 
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
-| T-CA | A0 to A16, BA0, BA1, BG0, BG1, ACT_n | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. ISSI gives 33 to 39 ohm for ODT and PAR only; the proposal uses it for all lines. TI allows 30 to 47 ohm and NXP 25 to 47 ohm. | 33-39 ohm | MU8 8, ISSI 4, TI 10, NXP 9-10 | proposed |
-| T-PAR | PAR | Same. Micron's diagram leaves PAR out of the list of terminated lines; ISSI's guide asks for the resistor if parity is used. | 33-39 ohm | ISSI 4 | proposed |
-| T-CTRL | CS0_n, CKE0, ODT0 | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. Same range as T-CA; ISSI gives it for ODT. | 33-39 ohm | MU8 8, ISSI 4, TI 10 | proposed |
-| T-CK0 | CK0_t, CK0_c | One resistor from each line to a common point after the last DRAM. The module sheets show this form and no value. | 33-47 ohm | MU8 8, ISSI 3, NXP 6, 8 | proposed |
-| T-CK0-C | Capacitor at the common point of T-CK0 | From the common point to VDD. The value is from guides for chips on a board. | 0.01-0.1 uF | MU8 8, ISSI 3, NXP 8 | proposed |
-| T-CK1 | CK1_t, CK1_c | One resistor between the two lines. SK hynix prints 75 ohm on its module without ECC and 120 ohm on its module with ECC. Micron shows the same form without a value. | 75-120 ohm | HY 13, HY 15, MU8 8 | proposed |
+| T-CA | A0 to A16, BA0, BA1, BG0, BG1, ACT_n | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. ISSI gives 33 to 39 ohm for ODT and PAR only; the proposal uses it for all lines. TI allows 30 to 47 ohm and NXP 25 to 47 ohm. Start value, accepted by the owner: 39 ohm. | 33-39 ohm | MU8 8, ISSI 4, TI 10, NXP 9-10, Accepted by the owner, 1 January 2027 | proposed |
+| T-PAR | PAR | Same. Micron's diagram leaves PAR out of the list of terminated lines; ISSI's guide asks for the resistor if parity is used. Start value, accepted by the owner: 39 ohm. | 33-39 ohm | ISSI 4, Accepted by the owner, 1 January 2027 | proposed |
+| T-CTRL | CS0_n, CKE0, ODT0 | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. Same range as T-CA; ISSI gives it for ODT. Start value, accepted by the owner: 39 ohm. | 33-39 ohm | MU8 8, ISSI 4, TI 10, Accepted by the owner, 1 January 2027 | proposed |
+| T-CK0 | CK0_t, CK0_c | One resistor from each line to a common point after the last DRAM. The module sheets show this form and no value. Start value, accepted by the owner: 39 ohm in each line. | 33-47 ohm | MU8 8, ISSI 3, NXP 6, 8, Accepted by the owner, 1 January 2027 | proposed |
+| T-CK0-C | Capacitor at the common point of T-CK0 | From the common point to VDD. The value is from guides for chips on a board. Start value, accepted by the owner: 0.1 uF. | 0.01-0.1 uF | MU8 8, ISSI 3, NXP 8, Accepted by the owner, 1 January 2027 | proposed |
+| T-CK1 | CK1_t, CK1_c | One resistor between the two lines. SK hynix prints 75 ohm on its module without ECC and 120 ohm on its module with ECC. Micron shows the same form without a value. Start value, accepted by the owner: 75 ohm. | 75-120 ohm | HY 13, HY 15, MU8 8, Accepted by the owner, 1 January 2027 | proposed |
 | T-DQ | DQ, CB, DQS, DM | One resistor of 5 % in series in every line, between edge and DRAM: 99 with ECC, 88 without. The printed value is 15 ohm. Micron draws the same resistors without a value. | 14.25-15.75 ohm | SAE 10, SAC 10, HY 12-13 | sourced |
 
 ## Capacitors
 
-Same as above: the place is sourced, and count and value are proposed. "45/40 x 0.1-1 uF" means: at least
-45 capacitors with ECC and at least 40 without, each from 0.1 to 1 uF. The exact form is under [How a script reads the values](#how-a-script-reads-the-values).
+The place is sourced, count and value are proposed. "45/40 x 1 uF" means: at least 45 capacitors of 1 uF with ECC
+and at least 40 without. Every line has one fixed value and no range. The owner gave the two values for VDD. The values for
+VPP, VTT and VDDSPD were chosen here, and the reasons are under [Derivations](#derivations).
+
+- These are **start values**. The simulation decides. If it needs another value, change it by pull request **before** the run
+  that has to pass, and not after it.
+- They are **nominal** values, as printed on the part. The tolerance and the loss of capacitance under DC voltage are not in
+  them. They are judged in `limits.md`.
+- The exact form is under [How a script reads the values](#how-a-script-reads-the-values).
 
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
-| C-VDD | VDD to VSS, at each DRAM | The module sheets show where it goes, and no count or value. NXP: about five for each chip; ISSI: at least two, values 0.01, 0.1 or 1 uF. Proposal: 5 for each of 9 chips. Without U9: 40. | 45/40 x 0.1-1 uF | MU8 8, NXP 7, ISSI 1-2 | proposed |
-| C-VDD-BULK | VDD to VSS, bulk | The module sheets show where it goes, and no count or value. ISSI: 4.7 uF as the bulk value. Proposal: 4 along the board. | 4/4 x 4.7-22 uF | MU8 8, ISSI 2 | proposed |
-| C-VPP | VPP to VSS, at each DRAM | The module sheets show where it goes, and no count or value. ISSI: 2 to 3 uF for each chip, in parts of 1 uF. Proposal: 2 for each of 9 chips. Without U9: 16. | 18/16 x 1-2.2 uF | MU8 8, ISSI 1 | proposed |
-| C-VPP-BULK | VPP to VSS, bulk | The module sheets show where it goes, and no count or value. Proposal: 1 near the edge pins. | 1/1 x 4.7-22 uF | MU8 8, ISSI 2 | proposed |
-| C-VTT | VTT to VDD, at the resistors | The module sheets show where it goes, and no count or value. They go to VDD. ISSI: 0.1 uF for two resistors; TI: 1 uF for two. Proposal: 13 for 26 resistors. | 13/13 x 0.1-1 uF | MU8 8, SAE 10, ISSI 1, TI 10 | proposed |
-| C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. NXP also asks for 47 to 220 uF at each end. Not followed here; the reason is under Derivations. | 2/2 x 4.7-22 uF | MU8 8, ISSI 1, NXP 3 | proposed |
+| C-VDD | VDD to VSS, at each DRAM | The module sheets show where it goes, and no count or value. NXP: about five for each chip; ISSI: at least two, values 0.01, 0.1 or 1 uF. Five for each of 9 chips. Without U9: 40. Value given by the owner: 1 uF. | 45/40 x 1 uF | MU8 8, NXP 7, ISSI 1-2, Decided by the owner, 1 January 2027 | proposed |
+| C-VDD-BULK | VDD to VSS, bulk | The module sheets show where it goes, and no count or value. ISSI: 4.7 uF as the bulk value. Four along the board. Value given by the owner: 22 uF. | 4/4 x 22 uF | MU8 8, ISSI 2, Decided by the owner, 1 January 2027 | proposed |
+| C-VPP | VPP to VSS, at each DRAM | The module sheets show where it goes, and no count or value. ISSI: 2 to 3 uF for each chip, in parts of 1 uF. Two for each of 9 chips. Without U9: 16. Value chosen here: 1 uF, the part that ISSI names. | 18/16 x 1 uF | MU8 8, ISSI 1 | proposed |
+| C-VPP-BULK | VPP to VSS, bulk | The module sheets show where it goes, and no count or value. One near the edge pins. ISSI: 4.7 uF as the bulk value. Value chosen here: 4.7 uF. | 1/1 x 4.7 uF | MU8 8, ISSI 2 | proposed |
+| C-VTT | VTT to VDD, at the resistors | The module sheets show where it goes, and no count or value. They go to VDD. ISSI: 0.1 uF for two resistors; TI: 1 uF for two. 13 for 26 resistors. Value chosen here: 1 uF, as TI. | 13/13 x 1 uF | MU8 8, SAE 10, ISSI 1, TI 10 | proposed |
+| C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. One at each end. Value chosen here: 22 uF, because 4.7 uF is too small for PWR-14 in the worst case. NXP also asks for 47 to 220 uF at each end. Not followed here; the reason is under Derivations. | 2/2 x 22 uF | MU8 8, ISSI 1, NXP 3 | proposed |
 | C-VREFCA | VREFCA to VDD, at each DRAM | The module sheets show where it goes, and no count or value. It goes to VDD. ISSI, TI and NXP: 0.1 uF at each chip. Without U9: 8. | 9/8 x 0.1 uF | MU8 8, SAE 10, ISSI 1, TI 14, NXP 3 | proposed |
-| C-VDDSPD | VDDSPD to VSS, at the SPD chip | The module sheets show where it goes, and no count or value. ST: 10 to 100 nF, close to the chip. Proposal: 1. | 1/1 x 0.01-0.1 uF | MU8 8, ST 8 | proposed |
+| C-VDDSPD | VDDSPD to VSS, at the SPD chip | The module sheets show where it goes, and no count or value. ST: 10 to 100 nF, close to the chip. One. Value chosen here: 0.1 uF, the upper end. | 1/1 x 0.1 uF | MU8 8, ST 8 | proposed |
 
 ## Differences between 4, 8 and 16 Gb chips
 
@@ -261,7 +294,7 @@ Result: one wiring fits all three. Wire all of A0 to A16, and tie G9 to VSS.
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
 | N-ROW | Row address, x8 | 4 Gb: A0-A14. 8 Gb: A0-A15. 16 Gb: A0-A16. The balls of A14, A15 and A16 are also WE_n, CAS_n and RAS_n, so every density needs all 17 lines. | 15; 16; 17 lines | M4 2, M8 2, M16 2 | sourced |
-| N-TEN | Ball G9 | 4 Gb: NC at ISSI, RFU/TEN at Micron, TEN at Winbond. 8 Gb: TEN/NF at Micron, TEN at Winbond, NC at Kingston. 16 Gb: TEN/NF at Micron. A connection to VSS fits all of them. | TEN, TEN/NF, RFU/TEN or NC | IS4 2, M4 19, W4 8, M8 24, W8 8, K8 4, M16 23 | sourced |
+| N-TEN | Ball G9 | 4 Gb: NC at ISSI, RFU/TEN at Micron, TEN at Winbond. 8 Gb: TEN/NF at Micron, TEN at Winbond and Nanya, NC at Kingston. 16 Gb: TEN/NF at Micron. A connection to VSS fits all of them. | TEN, TEN/NF, RFU/TEN or NC | IS4 2, M4 19, W4 8, M8 24, W8 8, NA8 5, K8 4, M16 23 | sourced |
 | N-DDP | 16 Gb chips with two dies | Some 16 Gb x8 chips are two ranks of 8 Gb in one package, with CS1_n, CKE1 and ODT1 on G8, G2 and F2. They fit the footprint and do not work on this one-rank board. | not allowed | IS16 1-2 | sourced |
 | N-VPP | Time between VPP and VDD | VPP may come up to 10 minutes before VDD. Micron prints this for 16 Gb and, in Rev. T, also for 8 Gb. The host controls it. | 10 max min | M8 39, M16 37 | sourced |
 
@@ -282,6 +315,13 @@ ALERT_n must go to VDD if it is not connected as a signal (MU16 8). Here it is c
 `reference/decisions.csv`. For EVENT_n, pad 7 of the SPD chip has two option resistors: E-EVENT to the edge and E-PIN7-VSS to VSS. With
 a sensor only the first is fitted, without a sensor only the second. So EVENT_n reaches pad 7 or it is open, and it never reaches
 VSS. The rule `edge_only_to` in `rules.json` describes this.
+
+**N-SIM, N-BUILD, N-SIZE.** Decisions of the owner of 1 January 2027. The simulated chip has an open model, but it gives only
+8 x 4 Gb = 32 Gb = 4 GB, and it could not be bought in small numbers on that day. The built chip gives 8 x 8 Gb = 64 Gb = 8 GB.
+Chips of 16 Gb would give 16 GB. The ninth chip holds the ECC bits and does not count. Parts, stock and models are in `chips.md`.
+
+**N-AREA (accepted by the owner).** The largest bodies that reach 3200 are 12.0 mm long (Nanya, NA8 5) and 10.0 mm wide (a Micron 16 Gb part, `chips.md`).
+Each has a tolerance of 0.1 mm: 12.1 x 10.1 mm.
 
 **P-HOST.** All five supplies come from the edge in the block diagrams, and no regulator is drawn.
 
@@ -339,16 +379,21 @@ prints 14.10 and 17.10 for the upper notch, measured from the raised corner: plu
 **B-ZQ.** 240 ohm with 1 % (MU8 8, SAE 10): 240 x 0.99 = 237.6 ohm and 240 x 1.01 = 242.4 ohm.
 
 **B-TEN (proposed limit).** TEN must stay below 20 % of VDD, so 0.24 V (M8 27). Its largest leakage is 10 uA (M8 257). Through 1 kohm
-this is 10 uA x 1000 ohm = 10 mV, far below 240 mV. A direct wire gives 0 V and needs no part, so it is the recommendation.
+this is 10 uA x 1000 ohm = 10 mV, far below 240 mV. A direct wire gives 0 V and needs no part, so the owner chose it. The
+1 kohm is only the limit of the check.
 
 **T-CK0 (proposed range).** The resistors should match the impedance of the line (NXP 8). The guides give 70 ohm
 (ISSI 3) to 95 ohm (NXP 6: clock pair 75 to 95 ohm) for the pair. Half of it is 35 to 47.5 ohm for each line. 33 is the next standard value below.
+The start value is 39 ohm in each line, with 0.1 uF to VDD. The owner accepted both.
 
 **T-DQ.** With ECC: 72 data lines + 18 strobe lines + 9 mask lines = 99. Without: 64 + 16 + 8 = 88.
 The resistor is 15 ohm with 5 % (SAE 10, SAC 10): 15 x 0.95 = 14.25 ohm and 15 x 1.05 = 15.75 ohm. The netlist check reads
 the value written in the schematic. It can't see the tolerance of the part, so the parts list must ask for 5 % or better.
 
-**T-CA, T-PAR, T-CTRL (proposed range).** 33 to 39 ohm is narrow on purpose. The guides allow more: TI 30 to 47 ohm, NXP
+**T-CK1 (proposed range).** The two values that SK hynix prints, 75 and 120 ohm, are the ends. The start value is 75 ohm, accepted by the
+owner. It is the one SK hynix prints on the module without ECC (HY 13).
+
+**T-CA, T-PAR, T-CTRL (proposed range).** The start value is 39 ohm, accepted by the owner. 33 to 39 ohm is narrow on purpose. The guides allow more: TI 30 to 47 ohm, NXP
 25 to 47 ohm. The check rejects a value outside 33 to 39 ohm, for example 47 ohm. If the simulation needs such a value,
 first widen the range here, in `requirements.csv` and in `rules.json`, with the reason, by pull request. Do this **before**
 the run that has to pass, and not after it. A new value needs no new copper if the resistor keeps its size.
@@ -361,12 +406,49 @@ the run that has to pass, and not after it. A new value needs no new copper if t
 | C-VPP | 2 | 2 x 9 = 18 | 2 x 8 = 16 |
 | C-VREFCA | 1 | 1 x 9 = 9 | 1 x 8 = 8 |
 
-**C-VTT (proposed count).** 26 resistors, one capacitor for two of them: 13. The 26 lines are the same in both builds.
+**How the capacitor values were checked.** A capacitor C has the impedance 1 / (2 x pi x f x C). At 250 kHz this is
+0.637 / C ohm, with C in uF. 250 kHz is the lower end of the limits PDN-02 and PDN-04 in `limits.csv`. Three things are left out: the
+resistance and inductance of the parts and the board, the tolerance and DC bias of the capacitors, and the main board's supply.
+So this shows only that there is enough capacitance at the lowest frequency. It shows nothing for the range up to 50 MHz.
 
-**C-VTT-BULK (proposed).** NXP asks for two things at each end of the VTT area: at least 4.7 uF (item 8) and a bulk capacitor of 47 to
-220 uF (item 9). We follow item 8 only. NXP's guide is for a board that makes VTT itself: item 10 puts the regulator close to
+| Supply | Nominal capacitance | Impedance at 250 kHz | Compare with |
+|---|---|---|---|
+| VDD, with ECC | 45 x 1 + 4 x 22 = 133 uF | 4.8 mohm | PDN-02 |
+| VDD, without ECC | 40 x 1 + 4 x 22 = 128 uF | 5.0 mohm | PDN-02 |
+| VPP, with ECC | 18 x 1 + 1 x 4.7 = 22.7 uF | 28 mohm | 160 mohm (PDN-04), so 4.0 uF would be enough |
+| VPP, without ECC | 16 x 1 + 1 x 4.7 = 20.7 uF | 31 mohm | the same |
+| VTT | 13 x 1 + 2 x 22 = 57 uF | 11 mohm | 20 mohm, see below |
+
+**C-VDD, C-VDD-BULK (values from the owner).** 1 uF is the largest value that ISSI names for the small capacitors. 22 uF is more
+than ISSI's 4.7 uF for the bulk. The old ranges allowed 45 x 0.1 + 4 x 4.7 = 23.3 uF, which is 27 mohm.
+
+**C-VPP, C-VPP-BULK (values chosen here).** ISSI asks for 2 to 3 uF for each chip in parts of 1 uF: two of 1 uF give 2 uF. The bulk
+value of ISSI is 4.7 uF. The sum is more than five times what PDN-04 needs at 250 kHz, so nothing larger is needed.
+
+**C-VTT (count and value chosen here).** 26 resistors, one capacitor for two of them: 13. The 26 lines are the same in both builds.
+ISSI gives 0.1 uF for two resistors and TI gives 1 uF. We take 1 uF. It is the same part as in C-VDD and C-VPP, and it keeps
+ten times more capacitance close to the resistors, far from the bulk capacitors at the ends.
+
+**The VTT sum.** PWR-14 allows 20 mV. The largest step is when all 26 lines go from 0 V to VDD at once. One line then changes its
+current by at most 1.26 V / 33 ohm = 38.2 mA, and 26 lines by 0.993 A. This is about twice P-IVTT, which counts one direction only. The
+impedance must stay below 20 mV / 0.993 A = 20 mohm, and this needs 32 uF at 250 kHz.
+
+| Values | Sum | Impedance | Largest step gives |
+|---|---|---|---|
+| 13 x 0.1 + 2 x 4.7 (old low end) | 10.7 uF | 59 mohm | 59 mV, too much |
+| 13 x 1 + 2 x 4.7 | 22.4 uF | 28 mohm | 28 mV, too much |
+| **13 x 1 + 2 x 22** | 57 uF | 11 mohm | 11 mV |
+
+The step is an upper bound, because it leaves out the resistance of the host's driver. With that resistance 4.7 uF might be enough, but
+we don't know the driver. So we take 22 uF. It is the top of the old range, and the same part as in C-VDD-BULK.
+
+**C-VDDSPD (value chosen here).** ST gives 10 to 100 nF. We take the upper end, 0.1 uF, the same part as in C-VREFCA and T-CK0-C.
+No limit in `limits.csv` asks for more.
+
+**C-VTT-BULK, and NXP's larger capacitor.** NXP asks for two things at each end of the VTT area: at least 4.7 uF (item 8) and a bulk capacitor of 47 to
+220 uF (item 9). Our 22 uF meets item 8 and not item 9. NXP's guide is for a board that makes VTT itself: item 10 puts the regulator close to
 this area. On a UDIMM the host makes VTT (P-HOST), so we expect the large capacitor there. No module sheet confirms this. The
-simulation must show that VTT stays inside PWR-14 in `limits.csv` without it. If it does not, widen the range by pull request first.
+simulation must show that VTT stays inside PWR-14 in `limits.csv` without it. If it does not, change the value by pull request first.
 
 The other counts (C-VDD-BULK, C-VPP-BULK, C-VTT-BULK, C-VDDSPD) are for the whole module and also stay the same.
 
@@ -375,8 +457,8 @@ The other counts (C-VDD-BULK, C-VPP-BULK, C-VTT-BULK, C-VDDSPD) are for the whol
 | Id | Difference | What we took |
 |---|---|---|
 | S-12V | Samsung prints "1.2V,NC" on pins 1 and 145 and says in its text that UDIMMs don't use 12 V. Micron and SK hynix print NC. | "12V, NC", open (owner, 2027-01-01) |
-| T-CK1 | SK hynix: 75 ohm without ECC, 120 ohm with ECC. | open, owner |
-| T-PAR | Micron leaves PAR out of the list of terminated lines in three sheets. | open, owner |
+| T-CK1 | SK hynix: 75 ohm without ECC, 120 ohm with ECC. | start value 75 ohm for both builds, accepted by the owner. The range 75 to 120 stays. |
+| T-PAR | Micron leaves PAR out of the list of terminated lines in three sheets. | resistor fitted, start value 39 ohm, accepted by the owner |
 | E-EVENT, E-PIN7-VSS | Micron's modules without a sensor tie the EVENT pad of the SPD chip to VSS (MU8 8). Samsung and SK hynix use an option resistor to the edge. | both positions, one fitted (proposed) |
 | P-VDDSPD | 2.25 to 3.6 V (SK hynix), 2.2 to 3.6 V (Kingston) | 2.25 to 3.6 V, the narrower one |
 | D-KEY-H | 3.85 (Samsung, SK hynix, TE), 3.80 (Kingston), 3.90 (Micron, MU16 24: 3.15 + 0.75). All are inside 3.85 +/-0.10. | 3.85 |
@@ -405,7 +487,7 @@ The other counts (C-VDD-BULK, C-VPP-BULK, C-VTT-BULK, C-VDDSPD) are for the whol
 | Use of SAVE_n on a UDIMM | no UDIMM sheet says it in clear words | S-SAVE (open, decided by the owner) |
 | VDDSPD current of a module | not given in the module sheets opened | - |
 | VDD current of nine 16 Gb chips | no sheet of such a UDIMM was opened | P-IDD-72-16 |
-| What a maker without a JEDEC ID may write into the SPD | JEDEC SPD standard, login needed | E-ID |
+| What a maker without a JEDEC ID may write into the SPD | JEDEC SPD standard, login needed | E-ID (00h, accepted by the owner) |
 
 MU4 page 10 also shows a small capacitor between CK0_t and CK0_c near the edge, without a value. MU8 page 8, the
 sheet closest to this module, does not show it. It is not in the list. The simulation should say if it helps.
@@ -450,11 +532,22 @@ All opened on 1 January 2027. The hash is the SHA-256 of the file that was read.
 | ON | onsemi N34C04 | Rev. 3 Sept. 2024 | https://www.onsemi.com/pdf/datasheet/n34c04-d.pdf | `d36a790d252d1f923bc0891d7ee0b4f01f60065374b20ce08d1ad9aad6d23c9c` |
 | RE | Renesas TSE2004GB2B0 | May 9, 2018 | https://www.renesas.com/en/document/dst/tse2004gb2b0-datasheet | `55473a34dc7acfd057194e470b1eefca60a4f93421cee4041a5f0af1dec606d7` |
 | DEC | The owner's decisions on the pin and ball tables | 2027-01-01 | [`reference/decisions.csv`](../reference/decisions.csv) | in this repository |
+| NA8 | Nanya 8Gb DDR4 C-Die component data sheet | Version 2.8 03/2025 | https://uttc.com.tw/wp-content/uploads/2025/12/8Gb_DDR4_C_Die_component_Datasheet.pdf | `c1058fda641b4d55391c61679ca970a318a8605c78a8f6881794b26ba3a1f297` |
+| SQR | Advantech SQRAM SQR-UD4N16G3K2SNCB (UDIMM) | Rev. 1.0 Sept. 2020 | https://mouser.com/datasheet/2/638/SQR_UD4N16G3K2SNCB_33-3106020.pdf | `797567de17fec3ffb9b92db275be78ec7687b15d7a3525ed0a96a9b1d5f394d5` |
+| AQD | Advantech AQD-D4U4GN32-SP1 (UDIMM) | Rev. 1.0 2021-09-29 | https://advdownload.advantech.com/productfile/PIS/AQD-D4U4GN32-SP1/file/AQD-D4U4GN32-SP1_datasheet20211108140445.pdf | `79a4e1db75f69aa3f2ee51d2a8019831e1730a4d163375891e7760c6798070ef` |
 
 Notes on the sources:
 
 - **SAE** and **SAC**: the maker's address answered "not found" on 1 January 2027, so the archived copy was read.
 - **SAE**: from printed page 13 on, the PDF page is one lower than the printed page.
+- **"Accepted by the owner"** and **"Decided by the owner"** in a source column are no documents. The answers are listed in
+  [the record of this change](../docs/implementations/2027-01-01-v2-spec.md).
+- **NA8** is a copy at a distributor. It is stamped "NTC Proprietary" and not confidential.
+- **SQR** and **AQD** are both sold by Advantech, so they are one source for the SPD bytes and not two.
+- **The list of maker IDs** is not copied here. JEDEC publishes it as JEP106 at www.jedec.org. That site refused our tool, so the
+  list was not read there. OpenOCD's file
+  [`jep106.inc`](https://github.com/openocd-org/openocd/blob/d3e5f5787bea40f5f13c869647deb44b4c051ae0/src/helper/jep106.inc)
+  names the same place in its header.
 - The guides (NXP, TI, ISSI, WBG) are for chips on a board with a controller, and not for modules. That is why their values
   are only proposals here.
 - AMD's guide UG863 (web page, v1.12) gives 39 ohm for the resistors to VTT and no ALERT_n resistor for DIMMs. It was read
