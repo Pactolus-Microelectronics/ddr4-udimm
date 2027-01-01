@@ -1,0 +1,2 @@
+# The script writes the tables with this line ending on every system, so git must not change it.
+* text eol=lf
