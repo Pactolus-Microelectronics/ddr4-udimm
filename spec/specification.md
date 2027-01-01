@@ -12,9 +12,10 @@ chips, and room for a ninth chip for ECC. The same lines, for a program, are in
 - **Status.** *sourced*: the document says it on that page. *derived*: we worked it out from the sources, and the
   way is under [Derivations](#derivations). *proposed*: no public source gives it for a module. Where the
   owner has accepted the proposal, the source column says "Accepted by the owner, 1 January 2027". Where the
-  owner gave the value, it says "Decided by the owner, 1 January 2027". The other proposed lines
-  have no answer of their own yet: D-TOPCORNER, D-HOLE, D-PLATING, D-BEVEL, E-EVENT, E-PIN7-VSS, C-VREFCA, and the values of
-  C-VPP, C-VPP-BULK, C-VTT, C-VTT-BULK and C-VDDSPD.
+  owner gave the value, it says "Decided by the owner, 1 January 2027". Two groups
+  are still open. Capacitors: the owner answered the proposal with values for VDD and did not object to the other counts. The values
+  of C-VPP, C-VPP-BULK, C-VTT, C-VTT-BULK, C-VREFCA and C-VDDSPD were chosen here and wait for the owner. No answer at all yet:
+  D-TOPCORNER, D-HOLE, D-PLATING, D-BEVEL, E-EVENT and E-PIN7-VSS.
 - **Source.** A short key and the page number printed on the page. The keys are under [Sources](#sources).
 - **Parts.** J1 is the card edge. U1 to U8 are the DRAMs of bytes 0 to 7. U9 is the ECC DRAM. U10 is the SPD chip.
 - Which pin number carries which signal is in `reference/`, and not here.
@@ -157,7 +158,7 @@ passes speaks for the board with the Winbond model. It does not prove the module
 |---|---|---|---|---|---|
 | N-SIM | Chip in the simulation | Winbond W664GG8RB-06, 4 Gb, DDR4-3200, because its simulation model is open. It is not the chip on the built module. Run the corners also with the input capacitance of the chip that is built. | W664GG8RB-06 | W4 6, Decided by the owner, 1 January 2027 | derived |
 | N-BUILD | Chip on the built module | A chip of 8 Gb. First choice: Nanya NT5AD1024M8C3-JR. Fallback: Alliance Memory AS4C1G8D4D-62BCN, only if a data sheet is found that may be cited. The owner decides by stock and price when ordering. So the built chip and the simulated chip differ. | 8 Gb | NA8 2-3, Decided by the owner, 1 January 2027 | derived |
-| N-SIZE | Memory size of the first built module | 8 GB, without counting the ECC chip. 16 GB stays possible with chips of 16 Gb, on the same board. | 8 GB | NA8 2, Decided by the owner, 1 January 2027 | derived |
+| N-SIZE | Memory size of the first built module | Eight chips of 8 Gb (N-BUILD) give 8 GB. The ECC chip does not count. The owner decided on 8 or 16 GB, so 16 GB stays possible, with chips of 16 Gb on the same board. | 8 GB | NA8 2 | derived |
 | N-AREA | Space kept free for each DRAM | Takes every checked chip that reaches 3200, at its largest size (spec/chips.md). Room for placement comes on top. If the capacitors then stand too far away: 12.1 x 9.1 mm, which loses one 16 Gb part. | 12.1 x 10.1 mm | NA8 5, Accepted by the owner, 1 January 2027 | proposed |
 
 ## Supplies
@@ -247,8 +248,8 @@ TE drawing. JEDEC MO-309 is the real outline. Micron calls its drawing "for refe
 | E-PIN7-VSS | Pad 7 to VSS, option position 2 | An option resistor from pad 7 to VSS. Fitted only if the SPD chip has no sensor. On the onsemi chip, low means that writing is allowed. Micron ties this pad to VSS on its module. Fit exactly one of the two positions, never both: both would hold EVENT_n low. Proposal: 0 ohm. | 0 ohm | MU8 8, ON 4 | proposed |
 | E-EP | Exposed pad under the package | Connect it to VSS. onsemi prints it as VSS, Renesas says that JEDEC suggests ground, and ST allows VSS or open. | VSS | ON 1, RE 8, ST 30 | sourced |
 | E-CONTENT | Contents, needed later | Bytes 0-127: chip and timing data. 128-255: data of this kind of module. 256-319: reserved, 00h. 320-383: maker data. 384-511: free for the user. | 0 to 511 byte | MU16 15 | sourced |
-| E-ID | Module maker field (Module Manufacturer's ID Code, bytes 320-321) | 00h in both bytes until the project has its own JEDEC ID. Never the ID of another company. The real name stands in the module part number (bytes 329-348). | 00h | SQR 19, AQD 14, Accepted by the owner, 1 January 2027 | proposed |
-| E-ID-DRAM | DRAM maker field (DRAM Manufacturer's ID Code, bytes 350-351) | The ID of the real maker of the fitted DRAM chips, and of nobody else. Write it when the chips are chosen, and change it if the chips change. The SQR sheet does the same: it names the maker of the chips here and the maker of the module in bytes 320-321. This replaces the earlier rule, which allowed no ID of another company in any field. | maker of the fitted chips | SQR 19, AQD 14, Decided by the owner, 1 January 2027 | sourced |
+| E-ID | Module maker field (Module Manufacturer's ID Code, bytes 320-321) | 00h in both bytes until the project has its own JEDEC ID. Never the ID of another company. The real name stands in the module part number (bytes 329-348). | 00h | SQR 19, AQD 14, I2C lines 2259-2274, Accepted by the owner, 1 January 2027 | proposed |
+| E-ID-DRAM | DRAM maker field (DRAM Manufacturer's ID Code, bytes 350-351) | The ID of the real maker of the fitted DRAM chips, and of nobody else. Write it when the chips are chosen, and change it if the chips change. The SQR sheet does the same: it names the maker of the chips here and the maker of the module in bytes 320-321. This replaces the earlier rule, which allowed no ID of another company in any field. | maker of the fitted chips | SQR 19, AQD 14, I2C lines 2262-2264, Decided by the owner, 1 January 2027 | sourced |
 
 ## Termination
 
@@ -269,7 +270,7 @@ accepted the start values on 1 January 2027. The ranges stay, and the simulation
 
 The place is sourced, count and value are proposed. "45/40 x 1 uF" means: at least 45 capacitors of 1 uF with ECC
 and at least 40 without. Every line has one fixed value and no range. The owner gave the two values for VDD. The values for
-VPP, VTT and VDDSPD were chosen here, and the reasons are under [Derivations](#derivations).
+VPP, VTT, VREFCA and VDDSPD were chosen here and wait for the owner. The reasons are under [Derivations](#derivations).
 
 - These are **start values**. The simulation decides. If it needs another value, change it by pull request **before** the run
   that has to pass, and not after it.
@@ -284,7 +285,7 @@ VPP, VTT and VDDSPD were chosen here, and the reasons are under [Derivations](#d
 | C-VPP | VPP to VSS, at each DRAM | The module sheets show where it goes, and no count or value. ISSI: 2 to 3 uF for each chip, in parts of 1 uF. Two for each of 9 chips. Without U9: 16. Value chosen here: 1 uF, the part that ISSI names. | 18/16 x 1 uF | MU8 8, ISSI 1 | proposed |
 | C-VPP-BULK | VPP to VSS, bulk | The module sheets show where it goes, and no count or value. One near the edge pins. ISSI: 4.7 uF as the bulk value. Value chosen here: 4.7 uF. | 1/1 x 4.7 uF | MU8 8, ISSI 2 | proposed |
 | C-VTT | VTT to VDD, at the resistors | The module sheets show where it goes, and no count or value. They go to VDD. ISSI: 0.1 uF for two resistors; TI: 1 uF for two. 13 for 26 resistors. Value chosen here: 1 uF, as TI. | 13/13 x 1 uF | MU8 8, SAE 10, ISSI 1, TI 10 | proposed |
-| C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. One at each end. Value chosen here: 22 uF, because 4.7 uF is too small for PWR-14 in the worst case. NXP also asks for 47 to 220 uF at each end. Not followed here; the reason is under Derivations. | 2/2 x 22 uF | MU8 8, ISSI 1, NXP 3 | proposed |
+| C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. One at each end. Value chosen here: 22 uF, because with 4.7 uF the largest current, 0.993 A at 250 kHz, gives more than the 20 mV of PWR-14. NXP also asks for 47 to 220 uF at each end. Not followed here; the reason is under Derivations. | 2/2 x 22 uF | MU8 8, ISSI 1, NXP 3 | proposed |
 | C-VREFCA | VREFCA to VDD, at each DRAM | The module sheets show where it goes, and no count or value. It goes to VDD. ISSI, TI and NXP: 0.1 uF at each chip. Without U9: 8. | 9/8 x 0.1 uF | MU8 8, SAE 10, ISSI 1, TI 14, NXP 3 | proposed |
 | C-VDDSPD | VDDSPD to VSS, at the SPD chip | The module sheets show where it goes, and no count or value. ST: 10 to 100 nF, close to the chip. One. Value chosen here: 0.1 uF, the upper end. | 1/1 x 0.1 uF | MU8 8, ST 8 | proposed |
 
@@ -317,9 +318,9 @@ ALERT_n must go to VDD if it is not connected as a signal (MU16 8). Here it is c
 a sensor only the first is fitted, without a sensor only the second. So EVENT_n reaches pad 7 or it is open, and it never reaches
 VSS. The rule `edge_only_to` in `rules.json` describes this.
 
-**N-SIM, N-BUILD, N-SIZE.** Decisions of the owner of 1 January 2027. The simulated chip has an open model, but it gives only
+**N-SIM, N-BUILD, N-SIZE.** N-SIM and N-BUILD are decisions of the owner of 1 January 2027. N-SIZE follows from N-BUILD. The simulated chip has an open model, but it gives only
 8 x 4 Gb = 32 Gb = 4 GB, and it could not be bought in small numbers on that day. The built chip gives 8 x 8 Gb = 64 Gb = 8 GB.
-Chips of 16 Gb would give 16 GB. The ninth chip holds the ECC bits and does not count. Parts, stock and models are in `chips.md`.
+The owner decided on 8 or 16 GB; chips of 16 Gb would give 16 GB. The ninth chip holds the ECC bits and does not count. Parts, stock and models are in `chips.md`.
 
 **N-AREA (accepted by the owner).** The largest bodies that reach 3200 are 12.0 mm long (Nanya, NA8 5) and 10.0 mm wide (a Micron 16 Gb part, `chips.md`).
 Each has a tolerance of 0.1 mm: 12.1 x 10.1 mm.
@@ -430,18 +431,24 @@ value of ISSI is 4.7 uF. The sum is more than five times what PDN-04 needs at 25
 ISSI gives 0.1 uF for two resistors and TI gives 1 uF. We take 1 uF. It is the same part as in C-VDD and C-VPP, and it keeps
 ten times more capacitance close to the resistors, far from the bulk capacitors at the ends.
 
-**The VTT sum.** PWR-14 allows 20 mV. The largest step is when all 26 lines go from 0 V to VDD at once. One line then changes its
-current by at most 1.26 V / 33 ohm = 38.2 mA, and 26 lines by 0.993 A. This is about twice P-IVTT, which counts one direction only. The
-impedance must stay below 20 mV / 0.993 A = 20 mohm, and this needs 32 uF at 250 kHz.
+**The VTT sum.** PWR-14 allows 20 mV. The largest change of current is when all 26 lines go from 0 V to VDD at once. One line then changes its
+current by at most 1.26 V / 33 ohm = 38.2 mA, and 26 lines by 0.993 A. This is about twice P-IVTT, which counts one direction only. If this
+current is a sine at 250 kHz, the impedance must stay below 20 mV / 0.993 A = 20 mohm. This needs 32 uF.
 
-| Values | Sum | Impedance | Largest step gives |
+| Values | Sum | Impedance | 0.993 A at 250 kHz gives |
 |---|---|---|---|
 | 13 x 0.1 + 2 x 4.7 (old low end) | 10.7 uF | 59 mohm | 59 mV, too much |
 | 13 x 1 + 2 x 4.7 | 22.4 uF | 28 mohm | 28 mV, too much |
 | **13 x 1 + 2 x 22** | 57 uF | 11 mohm | 11 mV |
 
-The step is an upper bound, because it leaves out the resistance of the host's driver. With that resistance 4.7 uF might be enough, but
-we don't know the driver. So we take 22 uF. It is the top of the old range, and the same part as in C-VDD-BULK.
+Only the **current** of 0.993 A is an upper bound, because it leaves out the resistance of the host's driver. The voltages are no upper
+bounds. They hold for a sine at 250 kHz with ideal capacitors. If the current changes and stays, the capacitors alone hold VTT inside
+20 mV for 57 uF x 20 mV / 0.993 A = 1.15 us. After that the host's VTT supply must carry the current. This sum does not show that it
+does. The simulation must show it, with a model of that supply.
+
+With the driver's resistance 4.7 uF might be enough at 250 kHz, but we don't know the driver. So we take 22 uF. It is the top of the old range, and the same part as in C-VDD-BULK.
+
+**C-VREFCA (value chosen here).** ISSI, TI and NXP all give 0.1 uF at each chip.
 
 **C-VDDSPD (value chosen here).** ST gives 10 to 100 nF. We take the upper end, 0.1 uF, the same part as in C-VREFCA and T-CK0-C.
 No limit in `limits.csv` asks for more.
@@ -536,6 +543,7 @@ All opened on 1 January 2027. The hash is the SHA-256 of the file that was read.
 | NA8 | Nanya 8Gb DDR4 C-Die component data sheet | Version 2.8 03/2025 | https://uttc.com.tw/wp-content/uploads/2025/12/8Gb_DDR4_C_Die_component_Datasheet.pdf | `c1058fda641b4d55391c61679ca970a318a8605c78a8f6881794b26ba3a1f297` |
 | SQR | Advantech SQRAM SQR-UD4N16G3K2SNCB (UDIMM) | Rev. 1.0 Sept. 2020 | https://mouser.com/datasheet/2/638/SQR_UD4N16G3K2SNCB_33-3106020.pdf | `797567de17fec3ffb9b92db275be78ec7687b15d7a3525ed0a96a9b1d5f394d5` |
 | AQD | Advantech AQD-D4U4GN32-SP1 (UDIMM) | Rev. 1.0 2021-09-29 | https://advdownload.advantech.com/productfile/PIS/AQD-D4U4GN32-SP1/file/AQD-D4U4GN32-SP1_datasheet20211108140445.pdf | `79a4e1db75f69aa3f2ee51d2a8019831e1730a4d163375891e7760c6798070ef` |
+| I2C | i2c-tools, eeprom/decode-dimms, function decode_ddr4_mfg_data | commit dcc0e697, 2026-05-29 | https://git.kernel.org/pub/scm/utils/i2c-tools/i2c-tools.git/tree/eeprom/decode-dimms?id=dcc0e697f75014ed44913ff43b44a8a49cbfef94 | `49b101d9c901679ace7955ffd60d6e969f47c3bc9553430d0ee27ff10a2abdff` |
 
 Notes on the sources:
 
@@ -544,7 +552,9 @@ Notes on the sources:
 - **"Accepted by the owner"** and **"Decided by the owner"** in a source column are no documents. The answers are listed in
   [the record of this change](../docs/implementations/2027-01-01-v2-spec.md).
 - **NA8** is a copy at a distributor. It is stamped "NTC Proprietary" and not confidential.
-- **SQR** and **AQD** are both sold by Advantech, so they are one source for the SPD bytes and not two.
+- **SQR** and **AQD** are both sold by Advantech, so together they count as one source for the SPD bytes. **I2C** is the second one: free
+  software from other authors, which decodes the same bytes as module maker, part number and DRAM maker. It names JEDEC's standards as
+  its reference, so the root of both is the same.
 - **The list of maker IDs** is not copied here. JEDEC publishes it as JEP106 at www.jedec.org. That site refused our tool, so the
   list was not read there. OpenOCD's file
   [`jep106.inc`](https://github.com/openocd-org/openocd/blob/d3e5f5787bea40f5f13c869647deb44b4c051ae0/src/helper/jep106.inc)
