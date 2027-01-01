@@ -68,6 +68,7 @@ class KiCadChain(unittest.TestCase):
         for case, line in EXPECTED.items():
             with self.subTest(case):
                 code, out, all_ = self.run_design(ROOT / "checks/fixtures" / case / "fixture.kicad_sch", case)
+                print(f"\n{case}: exit code {code}, errors: {errors(out)}")      # so that the log shows what was found
                 self.assertEqual((code, errors(out)), (1, [line]), all_)
                 self.assertIn("FAIL: 1 design errors", out)
 
@@ -75,13 +76,14 @@ class KiCadChain(unittest.TestCase):
         """A pin that is left open without a no-connect mark: the nets are right, but ERC must stop the run."""
         good = (ROOT / "checks/fixtures/good/fixture.kicad_sch").read_text(encoding="utf-8")
         pad = next(p for p, net in make_fixtures.circuit("good", EDGE, BALLS)[0].items() if net is None)
-        mark = make_fixtures.uid(f"J1.{pad}.nc")
+        mark = str(make_fixtures.uid(f"J1.{pad}.nc"))
         open_pin = "".join(line for line in good.splitlines(True) if mark not in line)
         self.assertEqual(good.count("\n") - open_pin.count("\n"), 1)
         sheet = self.out / "fixture.kicad_sch"
         sheet.write_text(open_pin, encoding="utf-8", newline="\n")
         (self.out / "fixture.kicad_pro").write_text(make_fixtures.PROJECT_TEXT, encoding="utf-8")
         code, out, all_ = self.run_design(sheet, "open-pin")
+        print(f"\nopen pin: exit code {code}, ERC: {re.findall(r'^.pin_not_connected.*', out, re.M)}")
         self.assertEqual(code, 5, all_)
         self.assertIn("PASS: 0 design errors", out)
         self.assertIn("pin_not_connected", out)
