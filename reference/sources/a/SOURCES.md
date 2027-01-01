@@ -39,6 +39,18 @@ It has a different pinout and must not be used.
 | SHA-256 | f4ae0296b152210afc2d49bc7034cf9b6f7fe465e93a05cd8366f613bb974bab |
 | Pages used | 5 and 6 (Table 4), 8 and 9 (Table 5) |
 
+### MICRON-ASF18C2GX72AZ-D (a module with ECC, used only as a check)
+
+| | |
+|---|---|
+| Title | 16GB (x72, ECC, DR) 288-Pin DDR4 UDIMM |
+| Publisher | Micron Technology, Inc. |
+| Covers | an unbuffered module with ECC and two ranks. Its first page, with the part number, was not read |
+| File, revision, date | asf18c2gx72az.pdf, Rev. D, 3/16 |
+| URL | https://static6.arrow.com/aropdfconversion/d5004c85ecd8c82643af781a658d1e97c08e2a9b/770634839423192770634739607153asf18c2gx72az.pdf.pdf (Arrow, read in a browser) |
+| SHA-256 | 31555664b4f43c9555a7cc06d34b60320b444fbeb1e0c9489de19185728be98c (468450 bytes) |
+| Pages used | 3 (Table 4, first part) |
+
 ### MICRON-16GB-DDR4-H (source of `dram_balls_x8.csv`)
 
 | | |
@@ -92,7 +104,7 @@ It has a different pinout and must not be used.
 
 ## What looks wrong or unusual in the print
 
-Nothing was corrected. These symbols are in the table as printed, in both Micron module documents:
+Nothing was corrected. These symbols are in the table as printed, in all three Micron module documents:
 
 - Pin 18 is printed `DMI_n/DBI1_n, NC`, with a capital I after DM. The other bytes have a number there.
 - Pin 54 is printed `CB6/DBI8_n, NC`. Pin 51 also carries DBI8_n (`DM8_n/DBI8_n, NC`), and the other
@@ -151,6 +163,9 @@ Edge table:
 3. The two lists were compared without spaces: 288 pins each, 0 differences.
 4. Pages 5 and 6 of MICRON-ATF16C2GX64AZ-F were rendered with `pdftoppm` 24.04.0 and looked at,
    to see that its text layer agrees with its print.
+5. Page 3 of MICRON-ASF18C2GX72AZ-D was read by eye against the table. It has 184 of the 288 pins, among them all
+   pins of CB0 to CB7, DQS8 and DM8_n, and pin 239. No difference was seen. Page 4, with the other 104 pins, did
+   not load and was not read.
 
 Ball table:
 
@@ -160,8 +175,8 @@ Ball table:
    and every character code is 29 too low. The script adds 29. For 4 Gb, the script's output was compared with
    the 8 Gb labels, and the seven differences it found were checked in the picture of page 19.
 
-What this does not prove: the two module documents come from one publisher and have the same unusual
-symbols, so the second one finds copying errors, not errors by Micron. An independent publisher has to do that.
+What this does not prove: the three module documents come from one publisher and have the same unusual
+symbols, so the other two find copying errors, not errors by Micron. An independent publisher has to do that.
 
 ## Counts, as found
 
