@@ -105,8 +105,8 @@ Winbond suggests a board land of 0.40 mm or less (W664GG8RB A03, p. 251).
 | Ball or value | What the sources say | Result for the board |
 |---|---|---|
 | G9, TEN | TEN on most parts, with a weak pull-down that the chip *may* have (Winbond A03 p. 10; SK hynix 8Gb 1.2 p. 10). NC on ISSI 4 Gb (p. 2) and Kingston 8 Gb (p. 4). | Tie to VSS. This is right in both cases. |
-| F2, G2, G8 | NC on the single-rank parts. On stacked parts they are ODT1, CKE1 and CS1_n (Micron TwinDie Rev H p. 5; ISSI 16 Gb Rev C p. 2), or chip ID balls (Micron 8Gb Rev T p. 24). | Leave open. |
-| N7 | NC, NF or RFU on x8. A17 on 16 Gb x4. | Leave open. |
+| F2, G2, G8 | NC on the single-rank parts. On stacked parts they are ODT1, CKE1 and CS1_n (Micron TwinDie Rev H p. 5; ISSI 16 Gb Rev C p. 2), or chip ID balls (Micron 8Gb Rev T p. 24). | Leave open, but only for a single-die chip (next section). |
+| N7 | NC, NF or RFU on x8. A17 on 16 Gb x4. | Leave open, under the same condition. |
 | H7, CAS_n/A15 and H8, RAS_n/A16 | H7 is a row address bit from 8 Gb up, H8 only at 16 Gb. They are command pins at every density. | Always wire both. |
 | L9, ALERT_n | An output, active low. If the ball is **not connected as a signal**, it must be tied to VDD (Winbond A03 p. 10; Nanya 2.8 p. 8; ISSI 4 Gb Rev F p. 5). | Here it is a signal: join it on all chips and wire it to edge pin 208. The pull-up is on the host, none on the module (line S-ALERT of the specification). |
 | N3, PAR | Present on every part that was read. | Wire it. |
@@ -118,6 +118,25 @@ Decoupling: the searched data sheets give no capacitor values for the board. The
 (p. 14) gives general advice: if possible one capacitor for every pair of power and ground pins, placed close, with
 mixed values. It names 0.1 uF, 0.01 uF, several nF, and tens or hundreds of pF as common. It gives no count and is
 not a pass limit.
+
+## Is it a single die?
+
+The owner's condition of 1 January 2027: F2, G2, G8 and N7 stay open only if the data sheet of the chosen chip confirms
+a single die. If the chip is stacked, the owner is asked again. This is what the four data sheets print:
+
+| Part | F2, G2, G8 and N7 | What the sheet says about the die | Single die in words? |
+|---|---|---|---|
+| Winbond W664GG8RB-06 (A03) | All four NC (p. 8). NC is "No internal electrical connection" (p. 10). | Nothing about this part. "Monolithic" is only in general notes (for example p. 224, note 5). | **No, only NC** |
+| Nanya NT5AD1024M8C3-JR (2.8) | All four NC (p. 5). NC is "No internal electrical connection" (p. 9). | The part number guide, drawn for 1024M8, says "M=Mono" (p. 3). | **Yes, as "Mono"** |
+| Winbond W668GG8TB-06 (A01) | All four NC (p. 8). NC is "No internal electrical connection" (p. 10). | Same as the 4 Gb sheet: general notes only. | **No, only NC** |
+| Micron MT40A2G8SA-062E:F (Rev H) | One map for several packages (p. 23): C2/ODT1/NC, C0/CKE1/NC, C1/CS1_n/NC. N7 is NF/NC on x8. | The first three are "NC on the x4/x8 SDP" (p. 25). The sheet does not spell out SDP (single-die package) and does not say that this part is one. | **No, not for this part** |
+
+- For Micron the evidence is outside the data sheet: the maker's part page says "Number of Components 1".
+  The part list in Micron's letter PCN 35751 also shows a 1 for this part, and a 2 for the 32 Gb part MT40A2G16TBB.
+  That column has no title, so it is only a hint.
+  N7 is not settled as NC: NF means a connection inside without a function (p. 27). Page 25 says that
+  the A17 connection depends on the part number. The x8 chip has no A17 in its address table (p. 2).
+- NC on all four balls means that they can stay open. It does not prove how many dies are inside.
 
 ## Stacked parts: traps
 
@@ -169,14 +188,23 @@ This is why the shortlist does not start with a Samsung or SK hynix chip.
 
 **1. Which chip goes on the first module?**
 - (a) Winbond W664GG8RB-06: gives a **4 GB** module. **No stock was found for it.**
+  The owner's condition for balls F2, G2, G8 and N7 is met only in part. The data sheet marks all four as not connected
+  (p. 8) and says that this means no electrical connection inside (p. 10). But it never says "single die".
+  **Is that enough for the owner to leave the four balls open?**
 - (b) Nanya NT5AD1024M8C3-JR: gives an **8 GB** module. The model needs a login.
+  Its data sheet marks the four balls as not connected and says "Mono" (p. 3, 5), so the condition is met.
 - (c) Winbond W668GG8TB-06: gives an **8 GB** module. No model is listed, and LCSC showed 0 in stock.
+  The same question as for (a): not connected, but no word about a single die.
 
 Recommendation: (a). It is the only part found with an open, unmarked data sheet **and** an open IBIS file that
 reaches 3200. The maker's guide of December 2025 marks it as in mass production. LCSC showed 0 in stock on
 1 January 2027, and no other shop could be checked, so look for stock before the design depends on it.
 A stranger can repeat the simulation from public files. The board stays the same for (b), (c) and the 16 Gb option,
 Micron MT40A2G8SA-062E:F, which would give a 16 GB module.
+
+On the question in (a), the recommendation is yes: a ball without a connection inside can stay open, however many dies
+there are. If the words "single die" are needed, choose (b), or the owner asks Winbond before the design depends on (a).
+The Micron sheet does not say it for that part either, so the question comes back if the 16 Gb option is chosen.
 
 **2. How large is the space for each chip?**
 All sizes are length x width of the largest body, before clearance.
