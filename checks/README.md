@@ -80,9 +80,11 @@ of `CB0` to `CB7`, `DQS8` and `DM8_n` are not checked, and a capacitor rule uses
 of the output says which build was recognised. A pass without ECC says nothing about the ECC part of the drawing, so the
 build with U9 fitted must be checked too. Every other DRAM must be fitted.
 
-**Known limit, for wave 2:** only resistors and capacitors with two pins are followed. Resistor arrays are not supported: one is
-reported as an extra part, and its lines as missing a resistor. Support for them must be added here, with tests, before the
-design uses one.
+**Known limits, for wave 2:**
+
+- Only resistors and capacitors with two pins are followed. Resistor arrays are not supported: one is reported as an extra part, and
+  its lines as missing a resistor. Support for them must be added here, with tests, before the design uses one.
+- No value is checked for the resistors at pad 7 of U10 and in `EVENT_n`. A 10 kohm part would pass in both positions.
 
 ## Swapped data lines
 
@@ -127,16 +129,20 @@ what the generator wrote, without using the checker.
 | The five faults above, and a pin without a no-connect mark (ERC) | All other codes: pads of U10, `EVENT_n`, TEN, ZQ, series resistors, swapped data lines, second-rank pads, other extra parts, wrong values |
 | The good test circuit: one DRAM, U10 with a sensor | A board with nine chips and one with eight that follow `spec/rules.json`, with and without a sensor. They are made from the rules, so they show only that the rules can be met. |
 
-**Real red runs.** On 1 January 2027 four of the faulty sheets were also put in place of the good one, each on a branch of its own
-(`lane/proof-…`). The checker was the one of commit `0abeed1`, before U10, TEN and extra parts were checked. Each run turned red at the step "Design check of the good test circuit". GitHub deletes logs after some
-time, so the one error line of that step is copied here:
+**Real red runs: the valid proof.** On 1 January 2027 each of the five faulty sheets was put in place of the good one, each on a branch
+of its own (`lane/proof2-…`), made from commit `dd92b1f`. Each run turned red at the step "Design check of the good test circuit",
+with one error and no other. GitHub deletes logs after some time, so that line is copied here:
 
 | Sheet | Run | The one error in the log |
 |---|---|---|
-| `wrong-pin` | [53155859918](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155859918) | `EDGE-NET J1.239: expected VSS, found VDD` |
-| `open-pin-on-vdd` | [53155859940](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155859940) | `EDGE-NET J1.1: expected unconnected (12V, NC), found VDD` |
-| `missing-termination` | [53155860583](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155860583) | `TERM-MISSING T-TEST-CA A1: expected one resistor to VTT, found none` |
-| `missing-capacitor` | [53155860679](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155860679) | `CAP-MISSING C-TEST-VDD VDD-VSS: expected at least 2 of 1.4e-07 to 1.6e-07 F, found 1` |
+| `wrong-pin` | [53159072122](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53159072122) | `EDGE-NET J1.239: expected VSS, found VDD` |
+| `open-pin-on-vdd` | [53159071413](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53159071413) | `EDGE-NET J1.1: expected unconnected (12V, NC), found VDD` |
+| `missing-termination` | [53159072125](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53159072125) | `TERM-MISSING T-TEST-CA A1: expected one resistor to VTT, found none` |
+| `missing-capacitor` | [53159071403](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53159071403) | `CAP-MISSING C-TEST-VDD VDD-VSS: expected at least 2 of 1.4e-07 to 1.6e-07 F, found 1` |
+| `supplies-joined` | [53159070598](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53159070598) | `EXTRA-PART R24: expected no part here, because no rule asks for it, found 0 on VDD VPP` |
+
+Four earlier runs were made with the older checker of commit `0abeed1`, which did not look at U10, TEN and extra parts. They gave the
+same lines for the same sheets: [wrong-pin](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155859918), [open-pin-on-vdd](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155859940), [missing-termination](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155860583), [missing-capacitor](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155860679).
 
 The [implementation record](../docs/implementations/2027-01-01-v2-checks.md) has the commits and says which later steps failed too.
 
