@@ -46,6 +46,23 @@ Until all of this is done, the schematic is not released. Decided by the owner, 
 `rules.json` covers both builds. Its counts are for the board with ECC. Three capacitor rules also have a smaller count
 for the board without ECC (`min_count_no_ecc`, see [C-VDD, C-VPP, C-VREFCA](#derivations)).
 
+### How a script reads the values
+
+The lines T-, C-, B-ZQ and B-TEN have a plain form in the columns `value` and `unit`, so that a script can compare them with
+`rules.json`. The unit is `ohm` or `uF`.
+
+| Form | Example | Meaning |
+|---|---|---|
+| `LOW-HIGH` | `33-39` | the smallest and the largest value allowed |
+| `VALUE` | `0.1` | only this value: LOW and HIGH are the same |
+| `N9/N8 x RANGE` | `45/40 x 0.1-1` | at least N9 capacitors on the board with nine DRAMs, at least N8 with eight, each inside RANGE |
+
+- C- lines always have both counts, T- and B- lines have none. In `rules.json`, N9 is `min_count` and N8 is `min_count_no_ecc`.
+  Without `min_count_no_ecc`, N8 is the same as N9.
+- As a regular expression: `^(?:(\d+)/(\d+) x )?(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$`
+- The `id` in `rules.json` is the id of the line. One line has no rule of its own: T-CK0-C is `farads_min` and `farads_max` of
+  the rule T-CK0. B-TEN has only an upper limit in the rules (`ohms_max`), because a direct wire is 0 ohm.
+
 **Series resistors.** Shipped modules have a 15 ohm resistor in every data line (T-DQ). The resistor cuts the line into two
 nets. The edge side keeps the name of the signal, for example DQ0. The DRAM side needs another name. The rule `series` in
 `rules.json` lists these 99 lines, so that the netlist check can follow a line through its resistor.
@@ -81,6 +98,7 @@ no part, no other net.
 | S-SCL | SCL | Input. Clock of the SPD bus. Pull-up on the host. | 1 pin | MU8 8, HY 8 | sourced |
 | S-SDA | SDA | Input and output, open drain. Data of the SPD bus. Pull-up on the host. | 1 pin | MU8 8, HY 8 | sourced |
 | S-SAVE | SAVE_n | For NVDIMMs (modules that keep their data without power). Not used here. Pad stays open. The sheet of this UDIMM says 'SODIMMs' in this line. | 0 nets | HY 8 | sourced |
+| S-NOTERM | RESET_n and ALERT_n, no resistor | Both go straight to every DRAM. Micron's block diagrams draw them as plain lines and leave them out of the list of terminated lines. Samsung and SK hynix don't draw them at all. So this rests on one maker. | 0 resistors | MU8 8, MU4 10, NXP 7 | derived |
 | S-RFU | RFU, NC | No connection on the module. | 0 nets | HY 8, MU16 9 | sourced |
 | S-12V | 12V, NC (pins 1 and 145) | Not used on UDIMMs. The sheets print different names. Decided by the owner, 2027-01-01: the name is '12V, NC', the pads stay open, and a connection to any net is an error. | 0 nets | SAE 6, SAE 8, HY 8, DEC pins 1, 145 | sourced |
 | S-DQ | DQ0 to DQ63 | Input and output. Eight lines to each of U1 to U8, each through T-DQ. Terminated in the chips (ODT) and in the host. | 64 pins | MU8 8, SAE 10 | sourced |
@@ -108,8 +126,8 @@ Every other ball goes to the net of its name.
 
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
-| B-ZQ | ZQ | Each DRAM has its own resistor from ZQ to VSS. Tolerance 1 %. Not shared. | 240 ohm | MU8 8, M8 28, SAE 10 | sourced |
-| B-TEN | TEN (G9) | Must be low in normal use. Tie it to VSS (decided by the owner, 2027-01-01). No module sheet shows how; a direct connection needs no part, and ISSI's guide for chips on a board uses 1 kohm. | 0 to 1000 ohm | M8 27, ISSI 4, DEC ball G9 | proposed |
+| B-ZQ | ZQ | Each DRAM has its own resistor from ZQ to VSS: 240 ohm, 1 %. Not shared. | 237.6-242.4 ohm | MU8 8, M8 28, SAE 10 | sourced |
+| B-TEN | TEN (G9) | Must be low in normal use. Tie it to VSS (decided by the owner, 2027-01-01). No module sheet shows how. Recommended: a direct wire, so 0 ohm and no part. Also allowed: one resistor of at most 1 kohm, the value in ISSI's guide for chips on a board. Exactly one connection for each chip. | 0-1000 ohm | M8 27, M8 257, ISSI 4, DEC ball G9 | proposed |
 | B-TDQSC | TDQS_c (A3) | Not used on a UDIMM. Leave it open. | 0 nets | SAE 8, M8 24 | sourced |
 | B-NC | F2, G2, G8, N7 | No function on an x8 chip with one die. Leave them open, but only under the condition of B-DIE. Winbond prints NC on all four. ISSI prints RFU on N7, and Micron lists other names beside NC. Chips with two ranks have ODT1, CKE1 and CS1_n on F2, G2 and G8 (N-DDP). | 0 nets | W4 8, W8 8, IS4 2, M16 23 | sourced |
 | B-DIE | Gate: F2, G2, G8, N7 and the final chip | Decided by the owner, 2027-01-01: the four balls stay open only if the chosen chip has a single die. Confirm all four in the data sheet of the final chip before the schematic is released. If that chip is stacked, the owner decides again. | 1 die | DEC balls F2, G2, G8, N7 | derived |
@@ -158,9 +176,9 @@ TE drawing. JEDEC MO-309 is the real outline. Micron calls its drawing "for refe
 | D-COUNT | Contacts | 144 on each side: 77 on the long side of the key and 67 on the short side. | 288 contacts | SAE 79, TE sheet 2 | derived |
 | D-PITCH | Contact pitch | Centre to centre. | 0.85 mm | MU16 24, SAE 79, TE sheet 2 | sourced |
 | D-PAD-W | Contact width | See the item. | 0.60 +/-0.03 mm | SAE 79, HY 77, TE sheet 2 | sourced |
-| D-PAD-L | Upper end of the contacts, from the board edge | Measured from the board edge below the contact, so the strip without copper (D-PAD-GAP) is inside this number. 2.60 where the edge is lowest (middle), 2.10 where it is 0.50 higher (ends). The upper ends of all contacts are in one line. | 2.60; 2.10 mm | SAE 79, HY 77, TE sheet 2 | sourced |
-| D-PAD-CU | Length of the copper of a contact | D-PAD-L minus D-PAD-GAP: 2.25 to 2.40 in the middle, 1.75 to 1.90 at the ends. | 2.25-2.40; 1.75-1.90 mm | SAE 79, HY 77, TE sheet 2 | derived |
-| D-PAD-GAP | Strip without copper between contact and board edge | TE draws 0.20. Samsung and SK hynix allow 0.35 at most. | 0.20 to 0.35 mm | TE sheet 2, SAE 79, HY 77 | sourced |
+| D-PAD-L | Upper end of the contacts, from the board edge | Measured from the board edge below the contact, so the strip without copper (D-PAD-GAP) is inside this number. 2.60 where the edge is lowest (middle), 2.10 where it is 0.50 higher (ends). TE prints 2.60 and the step of 0.50, but not the 2.10. The upper ends of all contacts are in one line. | 2.60; 2.10 mm | SAE 79, HY 77, TE sheet 2 | sourced |
+| D-PAD-CU | Length of the copper of a contact | D-PAD-L minus D-PAD-GAP: 2.25 to 2.40 in the middle, 1.75 to 1.90 at the ends. The larger numbers come from a drawn value (TE), so they are no upper limits. | 2.25-2.40; 1.75-1.90 mm | SAE 79, HY 77, TE sheet 2 | derived |
+| D-PAD-GAP | Strip without copper between contact and board edge | TE draws 0.20; that is a drawn value and not a minimum. Samsung prints 0.25 in Detail B,E and 0.35 at most in Detail A. SK hynix prints 0.35 at most. No source prints a minimum. | 0.20 to 0.35 mm | TE sheet 2, SAE 79, HY 77 | sourced |
 | D-PIN1 | First contact | Centre of pin 1 from the end of the board. The same for pin 144 from the other end. | 3.35 mm | MU16 24, SAE 79, HY 77 | sourced |
 | D-SPAN | Contact groups | Pin 1 to 77, then pin 78 to 144, centre to centre. | 64.60; 56.10 mm | MU16 24, SAE 79, HY 77, TE sheet 2 | sourced |
 | D-KEY-PINS | Key notch, between which pins | Between pins 77 and 78 on the front, and between 221 and 222 on the back. | 77/78; 221/222 pins | SAE 5, TE sheet 2, HY 77 | sourced |
@@ -196,6 +214,7 @@ TE drawing. JEDEC MO-309 is the real outline. Micron calls its drawing "for refe
 | E-PAGE | Page select | The host changes the page with the commands SPA0 and SPA1. No wiring. | 2 pages | ST 12, ST 18 | sourced |
 | E-ADDR | Address pins | A0, A1, A2 go to SA0, SA1, SA2 without a resistor, and to nothing else. To change the write protection, a tool puts 7 to 10 V on SA0, so no other part may be on that line. | 3 pins | MU8 8, RE 29, ST 26 | sourced |
 | E-PKG | Package | 8 pads, 2 x 3 mm. The same size at three makers. Compare the land patterns before the footprint is drawn. | 2 x 3 mm | ON 1, ST 1, RE 1 | sourced |
+| E-PADS | Net of each pad of U10 | Direct wires: 1 SA0, 2 SA1, 3 SA2, 4 VSS, 5 SDA, 6 SCL, 8 VDDSPD. Three makers print the same order. The exposed pad is VSS (E-EP). Its number 9 is our name for the footprint; the makers print no number. Pad 7: see E-PIN7. | 1-6, 8, 9 pads | ST 6, RE 8, ON 1, MU8 8 | sourced |
 | E-PIN7 | Pad 7 of the package | EVENT (TSE2004 class), NC (ST) or write protect (onsemi). onsemi asks to tie it directly to VCC or GND, so it must not float: see E-EVENT and E-PIN7-VSS. | EVENT; NC; WP | RE 8, ST 6, ON 4 | sourced |
 | E-TS | Temperature sensor | Samsung and SK hynix fit one on ECC modules and none on modules without ECC. Proposal: the same. | ECC build only | SAE 10, HY 13, HY 15 | proposed |
 | E-EVENT | Pad 7 to EVENT_n, option position 1 | An option resistor from pad 7 to the edge. Fitted only if the SPD chip has a temperature sensor. Samsung and SK hynix do this. Proposal: 0 ohm. | 0 ohm | SAE 10, HY 13, HY 15 | proposed |
@@ -211,29 +230,29 @@ chooses the final value inside the range.
 
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
-| T-CA | A0 to A16, BA0, BA1, BG0, BG1, ACT_n | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. ISSI gives 33 to 39 ohm for ODT and PAR only; the proposal uses it for all lines. TI allows 30 to 47 ohm and NXP 25 to 47 ohm. | 33 to 39 ohm | MU8 8, ISSI 4, TI 10, NXP 9-10 | proposed |
-| T-PAR | PAR | Same. Micron's diagram leaves PAR out of the list of terminated lines; ISSI's guide asks for the resistor if parity is used. | 33 to 39 ohm | ISSI 4 | proposed |
-| T-CTRL | CS0_n, CKE0, ODT0 | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. Same range as T-CA; ISSI gives it for ODT. | 33 to 39 ohm | MU8 8, ISSI 4, TI 10 | proposed |
-| T-CK0 | CK0_t, CK0_c | One resistor from each line to a common point after the last DRAM. The module sheets show this form and no value. | 33 to 47 ohm | MU8 8, ISSI 3, NXP 8 | proposed |
-| T-CK0-C | Capacitor at the common point of T-CK0 | From the common point to VDD. The value is from guides for chips on a board. | 0.01 to 0.1 uF | MU8 8, ISSI 3, NXP 8 | proposed |
-| T-CK1 | CK1_t, CK1_c | One resistor between the two lines. SK hynix prints 75 ohm on its module without ECC and 120 ohm on its module with ECC. Micron shows the same form without a value. | 75 to 120 ohm | HY 13, HY 15, MU8 8 | proposed |
-| T-DQ | DQ, CB, DQS, DM | One resistor of 5 % in series in every line, between edge and DRAM: 99 with ECC, 88 without. Micron draws the same resistors without a value. | 15 ohm | SAE 10, SAC 10, HY 12-13 | sourced |
+| T-CA | A0 to A16, BA0, BA1, BG0, BG1, ACT_n | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. ISSI gives 33 to 39 ohm for ODT and PAR only; the proposal uses it for all lines. TI allows 30 to 47 ohm and NXP 25 to 47 ohm. | 33-39 ohm | MU8 8, ISSI 4, TI 10, NXP 9-10 | proposed |
+| T-PAR | PAR | Same. Micron's diagram leaves PAR out of the list of terminated lines; ISSI's guide asks for the resistor if parity is used. | 33-39 ohm | ISSI 4 | proposed |
+| T-CTRL | CS0_n, CKE0, ODT0 | One resistor from each line to VTT, after the last DRAM. The module sheets show the resistor and no value. Same range as T-CA; ISSI gives it for ODT. | 33-39 ohm | MU8 8, ISSI 4, TI 10 | proposed |
+| T-CK0 | CK0_t, CK0_c | One resistor from each line to a common point after the last DRAM. The module sheets show this form and no value. | 33-47 ohm | MU8 8, ISSI 3, NXP 6, 8 | proposed |
+| T-CK0-C | Capacitor at the common point of T-CK0 | From the common point to VDD. The value is from guides for chips on a board. | 0.01-0.1 uF | MU8 8, ISSI 3, NXP 8 | proposed |
+| T-CK1 | CK1_t, CK1_c | One resistor between the two lines. SK hynix prints 75 ohm on its module without ECC and 120 ohm on its module with ECC. Micron shows the same form without a value. | 75-120 ohm | HY 13, HY 15, MU8 8 | proposed |
+| T-DQ | DQ, CB, DQS, DM | One resistor of 5 % in series in every line, between edge and DRAM: 99 with ECC, 88 without. The printed value is 15 ohm. Micron draws the same resistors without a value. | 14.25-15.75 ohm | SAE 10, SAC 10, HY 12-13 | sourced |
 
 ## Capacitors
 
-Same as above: the place is sourced, and count and value are proposed. The value column is for the board with nine DRAMs.
-Where the count is smaller without U9, the line says so.
+Same as above: the place is sourced, and count and value are proposed. "45/40 x 0.1-1 uF" means: at least
+45 capacitors with ECC and at least 40 without, each from 0.1 to 1 uF. The exact form is under [How a script reads the values](#how-a-script-reads-the-values).
 
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
-| C-VDD | VDD to VSS, at each DRAM | The module sheets show where it goes, and no count or value. NXP: about five for each chip; ISSI: at least two, values 0.01, 0.1 or 1 uF. Proposal: 5 for each of 9 chips. Without U9: 40. | 45 of 0.1 to 1 uF | MU8 8, NXP 7, ISSI 1-2 | proposed |
-| C-VDD-BULK | VDD to VSS, bulk | The module sheets show where it goes, and no count or value. ISSI: 4.7 uF as the bulk value. Proposal: 4 along the board. | 4 of 4.7 to 22 uF | MU8 8, ISSI 2 | proposed |
-| C-VPP | VPP to VSS, at each DRAM | The module sheets show where it goes, and no count or value. ISSI: 2 to 3 uF for each chip, in parts of 1 uF. Proposal: 2 for each of 9 chips. Without U9: 16. | 18 of 1 to 2.2 uF | MU8 8, ISSI 1 | proposed |
-| C-VPP-BULK | VPP to VSS, bulk | The module sheets show where it goes, and no count or value. Proposal: 1 near the edge pins. | 1 of 4.7 to 22 uF | MU8 8, ISSI 2 | proposed |
-| C-VTT | VTT to VDD, at the resistors | The module sheets show where it goes, and no count or value. They go to VDD. ISSI: 0.1 uF for two resistors; TI: 1 uF for two. Proposal: 13 for 26 resistors. | 13 of 0.1 to 1 uF | MU8 8, SAE 10, ISSI 1, TI 10 | proposed |
-| C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. NXP also asks for 47 to 220 uF at each end. Not followed here; the reason is under Derivations. | 2 of 4.7 to 22 uF | MU8 8, ISSI 1, NXP 3 | proposed |
-| C-VREFCA | VREFCA to VDD, at each DRAM | The module sheets show where it goes, and no count or value. It goes to VDD. ISSI, TI and NXP: 0.1 uF at each chip. Without U9: 8. | 9 of 0.1 uF | MU8 8, SAE 10, ISSI 1, TI 14, NXP 3 | proposed |
-| C-VDDSPD | VDDSPD to VSS, at the SPD chip | The module sheets show where it goes, and no count or value. ST: 10 to 100 nF, close to the chip. Proposal: 1. | 1 of 0.01 to 0.1 uF | MU8 8, ST 8 | proposed |
+| C-VDD | VDD to VSS, at each DRAM | The module sheets show where it goes, and no count or value. NXP: about five for each chip; ISSI: at least two, values 0.01, 0.1 or 1 uF. Proposal: 5 for each of 9 chips. Without U9: 40. | 45/40 x 0.1-1 uF | MU8 8, NXP 7, ISSI 1-2 | proposed |
+| C-VDD-BULK | VDD to VSS, bulk | The module sheets show where it goes, and no count or value. ISSI: 4.7 uF as the bulk value. Proposal: 4 along the board. | 4/4 x 4.7-22 uF | MU8 8, ISSI 2 | proposed |
+| C-VPP | VPP to VSS, at each DRAM | The module sheets show where it goes, and no count or value. ISSI: 2 to 3 uF for each chip, in parts of 1 uF. Proposal: 2 for each of 9 chips. Without U9: 16. | 18/16 x 1-2.2 uF | MU8 8, ISSI 1 | proposed |
+| C-VPP-BULK | VPP to VSS, bulk | The module sheets show where it goes, and no count or value. Proposal: 1 near the edge pins. | 1/1 x 4.7-22 uF | MU8 8, ISSI 2 | proposed |
+| C-VTT | VTT to VDD, at the resistors | The module sheets show where it goes, and no count or value. They go to VDD. ISSI: 0.1 uF for two resistors; TI: 1 uF for two. Proposal: 13 for 26 resistors. | 13/13 x 0.1-1 uF | MU8 8, SAE 10, ISSI 1, TI 10 | proposed |
+| C-VTT-BULK | VTT to VDD, bulk | The module sheets show where it goes, and no count or value. ISSI and NXP: at least 4.7 uF at each end of the VTT area. NXP also asks for 47 to 220 uF at each end. Not followed here; the reason is under Derivations. | 2/2 x 4.7-22 uF | MU8 8, ISSI 1, NXP 3 | proposed |
+| C-VREFCA | VREFCA to VDD, at each DRAM | The module sheets show where it goes, and no count or value. It goes to VDD. ISSI, TI and NXP: 0.1 uF at each chip. Without U9: 8. | 9/8 x 0.1 uF | MU8 8, SAE 10, ISSI 1, TI 14, NXP 3 | proposed |
+| C-VDDSPD | VDDSPD to VSS, at the SPD chip | The module sheets show where it goes, and no count or value. ST: 10 to 100 nF, close to the chip. Proposal: 1. | 1/1 x 0.01-0.1 uF | MU8 8, ST 8 | proposed |
 
 ## Differences between 4, 8 and 16 Gb chips
 
@@ -242,7 +261,7 @@ Result: one wiring fits all three. Wire all of A0 to A16, and tie G9 to VSS.
 | Id | Item | What | Value | Source | Status |
 |---|---|---|---|---|---|
 | N-ROW | Row address, x8 | 4 Gb: A0-A14. 8 Gb: A0-A15. 16 Gb: A0-A16. The balls of A14, A15 and A16 are also WE_n, CAS_n and RAS_n, so every density needs all 17 lines. | 15; 16; 17 lines | M4 2, M8 2, M16 2 | sourced |
-| N-TEN | Ball G9 | 4 Gb: NC at ISSI, RFU/TEN at Micron, TEN at Winbond. 8 Gb: TEN/NF at Micron, TEN at Winbond, NC at Kingston. 16 Gb: TEN at Micron. A connection to VSS fits all of them. | TEN, TEN/NF, RFU/TEN or NC | IS4 2, M4 19, W4 8, M8 24, W8 8, K8 4, M16 23 | sourced |
+| N-TEN | Ball G9 | 4 Gb: NC at ISSI, RFU/TEN at Micron, TEN at Winbond. 8 Gb: TEN/NF at Micron, TEN at Winbond, NC at Kingston. 16 Gb: TEN/NF at Micron. A connection to VSS fits all of them. | TEN, TEN/NF, RFU/TEN or NC | IS4 2, M4 19, W4 8, M8 24, W8 8, K8 4, M16 23 | sourced |
 | N-DDP | 16 Gb chips with two dies | Some 16 Gb x8 chips are two ranks of 8 Gb in one package, with CS1_n, CKE1 and ODT1 on G8, G2 and F2. They fit the footprint and do not work on this one-rank board. | not allowed | IS16 1-2 | sourced |
 | N-VPP | Time between VPP and VDD | VPP may come up to 10 minutes before VDD. Micron prints this for 16 Gb and, in Rev. T, also for 8 Gb. The host controls it. | 10 max min | M8 39, M16 37 | sourced |
 
@@ -252,6 +271,12 @@ Result: one wiring fits all three. Wire all of A0 to A16, and tie G9 to VSS.
 the chips. CKE1, CS1_n and ODT1 are not there. MU4 page 4 prints the three pins as "CS1_n, NC" and so on. The owner decided on 2027-01-01 that they keep their names and connect to nothing.
 
 **S-VSS, S-VDD, S-VPP, S-VTT.** Counted in the pin tables of Samsung (SAE 5) and Micron (MU16 5-6). Both give 94, 26, 5 and 2.
+
+**S-NOTERM.** MU8 page 8 and MU4 page 10 draw RESET and ALERT as plain lines between edge and chips, and their list of lines with a
+resistor to VTT has neither of them. Both sheets are from Micron. The diagrams of Samsung (SAE 10) and SK hynix (HY 12-15) don't show
+the two signals, so there is no second maker. For ALERT_n, NXP puts the pull-up on the host side of a DIMM (NXP 7, item 43).
+ISSI and NXP also ask for a pull-up to VDD after the last DRAM, but that is for chips on a board without a DIMM. Micron writes that
+ALERT_n must go to VDD if it is not connected as a signal (MU16 8). Here it is connected as a signal.
 
 **S-EVENT-NET, B-DIE.** No sheet gives these as rules. They are decisions of the owner of 2027-01-01, in
 `reference/decisions.csv`. For EVENT_n, pad 7 of the SPD chip has two option resistors: E-EVENT to the edge and E-PIN7-VSS to VSS. With
@@ -301,9 +326,10 @@ behind them (180 to 190 and 250 to 260), stand on a slope, so their lower ends f
 
 **D-PAD-L.** 2.60 - 2.10 = 0.50, which is the step of the edge (D-STEP).
 
-**D-PAD-CU.** Samsung, SK hynix and TE (TE prints the 2.60 only) measure from the edge of the board, not from the lower end of the copper. So
+**D-PAD-CU.** Samsung, SK hynix and TE (TE prints the 2.60 and the step of 0.50, not the 2.10) measure from the edge of the board, not from the lower end of the copper. So
 the copper is shorter by the strip D-PAD-GAP (0.20 to 0.35). Middle: 2.60 - 0.35 = 2.25 and 2.60 - 0.20 = 2.40. Ends: 2.10 - 0.35 = 1.75 and
-2.10 - 0.20 = 1.90. The tolerances of 2.60 and 2.10 are not added.
+2.10 - 0.20 = 1.90. The tolerances are not added. The 0.20 is a
+drawn value of TE and not a minimum, so 2.40 and 1.90 are no upper limits.
 
 **D-NOTCH-Y.** Micron prints the centres 9.5 and 16.1 and a width of 3.0: 8.0 to 11.0 and 14.6 to 17.6. SK hynix
 prints 14.10 and 17.10 for the upper notch, measured from the raised corner: plus 0.50 this is 14.60 and 17.60.
@@ -312,8 +338,11 @@ prints 14.10 and 17.10 for the upper notch, measured from the raised corner: plu
 
 **B-ZQ.** 240 ohm with 1 % (MU8 8, SAE 10): 240 x 0.99 = 237.6 ohm and 240 x 1.01 = 242.4 ohm.
 
+**B-TEN (proposed limit).** TEN must stay below 20 % of VDD, so 0.24 V (M8 27). Its largest leakage is 10 uA (M8 257). Through 1 kohm
+this is 10 uA x 1000 ohm = 10 mV, far below 240 mV. A direct wire gives 0 V and needs no part, so it is the recommendation.
+
 **T-CK0 (proposed range).** The resistors should match the impedance of the line (NXP 8). The guides give 70 ohm
-(ISSI 3) to 95 ohm (NXP) for the pair. Half of it is 35 to 47.5 ohm for each line. 33 is the next standard value below.
+(ISSI 3) to 95 ohm (NXP 6: clock pair 75 to 95 ohm) for the pair. Half of it is 35 to 47.5 ohm for each line. 33 is the next standard value below.
 
 **T-DQ.** With ECC: 72 data lines + 18 strobe lines + 9 mask lines = 99. Without: 64 + 16 + 8 = 88.
 The resistor is 15 ohm with 5 % (SAE 10, SAC 10): 15 x 0.95 = 14.25 ohm and 15 x 1.05 = 15.75 ohm. The netlist check reads
@@ -355,7 +384,7 @@ The other counts (C-VDD-BULK, C-VPP-BULK, C-VTT-BULK, C-VDDSPD) are for the whol
 | D-KEY-PITCH | Samsung's Detail A (SAE 79) marks 4.30 on the left of the key and points to the back view. On the back, pin 78 is there, not pin 77. TE, SK hynix, Micron and Kingston all agree with 4.30 from pin 77. We read the detail as drawn from the front. | 4.30 from pin 77 |
 | D-KEY-IN | Chamfer 0.35 at most (Samsung), 0.20 +/-0.15 (SK hynix), radius 0.50 (Kingston) | 0.20 +/-0.15, which also meets Samsung |
 | D-LEN | Tolerance 0.13 (Micron, SK hynix), 0.12 (Kingston), 0.15 (Samsung, TE) | 0.13 |
-| D-PAD-GAP | 0.20 (TE), 0.25 and at most 0.35 (Samsung), at most 0.35 (SK hynix) | 0.20 to 0.35 |
+| D-PAD-GAP | 0.20 (TE, a drawn value), 0.25 in Detail B,E and at most 0.35 in Detail A (Samsung), at most 0.35 (SK hynix) | 0.20 to 0.35 |
 | D-NOTCH-X | SK hynix prints 129.55 between the notches. 133.35 - 2 x 2.10 is 129.15, and Kingston's drawing also gives 129.15. We read 129.55 as a misprint. | 2.10 |
 | D-NOTCH-R | 0.75 (Micron), 0.65 (Kingston, TE) | 0.65 |
 | D-CORNER | Radius 0.60 at most (SK hynix), chamfer 0.50 (Kingston) | radius |
