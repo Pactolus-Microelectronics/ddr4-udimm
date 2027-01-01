@@ -10,15 +10,24 @@ sheet agrees with the reference because it was made from it: that it passes show
 KiCad to the checker works, and says nothing about whether the reference is right.
 
 Every pin has a global label on its end, or a no-connect mark. There are no wires, so one label is one fact.
+A net with a single pin, such as DQ8 (only U1 of nine DRAMs is here), has both: the label gives the net its
+name, and the mark tells KiCad that the single pin is meant.
 """
 import csv
+import json
 import pathlib
 import sys
 import uuid
+from collections import Counter
 
 HERE = pathlib.Path(__file__).resolve().parent
 REFERENCE = HERE.parent.parent / "reference"
 SHEET = "fixture.kicad_sch"
+# The project file switches off one ERC message: that the library of the symbols is not installed. They exist
+# only inside the sheet. All other messages stay at the setting of KiCad.
+PROJECT = "fixture.kicad_pro"
+PROJECT_TEXT = json.dumps({"erc": {"rule_severities": {"lib_symbol_issues": "ignore"}},
+                           "meta": {"filename": PROJECT, "version": 3}}, indent=2) + "\n"
 GRID = 2.54
 
 # Nets of the DRAM balls in this circuit, where the net does not have the name of the ball's function.
@@ -79,7 +88,7 @@ def two_sides(numbers):
     return [(n, -x if i < half else x, -GRID * (i % half), 0 if i < half else 180) for i, n in enumerate(numbers)]
 
 
-def placed(root, name, ref, value, x, y, pins, nets):
+def placed(root, name, ref, value, x, y, pins, nets, single):
     """A symbol at x, y and, on the end of each pin, its label or its no-connect mark. On a sheet y is down."""
     out = [f'\t(symbol (lib_id "Test:{name}") (at {x:g} {y:g} 0) (unit 1) (exclude_from_sim no) (in_bom yes)'
            f' (on_board yes) (dnp no) (uuid "{uid(ref)}")',
@@ -90,9 +99,9 @@ def placed(root, name, ref, value, x, y, pins, nets):
            f'\t\t(instances (project "fixture" (path "/{root}" (reference "{ref}") (unit 1))))', "\t)"]
     for number, px, py, _ in pins:
         net, where = nets[number], f"(at {x + px:g} {y - py:g}"
-        if net is None:
-            out.append(f'\t(no_connect {where}) (uuid "{uid(f"{ref}.{number}")}"))')
-        else:
+        if net is None or net in single:
+            out.append(f'\t(no_connect {where}) (uuid "{uid(f"{ref}.{number}.nc")}"))')
+        if net is not None:
             left = px < 0
             out.append(f'\t(global_label "{net}" (shape passive) {where} {180 if left else 0}) (effects (font (size 1.27'
                        f' 1.27)) (justify {"right" if left else "left"})) (uuid "{uid(f"{ref}.{number}")}"))')
@@ -119,6 +128,10 @@ def circuit(case, edge_csv, balls_csv):
 def sheet(case, edge_csv, balls_csv):
     """The text of one test circuit."""
     edge, balls, parts = circuit(case, edge_csv, balls_csv)
+    good_edge, good_balls, good_parts = circuit("good", edge_csv, balls_csv)
+    count = Counter([*good_edge.values(), *good_balls.values(), *(net for p in good_parts for net in p[2:])])
+    single = {net for net, n in count.items() if n == 1}    # of the good circuit, so a fault changes no mark
+
     root = uid("root")
     j1, u1 = two_sides(list(edge)), two_sides(list(balls))
     small = [("1", -3 * GRID, 0, 0), ("2", 3 * GRID, 0, 180)]
@@ -136,11 +149,12 @@ def sheet(case, edge_csv, balls_csv):
            '\t)',
            f'\t(text "TEST CIRCUIT - NOT THE MODULE DESIGN\\nPart values are invented for the test of the checker."'
            f' (exclude_from_sim no) {text_at(300 * 1.27, 20 * 1.27, 5)} (uuid "{uid("text")}"))',
-           placed(root, "J_EDGE_288", "J1", "TEST_EDGE", 40 * GRID, 20 * GRID, j1, edge),
-           placed(root, "U_DRAM_78", "U1", "TEST_DRAM", 100 * GRID, 20 * GRID, u1, balls)]
+           placed(root, "J_EDGE_288", "J1", "TEST_EDGE", 40 * GRID, 20 * GRID, j1, edge, single),
+           placed(root, "U_DRAM_78", "U1", "TEST_DRAM", 100 * GRID, 20 * GRID, u1, balls, single)]
     for ref, value, a, b in parts:
         row = [p[0] for p in PARTS].index(ref)     # a part keeps its place when another one is left out
-        out.append(placed(root, f"{ref[0]}_2PIN", ref, value, 160 * GRID, (20 + 8 * row) * GRID, small, {"1": a, "2": b}))
+        out.append(placed(root, f"{ref[0]}_2PIN", ref, value, 160 * GRID, (20 + 8 * row) * GRID, small,
+                          {"1": a, "2": b}, single))
     out += ['\t(sheet_instances (path "/" (page "1")))', "\t(embedded_fonts no)", ")"]
     return "\n".join(out) + "\n"
 
@@ -148,16 +162,17 @@ def sheet(case, edge_csv, balls_csv):
 def main():
     changed = []
     for case in CASES:
-        path = HERE / case / SHEET
-        text = sheet(case, REFERENCE / "edge_pins.csv", REFERENCE / "dram_balls_x8.csv").encode()
-        if "--check" in sys.argv:
-            if not path.exists() or path.read_bytes() != text:
-                changed.append(case)
-        else:
-            path.parent.mkdir(exist_ok=True)
-            path.write_bytes(text)
-    for case in changed:
-        print(f"{case}/{SHEET} is not what make_fixtures.py gives")
+        text = sheet(case, REFERENCE / "edge_pins.csv", REFERENCE / "dram_balls_x8.csv")
+        for name, content in ((SHEET, text), (PROJECT, PROJECT_TEXT)):
+            path = HERE / case / name
+            if "--check" in sys.argv:
+                if not path.exists() or path.read_bytes() != content.encode():
+                    changed.append(f"{case}/{name}")
+            else:
+                path.parent.mkdir(exist_ok=True)
+                path.write_bytes(content.encode())
+    for name in changed:
+        print(f"{name} is not what make_fixtures.py gives")
     if not changed:
         print(f"{len(CASES)} test circuits are what make_fixtures.py gives")
     return 1 if changed else 0

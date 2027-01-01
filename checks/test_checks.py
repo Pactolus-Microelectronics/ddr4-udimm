@@ -73,10 +73,13 @@ class KiCadChain(unittest.TestCase):
     def test_electrical_rules_turn_the_run_red(self):
         """A pin that is left open without a no-connect mark: the nets are right, but ERC must stop the run."""
         good = (ROOT / "checks/fixtures/good/fixture.kicad_sch").read_text(encoding="utf-8")
-        open_pin = re.sub(r"\t\(no_connect .*\n", "", good, count=1)
-        self.assertNotEqual(open_pin, good)
+        pad = next(p for p, net in make_fixtures.circuit("good", EDGE, BALLS)[0].items() if net is None)
+        mark = make_fixtures.uid(f"J1.{pad}.nc")
+        open_pin = "".join(line for line in good.splitlines(True) if mark not in line)
+        self.assertEqual(good.count("\n") - open_pin.count("\n"), 1)
         sheet = self.out / "fixture.kicad_sch"
         sheet.write_text(open_pin, encoding="utf-8", newline="\n")
+        (self.out / "fixture.kicad_pro").write_text(make_fixtures.PROJECT_TEXT, encoding="utf-8")
         code, out, all_ = self.run_design(sheet, "open-pin")
         self.assertEqual(code, 5, all_)
         self.assertIn("PASS: 0 design errors", out)
@@ -91,6 +94,7 @@ class KiCadChain(unittest.TestCase):
             (self.out / f"{key}.csv").write_text(f"{key},{column}\n{rows}", encoding="utf-8")
         sheet, netlist = self.out / "pads.kicad_sch", self.out / "pads.xml"
         sheet.write_bytes(make_fixtures.sheet("good", self.out / "pin.csv", self.out / "ball.csv").encode())
+        sheet.with_suffix(".kicad_pro").write_text(make_fixtures.PROJECT_TEXT, encoding="utf-8")
         names = [p.relative_to(ROOT).as_posix() for p in (netlist, sheet, self.out / "pads.rpt")]
         export = ["sch", "export", "netlist", "--format", "kicadxml", "--output", names[0], names[1]]
         erc = ["sch", "erc", "--severity-all", "--exit-code-violations", "--output", names[2], names[1]]

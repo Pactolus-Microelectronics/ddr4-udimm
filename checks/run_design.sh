@@ -20,6 +20,9 @@ checks/kicad-cli.sh sch erc --severity-all --exit-code-violations --output "$out
 if [ "$erc" -ne 0 ]; then
   echo "ERC: kicad-cli ended with exit code $erc"
   cat "$out/erc.rpt" || true
+else
+  # A project can switch checks off. So a pass always shows which ones were off.
+  sed -n '/ERC messages/,$p' "$out/erc.rpt"
 fi
 [ "$code" -ne 0 ] && exit "$code"
 exit "$erc"
