@@ -5,7 +5,7 @@ These numbers decide later whether the version 2 module passes. They were writte
 
 **A limit changes only through a pull request that is merged before the run it judges.** A failed run is published too.
 
-The same rows are in [limits.csv](limits.csv): 185 rows, of which 109 are sourced, 2 derived and 74 proposed.
+The same rows are in [limits.csv](limits.csv): 193 rows, of which 117 are sourced, 2 derived and 74 proposed.
 
 | Status | Meaning |
 |---|---|
@@ -26,13 +26,13 @@ Short names of the sources: **M8** Micron 8Gb chip, **I8** ISSI 8Gb chip, **MU**
 | Id | Quantity | 2400 | 3200 | Unit | Condition | Source | Status |
 |---|---|---|---|---|---|---|---|
 | SET-01 | Modules in the simulated channel | 1 | 1 | modules | this module alone on the channel | - | proposed |
-| SET-02 | Main-board trace, controller to socket | 200 to 700 | 200 to 700 | ps | run both ends of the range; socket model included; every signal group | - | proposed |
+| SET-02 | Main-board trace, controller to socket | 200 to 700 | 200 to 700 | ps | run both ends of the range; socket model included; every signal group; our judgement, no source | - | proposed |
 | SET-03 | Corner runs per speed and build | ≥ 18 | ≥ 18 | runs | chip model slow/typical/fast (1.14/1.20/1.26 V; 85/25/0 degC case) times board impedance -10/0/+10 % times both traces of SET-02 | - | proposed |
 | SET-04 | Builds that must pass | 2 | 2 | builds | with and without U9: the fly-by load differs | - | proposed |
 | SET-05 | Driver and termination settings | 1 | 1 | sets | one set per speed for all chips; from the DRAM's own menu; published before the judged run | - | proposed |
 | SET-06 | DQ pattern length | ≥ 1000000 | ≥ 1000000 | UI | pseudo-random; all other DQ and DM of the byte and the nearest lane of the next byte switch too | - | proposed |
 | SET-07 | Bit error rate of the judged eye | ≤ 1e-16 | ≤ 1e-16 | ratio | extrapolated with the dual-Dirac method; the mask's own rate | - | proposed |
-| SET-08-2400, SET-08-3200 | Transmit uncertainty DQ to DQS added to every eye | ≤ 0.1 | ≤ 0.1 | UI | peak to peak at the rate of SET-07 | - | proposed |
+| SET-08-2400, SET-08-3200 | Transmit uncertainty DQ to DQS added to every eye | ≤ 0.1 | ≤ 0.1 | UI | peak to peak at the rate of SET-07; our judgement, no source | - | proposed |
 | SET-09-2400, SET-09-3200 | Command rate used for the verdict | 1 | 1 | tCK | 2N is run and reported as well | - | proposed |
 | SET-10 | Command/address pattern length | ≥ 1000000 | ≥ 1000000 | tCK | pseudo-random on every line, a new value each tCK; the lines on both sides switch too | - | proposed |
 
@@ -84,8 +84,9 @@ Write leveling is done by the host. Its range is a property of the host, and no 
 | DQ-07-2400, DQ-07-3200 | Slew rate across the mask | 1.25 to 9 | 1.25 to 9 | V/ns | each of U1..U9; every DQ and DM; at the ball | M8 p. 265-266 | sourced |
 | DQ-08-2400, DQ-08-3200 | Slew rate from mask edge to VIHL(AC) | 0.2*DQ-07 to 9 | 0.2*DQ-07 to 9 | V/ns | each of U1..U9; every DQ and DM; at the ball; minimum is 0.2 times the measured DQ-07 value | M8 p. 265-266 | sourced |
 | DQ-09-2400, DQ-09-3200 | Bit error rate the mask stands for | ≤ 1e-16 | ≤ 1e-16 | ratio | each of U1..U9 | M8 p. 266 | sourced |
+| DQ-12-2400, DQ-12-3200 | Spread between slowest and fastest DQ slew rate, per edge direction | ≤ 1.7 | ≤ 1.7 | V/ns | each of U1..U9; every DQ and DM; at the ball; slew rate as in DQ-07 | M8 p. 266 | sourced |
 | DQ-10-2400, DQ-10-3200 | Eye height for a pass: mask plus 20 mV | ≥ 150 | ≥ 130 | mV | each of U1..U9; every DQ and DM; at the ball | - | proposed |
-| DQ-11-2400, DQ-11-3200 | Eye width for a pass: mask plus 0.05 UI | ≥ 0.25 | ≥ 0.28 | UI | each of U1..U9; every DQ and DM; at the ball | - | proposed |
+| DQ-11-2400, DQ-11-3200 | Eye width for a pass: mask plus 0.05 UI | ≥ 0.25 | ≥ 0.28 | UI | each of U1..U9; every DQ and DM; at the ball; the 0.05 UI is our judgement, no source | - | proposed |
 
 Without write training the mask width grows by 2 × tDQS2DQ (M8 p. 225). We assume a host that trains.
 
@@ -98,6 +99,7 @@ Without write training the mask width grows by 2 × tDQS2DQ (M8 p. 225). We assu
 | DQS-03-2400, DQS-03-3200 | Differential slew rate | 3 to 18 | 2.5 to 18 | V/ns | each of U1..U9; at the ball | M8 p. 280 / 281 | sourced |
 | DQS-04-2400, DQS-04-3200 | Crossing point ratio VIX_DQS | ≤ 25 | ≤ 25 | % | each of U1..U9; at the ball | M8 p. 279 | sourced |
 | DQS-05-2400, DQS-05-3200 | Middle of DQS to the DQ mask centre | ≤ 50 | ≤ 50 | mV | each of U1..U9; at the ball; smaller of 50 mV and the minimum of DQS-02, which is 50 mV at both speeds | M8 p. 279-280 | sourced |
+| DQS-06-2400, DQS-06-3200 | tDQSH, tDQSL: high and low pulse width | 0.46 to 0.54 | 0.46 to 0.54 | tCK | each of U1..U9; at the ball | M8 p. 363 / 376 | sourced |
 
 ## Clock
 
@@ -110,7 +112,11 @@ Without write training the mask width grows by 2 × tDQS2DQ (M8 p. 225). We assu
 | CK-04-3200 | tDVAC: time beyond the differential AC level of 180 mV | - | none | ps | each of U1..U9; at the ball; no public number (M8 p. 273 prints TBD); publish the value, no verdict | - | proposed |
 | CK-05-2400, CK-05-3200 | Crossing point from VDD/2, full swing | ±120 | ±110 | mV | each of U1..U9; at the ball; VSEH at least 145 mV above VDD/2 | M8 p. 276 | sourced |
 | CK-06-3200 | Crossing point from VDD/2, full swing | - | ±110 | mV | each of U1..U9; at the ball; VSEH at least 135 mV above VDD/2 (Micron prints 145 mV) | I8 p. 214 | sourced |
+| CK-08-2400, CK-08-3200 | tCH, tCL: high and low pulse width, average | 0.48 to 0.52 | 0.48 to 0.52 | tCK | each of U1..U9; at the ball; host clock and module together | M8 p. 361 / 374 | sourced |
+| CK-09-2400, CK-09-3200 | tCH, tCL: high and low pulse width, any single pulse | ≥ 0.45 | ≥ 0.45 | tCK | each of U1..U9; at the ball; host clock and module together | M8 p. 361 / 374 | sourced |
 | CK-07-2400, CK-07-3200 | Crossing point, rule to apply | ±120 | ±110 | mV | each of U1..U9; at the ball; 2400: smaller of 120 mV and swing-25 mV; 3200: smaller of 110 mV and swing-30 mV; swing = VSEH-VDD/2 | - | proposed |
+
+**Left out on purpose:** tERR over several cycles, jitter while the DLL locks at 2400, write preamble and postamble (tWPRE, tWPST), the values for the 2 tCK preamble, and the DRAM's own output times to the clock (tDQSCK, tLZ, tHZ). The host or the DRAM makes them, not the board. We assume the 1 tCK preamble.
 
 ## Command, address and control
 
@@ -176,7 +182,7 @@ VREFDQ is made inside the chip. Micron says its numbers on p. 258 are estimates 
 | RD-04-2400, RD-04-3200 | Single-ended output slew rate | 4 to 9 | 4 to 9 | V/ns | DRAM output into its reference load; simulation input, not a judgement of the board; 12 V/ns in two cases on the page | M8 p. 286 | sourced |
 | RD-05-2400, RD-05-3200 | Differential output slew rate | 8 to 18 | 8 to 18 | V/ns | DRAM output into its reference load; simulation input, not a judgement of the board | M8 p. 288 | sourced |
 | RD-06-2400, RD-06-3200 | Read eye height at the controller end | ≥ 150 | ≥ 130 | mV | every DQ of each of U1..U9 | - | proposed |
-| RD-07-2400, RD-07-3200 | Read eye width at the controller end, DRAM output loss already taken off | ≥ 0.25 | ≥ 0.28 | UI | every DQ of each of U1..U9 | - | proposed |
+| RD-07-2400, RD-07-3200 | Read eye width at the controller end, DRAM output loss already taken off | ≥ 0.25 | ≥ 0.28 | UI | every DQ of each of U1..U9; holds the 0.05 UI of DQ-11, our judgement, no source | - | proposed |
 
 ## Jitter
 
@@ -220,9 +226,9 @@ The makers draw the line between DC and AC at different places: 250 kHz in M8 p.
 | Id | Quantity | 2400 | 3200 | Unit | Condition | Source | Status |
 |---|---|---|---|---|---|---|---|
 | PDN-01-2400, PDN-01-3200 | VDD/VDDQ current step, nine chips | ≥ 3.38 | ≥ 4.25 | A | write burst minus standby plus data termination, highest public data sheet; 3200 extrapolated; the supply must carry at least this | - | proposed |
-| PDN-02-2400, PDN-02-3200 | VDD/VDDQ impedance seen from all nine chips together | ≤ 8.9 | ≤ 7.1 | mohm | 250 kHz to 50 MHz | - | proposed |
-| PDN-03-2400, PDN-03-3200 | VDD/VDDQ impedance seen from one chip | ≤ 80 | ≤ 64 | mohm | each of U1..U9; 250 kHz to 50 MHz | - | proposed |
-| PDN-04 | VPP impedance seen from all nine chips together | ≤ 160 | ≤ 160 | mohm | 250 kHz to 50 MHz | - | proposed |
+| PDN-02-2400, PDN-02-3200 | VDD/VDDQ impedance seen from all nine chips together | ≤ 8.9 | ≤ 7.1 | mohm | 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source | - | proposed |
+| PDN-03-2400, PDN-03-3200 | VDD/VDDQ impedance seen from one chip | ≤ 80 | ≤ 64 | mohm | each of U1..U9; 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source | - | proposed |
+| PDN-04 | VPP impedance seen from all nine chips together | ≤ 160 | ≤ 160 | mohm | 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source | - | proposed |
 
 ## Temperature and refresh
 
@@ -267,6 +273,7 @@ Time units: at 2400 tCK = 833.3 ps and UI = 416.7 ps. At 3200 tCK = 625 ps and U
 **Loaded impedance.** Chips hanging on a trace lower its impedance: Z = Z0 / √(1 + C / (c0 × p)). Here c0 is the trace capacitance per mm (delay / Z0), C is the load of one chip and p is the distance between chips.
 
 - Load: up to 0.7 pF in the die (M8 p. 304, DDR4-2400) plus about 0.4 pF in the package (27 ps / 70 ohm, middle of the ranges in M8 p. 301), together 1.1 pF.
+- This mixes two speeds: 0.7 pF is the 2400 maximum, 27 ps the middle of the 3200 range (14-40 ps). For 3200 it is conservative. With 3200 values only, the die has at most 0.55 pF, the load is 0.94 pF and command/address comes to 39.7 ohm instead of 38.5. With 2400 values only (14-45 ps) the load is 1.12 pF and the result 38.3 ohm. The clock has the same 0.7 pF and 14-42 ps at both speeds, so its result doesn't change.
 - Distance: 12 mm, our assumption for nine chips in a row.
 - Command/address at 50 ohm: c0 × p = 6.67 / 50 × 12 = 1.60 pF, so Z = 50 / √(1 + 1.1 / 1.60) = 38.5 ohm.
 - Clock at 90 ohm differential, 45 ohm per side: 6.67 / 45 × 12 = 1.78 pF, so Z = 45 / √(1 + 1.1 / 1.78) = 35.4 ohm per side, 71 ohm differential.
@@ -304,7 +311,7 @@ While writing, the chip's data termination also draws from VDDQ. We add that cur
 
 **Test time and bit error rate.** With no error in N bits, the error rate is below 3 / N with 95 % confidence. DDR4-2400 on 64 lines moves 153.6 Gbit/s. We assume the test keeps the bus busy half the time: 76.8 Gbit/s. To show 1e-16 we need 3e16 bits, which is 108.5 hours. Three modules for 96 hours each give 288 hours, 8.0e16 bits, and a bound of 3.8e-17 over all lines and modules together. This does not show 1e-16 for one single line.
 
-**Modules and starts.** Three good modules out of three only show that fewer than 63 % of such modules are bad (1 − 0.05^(1/3), 95 % confidence). 150 good starts out of 150 show a failure rate below 2 % (3 / 150).
+**Modules and starts.** Three good modules out of three only show that at most 63.2 % of such modules are bad (1 − 0.05^(1/3) = 0.632, 95 % confidence). 150 good starts out of 150 show a failure rate below 2 % (3 / 150).
 
 ## Proposed, waiting for a decision
 
@@ -314,36 +321,36 @@ What the guides say:
 
 | Guide | About | Impedance, single / differential | DQ to DQS | Pair | Command/address to CK |
 |---|---|---|---|---|---|
-| AMD UG583 v1.29 | FPGA main board | 39-50 / 76-90 ohm, ±10 % | ±10 ps | 2 ps | ±8 ps |
+| AMD UG583 v1.29 | FPGA main board | 39-50 / 66-95 ohm, mostly with ±10 % | ±10 ps | 2 ps | ±8 ps |
 | TI SPRAD06C p. 5, 12, 19-21 | processor board, up to 1600 MT/s | 40 / 80 ohm, ±10 % | 2 ps | 0.4 ps (CK total 0.8 ps) | 4 ps |
 | Winbond DDR4 layout guide p. 7, 12-13 | one controller, one x16 chip, example at 3200 | 50-60 / 100-120 ohm, ±10 % | ±10 ps | 1 ps | ±25 ps |
 
 ### Simulation setup
 
 - **SET-01** The easiest honest case: one module alone. Two modules on a channel are not claimed.
-- **SET-02** UG583 allows about 1017 ps for data in total and 1211 ps for command/address to the first chip. Less our module limits (250 and 500 ps), about 700 ps is left for the main board. 200 ps stands for a socket close to the processor and is a judgement.
+- **SET-02** Both ends are a judgement. 200 ps (30 mm) stands for a socket close to the processor, 700 ps (105 mm) for one far away. UG583 lets an FPGA board be longer: 1017 ps for data and 1212 ps (x1) or 1296 ps (x2) for command/address. We read those as the length up to the socket. So a pass here says nothing about boards longer than 700 ps.
 - **SET-03** Three chip corners, three board corners and two main-board traces: 18 runs. ±10 % is the tolerance of all three guides.
 - **SET-04** The ninth chip changes the load on the bus, so both builds are separate designs.
 - **SET-05** Real hosts choose these settings by training. One published set stops a different setting being picked for each failing chip.
 - **SET-06, SET-10** One million bits is a judgement: long enough for the slow part of the signal. The rest is extrapolated.
 - **SET-07** The rate Micron and ISSI name for the mask. ISSI p. 273 names the dual-Dirac method.
-- **SET-08** No public number for a desktop host. 0.10 UI is a judgement.
+- **SET-08** No public number for a desktop host. **0.10 UI rests on judgement alone.**
 - **SET-09** 1N is harder than 2N. A module that passes 1N is not tied to one host setting. Nine loads at 3200 may fail it. Then the failure is published and the question comes back.
 
 ### Impedance
 
-- **IMP-01, IMP-02, IMP-03, IMP-05** 40 and 80 ohm are TI's values and lie close to UG583's main section (39 and 76 ohm). Winbond's 50-60 ohm is for one chip without a socket.
+- **IMP-01, IMP-02, IMP-03, IMP-05** 40 and 80 ohm are TI's values and lie close to UG583's main section for chips on the board (39 ohm, and 76 ohm for DQS and CK). Towards a socket UG583 uses 66 ohm for DQS. Winbond's 50-60 ohm is for one chip without a socket.
 - **IMP-04, IMP-06** 45-55 and 81-99 ohm come from the loading arithmetic above. UG583 also uses 90 ohm for the clock between chips, against 76 ohm before them. We saw no such pair of numbers for command/address.
 - **IMP-07** UG583 allows 0.1 inch for the narrow part under a chip: 2.5 mm, 17 ps.
 
 ### Delay matching and length
 
-- **DLY-01** Half of the ±10 ps that UG583 and Winbond give for a whole path. The main board needs the other half.
+- **DLY-01** Half of the ±10 ps that UG583 and Winbond give for the whole path to a chip on the board. The main board needs the other half. UG583 also gives ±10 ps for boards with a socket. A main board that uses all of it, plus our ±5 ps, comes to ±15 ps.
 - **DLY-02, DLY-03** Winbond's value. TI asks for less, UG583 allows 2 ps.
 - **DLY-04** Half of UG583's ±8 ps, for the same reason as DLY-01. TI gives 4 ps for the whole path.
 - **DLY-05** UG583 allows the clock to arrive −149 to 1796 ps after DQS, and ±150 ps on the main board up to the socket. That leaves 1 to 1646 ps. We take 0 to 1500 ps.
 - **DLY-06** TI p. 21 says matching between bytes is neither needed nor recommended. The values are still published.
-- **DLY-07** Chips stand close to the edge. A quarter of UG583's 1017 ps is enough.
+- **DLY-07** Chips stand close to the edge. A quarter of the 1017 ps that UG583 allows for data is enough.
 - **DLY-08** TI's 500 ps for the same section.
 - **DLY-09** TI's 125 ps. UG583's 0.75 inch is 127 ps.
 - **DLY-10** TI's 17 ps. UG583's 0.1 inch is also 17 ps.
@@ -351,7 +358,7 @@ What the guides say:
 
 ### Margins
 
-- **DQ-10, DQ-11** The model is never exact, so a pass needs more than the bare mask. Height: VREFDQ moves in steps of up to 0.8 % of VDDQ (half a step is 4.8 mV) and is set to ±0.15 % (1.8 mV). That is 6.6 mV on each side, 13 mV in all. We round up to 20 mV. Width: 0.05 UI is a judgement.
+- **DQ-10, DQ-11** The model is never exact, so a pass needs more than the bare mask. Height: VREFDQ moves in steps of up to 0.8 % of VDDQ (half a step is 4.8 mV) and is set to ±0.15 % (1.8 mV). That is 6.6 mV on each side, 13 mV in all. We round up to 20 mV. Width: **0.05 UI rests on judgement alone.**
 - **CK-04-3200** The sheet gives the time only for the 200 mV level of the slower speeds. We publish the value and give no verdict, because any number would be invented.
 - **CK-07** Micron and ISSI differ at 3200 (CK-05, CK-06). The rule takes the stricter result everywhere.
 - **CA-08** The same idea as DQ-11. The host can move the clock for the whole module but not for one chip, so all chips are judged with one clock phase.
@@ -366,7 +373,7 @@ What the guides say:
 - **PWR-14** No source for VTT noise. 20 mV is the extra room MU p. 14 gives VTT beyond VREFCA.
 - **PWR-15** No source for VDDSPD noise.
 - **PDN-01** The highest public current, so that any chip that fits the footprint may be used, plus the data termination. IDD is an average over time. Using it as a step is an assumption.
-- **PDN-02 to PDN-04** Budget divided by step. 250 kHz is Micron's line between DC and noise. Above about 50 MHz the package and the die decide, not the board. 50 MHz is a judgement.
+- **PDN-02 to PDN-04** Budget divided by step. 250 kHz is Micron's line between DC and noise. We expect the package and the die to decide above about 50 MHz, not the board. **50 MHz rests on judgement alone.**
 
 ### Temperature and tests
 
@@ -401,12 +408,12 @@ All were opened on or before 1 January 2027. Page numbers are the printed ones.
 | I8 | ISSI, IS43/46QR81024A, IS43/46QR16512A, Rev. J 03/23/2026 | [ISSI](https://www.issi.com/WW/pdf/43-46QR81024A-16512A.pdf) | 1045851988afdcd0 |
 | MU | Micron, 4GB (x64, SR) 288-Pin DDR4 UDIMM, Rev. D 10/18 | [Advantech](https://advdownload.advantech.com/productfile/PIS/96D4-4G3200NN-MI/Product%20-%20Datasheet/96D4-4G3200NN-MI_datasheet20190507191713.pdf) | 55f8a060269f6ab1 |
 | HU | SK hynix, 288-pin DDR4 UDIMM based on 8Gb D-die, Rev. 1.3 Jan. 2020 | [Sourcengine](https://assets.sourcengine.com/datasheets/7e3f2db7-98b9-53cd-99d0-e35bb3c9f247.pdf) | 88af916b4e844725 |
-| | Micron, 16Gb: x4, x8, x16 DDR4 SDRAM, Rev. H 8/2021 | 16gb_ddr4_dram.pdf | e47c5421e1a8417e |
+| | Micron, 16Gb: x4, x8, x16 DDR4 SDRAM, Rev. H 8/2021 | [DigiKey](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8827/16gb-ddr4-sdram.pdf) | e47c5421e1a8417e |
 | | Nanya, DDR4 8Gb C-die, Version 2.8 03/2025 (used only to compare currents) | [UTTC](https://uttc.com.tw/wp-content/uploads/2025/12/8Gb_DDR4_C_Die_component_Datasheet.pdf) | c1058fda641b4d55 |
 | | Samsung, 288-pin ECC UDIMM based on 8Gb B-die, Rev. 1.1 Apr. 2018 | [Samsung](https://download.semiconductor.samsung.com/resources/data-sheet/ECC_DDR4_8Gb_B_die_Unbuffered_DIMM_Rev1.1_Apr.18.pdf) | f1e0128acdb19d9c |
 | | TI, AM62x, AM62Lx DDR Board Design and Layout Guidelines, SPRAD06C, March 2025 | [TI](https://www.ti.com/lit/pdf/sprad06) | cfb8615c463d79ce |
 | | Winbond, DDR4 PCB Layout Guide, rev. 1.0, 8 Oct. 2019 | [Winbond](https://www.winbond.com/resource-files/Winbond%20DDR4%20Layout%20Guide%20ver%201_0.pdf) | 4bf4b12d4522e402 |
-| | AMD, UG583 UltraScale Architecture PCB Design, v1.29, 23 Dec. 2025. Headings "DDR4 SDRAM Data Signals Point-to-Point", "DDR4 SDRAM Clock Fly-By and Clamshell Termination", "DDR4 SDRAM Routing Constraints", "DDR4 UDIMM/RDIMM/SODIMM/LRDIMM Routing Constraints" | docs.amd.com | web page |
+| | AMD, UG583 UltraScale Architecture PCB Design, v1.29, 23 Dec. 2025 | [data signals, chips on the board](https://docs.amd.com/r/en-US/ug583-ultrascale-pcb-design/DDR4-SDRAM-Data-Signals-Point-to-Point-for-Fly-by-and-Clamshell-Configurations), [clock](https://docs.amd.com/r/en-US/ug583-ultrascale-pcb-design/DDR4-SDRAM-Clock-Fly-By-and-Clamshell-Termination), [routing limits, chips on the board](https://docs.amd.com/r/en-US/ug583-ultrascale-pcb-design/DDR4-SDRAM-Routing-Constraints), [routing limits, DIMM](https://docs.amd.com/r/en-US/ug583-ultrascale-pcb-design/DDR4-UDIMM/RDIMM/SODIMM/LRDIMM-Routing-Constraints), [data signals, DIMM](https://docs.amd.com/r/en-US/ug583-ultrascale-pcb-design/DDR3/DDR4-DIMM-Data-DQ-and-DQS-Routing) (the pages need JavaScript) | web page |
 | | PassMark, MemTest86, "Execution Time" | [memtest86.com](https://www.memtest86.com/tech_execution-time.html) | web page |
 | | Memtest86+, README | [GitHub](https://raw.githubusercontent.com/memtest86plus/memtest86plus/main/README.md) | web page |
 | | Advantech, SQRAM product page | [Advantech](https://www.advantech.com/en/embedded-boards-design-in-services/ssd-dram/sq-ram) | web page |
