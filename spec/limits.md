@@ -11,7 +11,7 @@ The same rows are in [limits.csv](limits.csv): 244 rows, of which 159 are source
 |---|---|
 | sourced | The page we opened gives this number for this quantity and this speed. |
 | derived | Calculated from sourced numbers. The arithmetic is below. |
-| proposed | No public source gives it for a module. The source column says if the owner has accepted it or if it **waits for a decision**. Accepted means decided, not proven. |
+| proposed | No public source gives it for a module. The owner accepted all of them on 1 January 2027. Accepted means decided, not proven. |
 
 Short names of the sources: **M8** Micron 8Gb chip, **I8** ISSI 8Gb chip, **N8** Nanya 8Gb chip, **MU** Micron 4GB UDIMM, **HU** SK hynix UDIMM. The full list is at the end. Where one value is given for both speeds, it is the same for both.
 
@@ -25,17 +25,17 @@ Short names of the sources: **M8** Micron 8Gb chip, **I8** ISSI 8Gb chip, **N8**
 
 | Id | Quantity | 2400 | 3200 | Unit | Condition | Source | Status |
 |---|---|---|---|---|---|---|---|
-| SET-01 | Modules in the simulated channel | 1 | 1 | modules | this module alone on the channel | Waits for a decision | proposed |
-| SET-02 | Main-board trace, controller to socket | 200 to 700 | 200 to 700 | ps | run both ends of the range; socket model included; every signal group; our judgement, no source | Waits for a decision | proposed |
-| SET-03 | Corner runs per speed and build | ≥ 18 | ≥ 18 | runs | chip model of the simulated chip (Winbond W664GG8RB-06) slow/typical/fast (1.14/1.20/1.26 V; 85/25/0 degC case) times board impedance -10/0/+10 % times both traces of SET-02 | Waits for a decision | proposed |
-| SET-04 | Builds that must pass | 2 | 2 | builds | with and without U9: the fly-by load differs | Waits for a decision | proposed |
-| SET-05 | Driver and termination settings | 1 | 1 | sets | one set per speed for all chips; from the DRAM's own menu; published before the judged run | Waits for a decision | proposed |
-| SET-06 | DQ pattern length | ≥ 1000000 | ≥ 1000000 | UI | pseudo-random; all other DQ and DM of the byte and the nearest lane of the next byte switch too | Waits for a decision | proposed |
-| SET-07 | Bit error rate of the judged eye | ≤ 1e-16 | ≤ 1e-16 | ratio | extrapolated with the dual-Dirac method; the mask's own rate | Waits for a decision | proposed |
-| SET-08-2400, SET-08-3200 | Transmit uncertainty DQ to DQS added to every eye | ≤ 0.1 | ≤ 0.1 | UI | peak to peak at the rate of SET-07; our judgement, no source | Waits for a decision | proposed |
-| SET-09-2400, SET-09-3200 | Command rate used for the verdict | 1 | 1 | tCK | 2N is run and reported as well | Waits for a decision | proposed |
-| SET-10 | Command/address pattern length | ≥ 1000000 | ≥ 1000000 | tCK | pseudo-random on every line, a new value each tCK; the lines on both sides switch too | Waits for a decision | proposed |
-| SET-11 | Extra corner runs per speed and build, with the build chip's load | ≥ 36 | ≥ 36 | runs | the 18 runs of SET-03 with the pad and package load of the build chip at the low end, and again at the high end; the same replaced value in all three model corners; they count for the verdict like SET-03 | Waits for a decision | proposed |
+| SET-01 | Modules in the simulated channel | 1 | 1 | modules | this module alone on the channel | Accepted by the owner, 1 January 2027 | proposed |
+| SET-02 | Main-board trace, controller to socket | 200 to 700 | 200 to 700 | ps | run both ends of the range; socket model included; every signal group; our judgement, no source | Accepted by the owner, 1 January 2027 | proposed |
+| SET-03 | Corner runs per speed and build | ≥ 18 | ≥ 18 | runs | chip model of the simulated chip (Winbond W664GG8RB-06) slow/typical/fast (1.14/1.20/1.26 V; 85/25/0 degC case) times board impedance -10/0/+10 % times both traces of SET-02 | Accepted by the owner, 1 January 2027 | proposed |
+| SET-04 | Builds that must pass | 2 | 2 | builds | with and without U9: the fly-by load differs | Accepted by the owner, 1 January 2027 | proposed |
+| SET-05 | Driver and termination settings | 1 | 1 | sets | one set per speed for all chips; from the DRAM's own menu; published before the judged run | Accepted by the owner, 1 January 2027 | proposed |
+| SET-06 | DQ pattern length | ≥ 1000000 | ≥ 1000000 | UI | pseudo-random; all other DQ and DM of the byte and the nearest lane of the next byte switch too | Accepted by the owner, 1 January 2027 | proposed |
+| SET-07 | Bit error rate of the judged eye | ≤ 1e-16 | ≤ 1e-16 | ratio | extrapolated with the dual-Dirac method; the mask's own rate | Accepted by the owner, 1 January 2027 | proposed |
+| SET-08-2400, SET-08-3200 | Transmit uncertainty DQ to DQS added to every eye | ≤ 0.1 | ≤ 0.1 | UI | peak to peak at the rate of SET-07; our judgement, no source | Accepted by the owner, 1 January 2027 | proposed |
+| SET-09-2400, SET-09-3200 | Command rate used for the verdict | 1 | 1 | tCK | 2N is run and reported as well | Accepted by the owner, 1 January 2027 | proposed |
+| SET-10 | Command/address pattern length | ≥ 1000000 | ≥ 1000000 | tCK | pseudo-random on every line, a new value each tCK; the lines on both sides switch too | Accepted by the owner, 1 January 2027 | proposed |
+| SET-11 | Extra corner runs per speed and build, with the build chip's load | ≥ 36 | ≥ 36 | runs | the 18 runs of SET-03 with the pad and package load of the build chip at the low end, and again at the high end; the same replaced value in all three model corners; they count for the verdict like SET-03 | Accepted by the owner, 1 January 2027 | proposed |
 
 ### The simulated chip is not the built chip
 
@@ -99,7 +99,7 @@ Die values of the model are minimum / typical / maximum. Package, low: C = short
 | IMP-04 | Command, address, control: between chips, single-ended | 45 to 55 | 45 to 55 | ohm | module; bare trace without the chip load | Accepted by the owner, 1 January 2027 | proposed |
 | IMP-05 | CK pair: lead-in, differential | 72 to 88 | 72 to 88 | ohm | module; edge to first chip | Accepted by the owner, 1 January 2027 | proposed |
 | IMP-06 | CK pair: between chips, differential | 81 to 99 | 81 to 99 | ohm | module; bare trace without the chip load | Accepted by the owner, 1 January 2027 | proposed |
-| IMP-07 | Length of the narrow part under a chip | ≤ 17 | ≤ 17 | ps | module; may leave its impedance window; 2.5 mm | Waits for a decision | proposed |
+| IMP-07 | Length of the narrow part under a chip | ≤ 17 | ≤ 17 | ps | module; may leave its impedance window; 2.5 mm | Accepted by the owner, 1 January 2027 | proposed |
 
 ## Delay matching and length
 
@@ -111,18 +111,18 @@ Picoseconds decide. Millimetres are only a help, at 6.67 ps/mm (stripline, 169.5
 | DLY-02 | DQS_t to DQS_c | ±1 | ±1 | ps | module share, edge contact to ball, chip package not counted; 0.15 mm | Accepted by the owner, 1 January 2027 | proposed |
 | DLY-03 | CK_t to CK_c at each chip | ±1 | ±1 | ps | module share, edge contact to ball, chip package not counted; 0.15 mm | Accepted by the owner, 1 January 2027 | proposed |
 | DLY-04 | Command, address, control to CK at each chip | ±4 | ±4 | ps | module share, edge contact to ball, chip package not counted; 0.6 mm; every chip is checked alone | Accepted by the owner, 1 January 2027 | proposed |
-| DLY-05 | CK arrival minus DQS arrival at each chip | 0 to 1500 | 0 to 1500 | ps | module share, edge contact to ball, chip package not counted; DQS and CK entering the edge together | Waits for a decision | proposed |
-| DLY-06 | Byte to byte | none | none | ps | no limit of its own: each byte is trained alone and DLY-05 bounds it | Waits for a decision | proposed |
-| DLY-07 | DQ and DQS, edge to ball | ≤ 250 | ≤ 250 | ps | module; 37.5 mm | Waits for a decision | proposed |
-| DLY-08 | Fly-by bus, edge to first chip | ≤ 500 | ≤ 500 | ps | module; 75 mm | Waits for a decision | proposed |
-| DLY-09 | Fly-by bus, chip to next chip | ≤ 125 | ≤ 125 | ps | module; 18.7 mm | Waits for a decision | proposed |
-| DLY-10 | Stub from the fly-by trace to a ball, via included | ≤ 17 | ≤ 17 | ps | module; 2.5 mm | Waits for a decision | proposed |
-| DLY-11 | Last chip to termination resistor | ≤ 125 | ≤ 125 | ps | module; 18.7 mm | Waits for a decision | proposed |
+| DLY-05 | CK arrival minus DQS arrival at each chip | 0 to 1500 | 0 to 1500 | ps | module share, edge contact to ball, chip package not counted; DQS and CK entering the edge together | Accepted by the owner, 1 January 2027 | proposed |
+| DLY-06 | Byte to byte | none | none | ps | no limit of its own: each byte is trained alone and DLY-05 bounds it | Accepted by the owner, 1 January 2027 | proposed |
+| DLY-07 | DQ and DQS, edge to ball | ≤ 250 | ≤ 250 | ps | module; 37.5 mm | Accepted by the owner, 1 January 2027 | proposed |
+| DLY-08 | Fly-by bus, edge to first chip | ≤ 500 | ≤ 500 | ps | module; 75 mm | Accepted by the owner, 1 January 2027 | proposed |
+| DLY-09 | Fly-by bus, chip to next chip | ≤ 125 | ≤ 125 | ps | module; 18.7 mm | Accepted by the owner, 1 January 2027 | proposed |
+| DLY-10 | Stub from the fly-by trace to a ball, via included | ≤ 17 | ≤ 17 | ps | module; 2.5 mm | Accepted by the owner, 1 January 2027 | proposed |
+| DLY-11 | Last chip to termination resistor | ≤ 125 | ≤ 125 | ps | module; 18.7 mm | Accepted by the owner, 1 January 2027 | proposed |
 | DLY-12-2400, DLY-12-3200 | tDQSS: DQS rising edge to CK rising edge, 1 tCK preamble | ±0.27 | ±0.27 | tCK | each of U1..U9; after write leveling | M8 p. 363 / 376 | sourced |
 | DLY-13-2400, DLY-13-3200 | tDSS, tDSH: DQS falling edge to CK, setup and hold | ≥ 0.18 | ≥ 0.18 | tCK | each of U1..U9; after write leveling | M8 p. 363 / 376 | sourced |
 | DLY-14-2400, DLY-14-3200 | tWLS, tWLH: write leveling setup and hold | ≥ 0.13 | ≥ 0.13 | tCK | each of U1..U9 | M8 p. 371 / 384 | sourced |
 
-Write leveling is done by the host. Its range is a property of the host, and no DRAM sheet gives it. DLY-05 is our proposal for what the module may ask of it.
+Write leveling is done by the host. Its range is a property of the host, and no DRAM sheet gives it. DLY-05 is our number for what the module may ask of it. The owner accepted it.
 
 ## DQ and DM, write
 
@@ -162,12 +162,12 @@ Without write training the mask width grows by 2 × tDQS2DQ (M8 p. 225). We assu
 | CK-02-2400, CK-02-3200 | Differential AC level, high and low (absolute value) | ≥ 200 | ≥ 180 | mV | each of U1..U9; at the ball | Arithmetic | derived |
 | CK-03-2400, CK-03-3200 | Single-ended VSEH above and VSEL below VDD/2 | ≥ 95 | ≥ 85 | mV | each of U1..U9; at the ball | M8 p. 274 | sourced |
 | CK-04-2400 | tDVAC: time beyond the differential AC level of 200 mV | ≥ 120 | - | ps | each of U1..U9; at the ball; 120 ps covers every slew rate; the sheet allows less at lower ones, 80 ps up to 1 V/ns | M8 p. 273 | sourced |
-| CK-04-3200 | tDVAC: time beyond the differential AC level of 180 mV | - | none | ps | each of U1..U9; at the ball; no public number (M8 p. 273 prints TBD); publish the value, no verdict | Waits for a decision | proposed |
+| CK-04-3200 | tDVAC: time beyond the differential AC level of 180 mV | - | none | ps | each of U1..U9; at the ball; no public number (M8 p. 273 prints TBD); publish the value, no verdict | Accepted by the owner, 1 January 2027 | proposed |
 | CK-05-2400, CK-05-3200 | Crossing point from VDD/2, full swing | ±120 | ±110 | mV | each of U1..U9; at the ball; VSEH at least 145 mV above VDD/2 | M8 p. 276 | sourced |
 | CK-06-3200 | Crossing point from VDD/2, full swing | - | ±110 | mV | each of U1..U9; at the ball; VSEH at least 135 mV above VDD/2 (Micron prints 145 mV) | I8 p. 214 | sourced |
 | CK-08-2400, CK-08-3200 | tCH, tCL: high and low pulse width, average | 0.48 to 0.52 | 0.48 to 0.52 | tCK | each of U1..U9; at the ball; host clock and module together | M8 p. 361 / 374 | sourced |
 | CK-09-2400, CK-09-3200 | tCH, tCL: high and low pulse width, any single pulse | ≥ 0.45 | ≥ 0.45 | tCK | each of U1..U9; at the ball; host clock and module together | M8 p. 361 / 374 | sourced |
-| CK-07-2400, CK-07-3200 | Crossing point, rule to apply | ±120 | ±110 | mV | each of U1..U9; at the ball; 2400: smaller of 120 mV and swing-25 mV; 3200: smaller of 110 mV and swing-30 mV; swing = VSEH-VDD/2 | Waits for a decision | proposed |
+| CK-07-2400, CK-07-3200 | Crossing point, rule to apply | ±120 | ±110 | mV | each of U1..U9; at the ball; 2400: smaller of 120 mV and swing-25 mV; 3200: smaller of 110 mV and swing-30 mV; swing = VSEH-VDD/2 | Accepted by the owner, 1 January 2027 | proposed |
 
 **Left out on purpose:** tERR over several cycles, jitter while the DLL locks at 2400, write preamble and postamble (tWPRE, tWPST), the values for the 2 tCK preamble, and the DRAM's own output times to the clock (tDQSCK, tLZ, tHZ). The host or the DRAM makes them, not the board. We assume the 1 tCK preamble.
 
@@ -182,7 +182,7 @@ Without write training the mask width grows by 2 × tDQS2DQ (M8 p. 225). We assu
 | CA-05-2400, CA-05-3200 | tIS and tIH measured at VREFCA | ≥ 162 | ≥ 130 | ps | each of U1..U9; at the ball; at 1 V/ns and CK at 2 V/ns; the same demand as CA-03 and CA-04, not a second verdict | M8 p. 364 / 377 | sourced |
 | CA-06-2400, CA-06-3200 | tIPW: pulse width | ≥ 410 | ≥ 340 | ps | each of U1..U9; at the ball | M8 p. 364 / 377 | sourced |
 | CA-07-2400, CA-07-3200 | Slew rate | 1 to 7 | 1 to 7 | V/ns | each of U1..U9; at the ball | M8 p. 261 | sourced |
-| CA-08-2400, CA-08-3200 | Setup and hold margin left after CA-03 and CA-04 | ≥ 16.7 | ≥ 12.5 | ps | each of U1..U9; at the ball; one clock phase for the whole module; 0.02 tCK | Waits for a decision | proposed |
+| CA-08-2400, CA-08-3200 | Setup and hold margin left after CA-03 and CA-04 | ≥ 16.7 | ≥ 12.5 | ps | each of U1..U9; at the ball; one clock phase for the whole module; 0.02 tCK | Accepted by the owner, 1 January 2027 | proposed |
 
 The base values hold for 1 V/ns on the signal and 2 V/ns on the clock. For other slew rates use the correction tables in the sheet (M8 p. 262-264). We don't copy them here.
 
@@ -246,7 +246,7 @@ VREFDQ is made inside the chip. Micron says its numbers on p. 258 are estimates 
 | JIT-03-2400, JIT-03-3200 | Cycle to cycle jitter, total | ≤ 83 | ≤ 62 | ps | host clock; simulation input, not a judgement of the module | M8 p. 361 / 374 | sourced |
 | JIT-04-3200 | Cycle to cycle jitter while the DLL locks | - | ≤ 62 | ps | host clock; simulation input, not a judgement of the module | M8 p. 374 | sourced |
 | JIT-05-3200 | Cycle to cycle jitter while the DLL locks | - | ≤ 50 | ps | host clock; simulation input, not a judgement of the module; differs from JIT-04 | I8 p. 264 | sourced |
-| JIT-06-2400, JIT-06-3200 | Jitter put on the clock in every command/address run | ±42 | ±32 | ps | total period jitter of JIT-01 | Waits for a decision | proposed |
+| JIT-06-2400, JIT-06-3200 | Jitter put on the clock in every command/address run | ±42 | ±32 | ps | total period jitter of JIT-01 | Accepted by the owner, 1 January 2027 | proposed |
 
 ## Supply voltage and noise
 
@@ -260,44 +260,44 @@ VREFDQ is made inside the chip. Micron says its numbers on p. 258 are estimates 
 | PWR-06 | VTT, upper limit | ≤ 0.51*VDD+0.020 | ≤ 0.51*VDD+0.020 | V | module; DC; 0.632 V at VDD = 1.2 V | MU p. 14 | sourced |
 | PWR-07 | VTT current | ±750 | ±750 | mA | module | MU p. 14 | sourced |
 | PWR-08 | VDDSPD | 2.25 to 3.6 | 2.25 to 3.6 | V | module | HU p. 3 | sourced |
-| PWR-09 | VDD/VDDQ: host share, slow error at the edge | ±18 | ±18 | mV | assumed, not controlled by the module; 1.5 % | Waits for a decision | proposed |
-| PWR-10 | VDD/VDDQ: DC drop edge to ball, supply and ground added | ≤ 12 | ≤ 12 | mV | each of U1..U9; at the balls; 1 %; at the current of PWR-16 | Waits for a decision | proposed |
-| PWR-11 | VDD/VDDQ: noise above 250 kHz | ±30 | ±30 | mV | each of U1..U9; at the balls | Waits for a decision | proposed |
-| PWR-12 | VPP: DC drop edge to ball | ≤ 12.5 | ≤ 12.5 | mV | each of U1..U9; at the balls; at the current of PWR-17; host share 37.5 mV | Waits for a decision | proposed |
-| PWR-13 | VPP: noise above 250 kHz | ±75 | ±75 | mV | each of U1..U9; at the balls | Waits for a decision | proposed |
-| PWR-14 | VTT noise above 250 kHz | ±20 | ±20 | mV | at the termination resistors | Waits for a decision | proposed |
-| PWR-15 | VDDSPD noise | 2.25 to 3.6 | 2.25 to 3.6 | V | at the SPD device; inside PWR-08, no limit of its own | Waits for a decision | proposed |
-| PWR-16-2400 | VDD/VDDQ load current for PWR-10, nine chips | ≥ 3.27 | - | A | write burst plus half of the data termination; ESMT M16U4G8512A, 2666 column used as the upper value because the sheet has no 2400 column | Waits for a decision | proposed |
+| PWR-09 | VDD/VDDQ: host share, slow error at the edge | ±18 | ±18 | mV | assumed, not controlled by the module; 1.5 % | Accepted by the owner, 1 January 2027 | proposed |
+| PWR-10 | VDD/VDDQ: DC drop edge to ball, supply and ground added | ≤ 12 | ≤ 12 | mV | each of U1..U9; at the balls; 1 %; at the current of PWR-16 | Accepted by the owner, 1 January 2027 | proposed |
+| PWR-11 | VDD/VDDQ: noise above 250 kHz | ±30 | ±30 | mV | each of U1..U9; at the balls | Accepted by the owner, 1 January 2027 | proposed |
+| PWR-12 | VPP: DC drop edge to ball | ≤ 12.5 | ≤ 12.5 | mV | each of U1..U9; at the balls; at the current of PWR-17; host share 37.5 mV | Accepted by the owner, 1 January 2027 | proposed |
+| PWR-13 | VPP: noise above 250 kHz | ±75 | ±75 | mV | each of U1..U9; at the balls | Accepted by the owner, 1 January 2027 | proposed |
+| PWR-14 | VTT noise above 250 kHz | ±20 | ±20 | mV | at the termination resistors | Accepted by the owner, 1 January 2027 | proposed |
+| PWR-15 | VDDSPD noise | 2.25 to 3.6 | 2.25 to 3.6 | V | at the SPD device; inside PWR-08, no limit of its own | Accepted by the owner, 1 January 2027 | proposed |
+| PWR-16-2400 | VDD/VDDQ load current for PWR-10, nine chips | ≥ 3.27 | - | A | write burst plus half of the data termination; ESMT M16U4G8512A, 2666 column used as the upper value because the sheet has no 2400 column | Accepted by the owner, 1 January 2027 | proposed |
 | PWR-16-3200 | VDD/VDDQ load current for PWR-10, nine chips | - | ≥ 3.77 | A | write burst plus half of the data termination; ESMT M16U4G8512A, the hungriest chip that fits 12.1 x 10.1 mm and is rated for 3200 | Accepted by the owner, 1 January 2027 | proposed |
-| PWR-17 | VPP load current for PWR-12, nine chips | ≥ 0.51 | ≥ 0.51 | A | ISSI 8Gb, a chip that no longer fits; value kept until the owner decides | Waits for a decision | proposed |
+| PWR-17 | VPP load current for PWR-12, nine chips | ≥ 0.549 | ≥ 0.549 | A | SK hynix H5AN8G8NDJR, the hungriest fitting chip on VPP; burst refresh, IPP5B 61 mA | Accepted by the owner, 1 January 2027 | proposed |
 
 PWR-03 is not extra room. The noise may use ±60 mV only while the voltage stays inside PWR-01. At 1.20 V the whole room is 60 mV, and it also has to hold the host's error and the drop on the board.
 
-The makers draw the line between DC and AC at different places: 250 kHz in M8 p. 256, a 20 MHz bandwidth in I8 p. 203. We propose 250 kHz, because it counts more as noise.
+The makers draw the line between DC and AC at different places: 250 kHz in M8 p. 256, a 20 MHz bandwidth in I8 p. 203. We take 250 kHz, because it counts more as noise.
 
 ## Target impedance of the supply
 
 | Id | Quantity | 2400 | 3200 | Unit | Condition | Source | Status |
 |---|---|---|---|---|---|---|---|
-| PDN-01-2400 | VDD/VDDQ current step, nine chips | ≥ 2.96 | - | A | write burst minus standby plus data termination; the supply must carry at least this; ESMT M16U4G8512A, 2666 column used as the upper value because the sheet has no 2400 column | Waits for a decision | proposed |
+| PDN-01-2400 | VDD/VDDQ current step, nine chips | ≥ 2.96 | - | A | write burst minus standby plus data termination; the supply must carry at least this; ESMT M16U4G8512A, 2666 column used as the upper value because the sheet has no 2400 column | Accepted by the owner, 1 January 2027 | proposed |
 | PDN-01-3200 | VDD/VDDQ current step, nine chips | - | ≥ 3.4 | A | write burst minus standby plus data termination; the supply must carry at least this; ESMT M16U4G8512A, the hungriest chip that fits 12.1 x 10.1 mm and is rated for 3200 | Accepted by the owner, 1 January 2027 | proposed |
-| PDN-02-2400 | VDD/VDDQ impedance seen from all nine chips together | ≤ 10.1 | - | mohm | module alone, edge open for VDD, main board's supply not part of the limit (our proposal); 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source; the build without U9 must meet the same value (ours); ESMT M16U4G8512A, 2666 column used as the upper value because the sheet has no 2400 column | Waits for a decision | proposed |
-| PDN-02-3200 | VDD/VDDQ impedance seen from all nine chips together | - | ≤ 8.8 | mohm | module alone, edge open for VDD, main board's supply not part of the limit (our proposal); 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source; the build without U9 must meet the same value (ours); ESMT M16U4G8512A, the hungriest chip that fits 12.1 x 10.1 mm and is rated for 3200 | Accepted by the owner, 1 January 2027 | proposed |
-| PDN-03-2400 | VDD/VDDQ impedance seen from one chip | ≤ 91 | - | mohm | each of U1..U9; module alone, edge open for VDD, main board's supply not part of the limit (our proposal); 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source; ESMT M16U4G8512A, 2666 column used as the upper value because the sheet has no 2400 column | Waits for a decision | proposed |
-| PDN-03-3200 | VDD/VDDQ impedance seen from one chip | - | ≤ 79 | mohm | each of U1..U9; module alone, edge open for VDD, main board's supply not part of the limit (our proposal); 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source; ESMT M16U4G8512A, the hungriest chip that fits 12.1 x 10.1 mm and is rated for 3200 | Accepted by the owner, 1 January 2027 | proposed |
-| PDN-04 | VPP impedance seen from all nine chips together | ≤ 160 | ≤ 160 | mohm | 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source; rests on the ISSI 8Gb chip, which no longer fits; value kept until the owner decides | Waits for a decision | proposed |
+| PDN-02-2400 | VDD/VDDQ impedance seen from all nine chips together | ≤ 10.1 | - | mohm | module alone, edge open for VDD, main board's supply not part of the limit; the run with an assumed main board is published as information, without a verdict; 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source; the build without U9 must meet the same value; ESMT M16U4G8512A, 2666 column used as the upper value because the sheet has no 2400 column | Accepted by the owner, 1 January 2027 | proposed |
+| PDN-02-3200 | VDD/VDDQ impedance seen from all nine chips together | - | ≤ 8.8 | mohm | module alone, edge open for VDD, main board's supply not part of the limit; the run with an assumed main board is published as information, without a verdict; 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source; the build without U9 must meet the same value; ESMT M16U4G8512A, the hungriest chip that fits 12.1 x 10.1 mm and is rated for 3200 | Accepted by the owner, 1 January 2027 | proposed |
+| PDN-03-2400 | VDD/VDDQ impedance seen from one chip | ≤ 91 | - | mohm | each of U1..U9; module alone, edge open for VDD, main board's supply not part of the limit; the run with an assumed main board is published as information, without a verdict; 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source; ESMT M16U4G8512A, 2666 column used as the upper value because the sheet has no 2400 column | Accepted by the owner, 1 January 2027 | proposed |
+| PDN-03-3200 | VDD/VDDQ impedance seen from one chip | - | ≤ 79 | mohm | each of U1..U9; module alone, edge open for VDD, main board's supply not part of the limit; the run with an assumed main board is published as information, without a verdict; 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source; ESMT M16U4G8512A, the hungriest chip that fits 12.1 x 10.1 mm and is rated for 3200 | Accepted by the owner, 1 January 2027 | proposed |
+| PDN-04 | VPP impedance seen from all nine chips together | ≤ 144 | ≤ 144 | mohm | 250 kHz to 50 MHz; the 50 MHz end is our judgement, no source; SK hynix H5AN8G8NDJR, burst refresh: IPP5B 61 minus IPP2N 3.2 mA | Accepted by the owner, 1 January 2027 | proposed |
 
-**Is the main board's supply part of PDN-02 and PDN-03? Our proposal: no.** From 250 kHz up, the module must meet them alone. In the simulation the edge contacts are open for VDD, and only the capacitors and copper of the module carry the current. So the result doesn't depend on a main board that we would have to assume. Below 250 kHz the host answers.
+**Is the main board's supply part of PDN-02 and PDN-03? No. The owner accepted this on 1 January 2027.** From 250 kHz up, the module must meet them alone. In the simulation the edge contacts are open for VDD, and only the capacitors and copper of the module carry the current. So the result doesn't depend on a main board that we would have to assume. Below 250 kHz the host answers.
 
-This agrees with the split of the 60 mV: PWR-11 is the module's noise above 250 kHz, PWR-10 the drop on the module, PWR-09 the host's share. One physical reason speaks against it, the third point here. We still recommend it, because every other way needs an invented main board. What it leaves out:
+This agrees with the split of the 60 mV: PWR-11 is the module's noise above 250 kHz, PWR-10 the drop on the module, PWR-09 the host's share. One physical reason speaks against it, the third point here. We still chose it, because every other way needs an invented main board. What it leaves out:
 
 - **Below 250 kHz.** PWR-09 must hold the host's error and also its answer to the module's current step. Even if the step may take the whole 18 mV, the host and the socket need 18 mV / 3.40 A = 5.3 mohm. Nobody on the module can check that.
-- **Long bursts.** This is a limit over frequency, not over time. With the edge really open, 133 uF lose 30 mV in 1.2 us at 3.40 A. So a run over time needs a host.
-- **A resonance between host and module.** The inductance of the socket and the capacitors of the module can ring inside the band. Example with an assumed 0.3 nH and 100 uF: 0.9 MHz. **With a host connected, the impedance at such a point can be higher than with the edge open.** So the open edge is not always the worst case. A second run with an assumed host is published **as information**, without a verdict.
+- **Long bursts.** This is a limit over frequency, not over time. With the edge really open, the printed 187 uF lose 30 mV in 1.6 us at 3.40 A. So a run over time needs a host.
+- **A resonance between host and module.** The inductance of the socket and the capacitors of the module can ring inside the band. Example with an assumed 0.3 nH and 100 uF: 0.9 MHz. **With a host connected, the impedance at such a point can be higher than with the edge open.** So the open edge is not always the worst case. A second run with an assumed main board is always published too, marked **as information**. It gives no pass and no fail.
 
 The build without U9 has a step of 8/9. The same noise would allow 11.4 mohm at 2400 and 9.9 mohm at 3200. We keep the values for nine chips for both builds: one limit, and the stricter one.
 
-Tolerance, DC bias and the other losses of the capacitors are in the check of the start values, [below](#check-of-the-vdd-start-values).
+Tolerance, DC bias and the other losses of the capacitors are in the check of the start values, [below](#check-of-the-capacitor-start-values).
 
 ## Temperature and refresh
 
@@ -307,31 +307,56 @@ Tolerance, DC bias and the other losses of the capacitors are in the check of th
 | TMP-02 | Case temperature, extended | 85 to 95 | 85 to 95 | degC | what such chips allow, only with TMP-04; release B does not claim it, see TMP-05 | MU p. 15 | sourced |
 | TMP-03 | Average refresh interval up to 85 degC | ≤ 7.8 | ≤ 7.8 | us | each DRAM | M8 p. 360 | sourced |
 | TMP-04 | Average refresh interval above 85 up to 95 degC | ≤ 3.9 | ≤ 3.9 | us | each DRAM | M8 p. 360 | sourced |
-| TMP-05 | Highest case temperature claimed for release B | ≤ 85 | ≤ 85 | degC | the simulation and the tests stop here | Waits for a decision | proposed |
+| TMP-05 | Highest case temperature claimed for release B | ≤ 85 | ≤ 85 | degC | the simulation and the tests stop here | Accepted by the owner, 1 January 2027 | proposed |
 
 ## Tests of the built module (release B)
 
 | Id | Quantity | 2400 | 3200 | Unit | Condition | Source | Status |
 |---|---|---|---|---|---|---|---|
-| TST-01 | Modules tested | ≥ 3 | ≥ 3 | modules | release B; all from the published files | Accepted by the owner, 1 January 2027 | proposed |
-| TST-02 | Platforms | ≥ 2 | ≥ 2 | platforms | one Intel and one AMD main board, and with U9 fitted one must report ECC errors (both conditions are ours) | Accepted by the owner, 1 January 2027 | proposed |
-| TST-03 | Hours at room temperature, 1.20 V | ≥ 48 | ≥ 48 | h | each module; split over the platforms; part of the accepted 96 h, the split is ours | Accepted by the owner, 1 January 2027 | proposed |
-| TST-04 | Hours at 80 to 85 degC case, 1.20 V | ≥ 24 | ≥ 24 | h | each module; part of the accepted 96 h, the split is ours; heater with its own over-temperature cut-off, never unattended (our safety judgement); the method must be written down before the test | Accepted by the owner, 1 January 2027 | proposed |
-| TST-05 | Hours at 1.14 V measured on the module | ≥ 12 | ≥ 12 | h | each module; part of the accepted 96 h, the split is ours | Accepted by the owner, 1 January 2027 | proposed |
-| TST-06 | Hours at 1.26 V measured on the module | ≥ 12 | ≥ 12 | h | each module; part of the accepted 96 h, the split is ours | Accepted by the owner, 1 January 2027 | proposed |
-| TST-07 | Full passes of Memtest86+ in every block above | ≥ 4 | ≥ 4 | passes | each module; the longer of hours and passes counts | Waits for a decision | proposed |
-| TST-08 | Errors | 0 | 0 | errors | all modules, TST-03 to TST-07; a corrected ECC error counts (the reference to TST-07 and the ECC rule are ours) | Accepted by the owner, 1 January 2027 | proposed |
-| TST-09 | Cold starts | ≥ 50 | ≥ 50 | starts | each module; power off at least 10 s | Waits for a decision | proposed |
-| TST-10 | Failed or slower starts | 0 | 0 | starts | all modules; a start at another speed counts | Waits for a decision | proposed |
-| TST-11 | Data rate of the test | 2400 | 2400 | MT/s | TST-03 to TST-10; DDR4-3200 runs are published but decide nothing in release B (ours) | Accepted by the owner, 1 January 2027 | proposed |
-| TST-12 | Rowhammer: full runs of Memtest86+ v9.20 test 11 | ≥ 6 | ≥ 6 | runs | each module, TST-13 too; half at room temperature, half at 80 to 85 degC case; DDR4-2400; refresh interval of TMP-03; hot runs with the heater rule of TST-04; one run covers only a sample of the rows, so 0 flips does not prove immunity | Waits for a decision | proposed |
-| TST-13 | Rowhammer: bought modules tested in the same way | ≥ 1 | ≥ 1 | modules | same slot, settings and temperature; same DRAM part if one can be bought | Waits for a decision | proposed |
-| TST-14 | Rowhammer: bit flips | none | none | flips | no limit, and no error in the sense of TST-08; publish the count for every module; flips on a built module and none on the bought one: find the cause before the release | Waits for a decision | proposed |
-| TST-15 | Errors in one full pass of the normal tests right after each Rowhammer run | 0 | 0 | errors | each built module | Waits for a decision | proposed |
-| TST-16 | Cold: case temperature just before a cold start | 0 to 3 | 0 to 3 | degC | coldest and warmest DRAM; power off for at least 1 h in cold dry air; never power a wet board (our safety judgement, see the card) | Waits for a decision | proposed |
-| TST-17 | Cold: starts | ≥ 10 | ≥ 10 | starts | each module; each one from TST-16 | Waits for a decision | proposed |
-| TST-18 | Cold: hours of Memtest86+ in air of 0 to 3 degC, 1.20 V | ≥ 12 | ≥ 12 | h | each module; DDR4-2400; at least 4 full passes; starts with a cold start; case temperature is logged; safety rules of the card | Waits for a decision | proposed |
-| TST-19 | Cold: errors, failed and slower starts | 0 | 0 | events | all modules; counts only if the bought module passes in the same setup | Waits for a decision | proposed |
+| TST-01 | Modules tested | ≥ 3 | ≥ 3 | modules | release B; all from the published files; static-discharge rules of limits.md for every handling | Accepted by the owner, 1 January 2027 | proposed |
+| TST-02 | Platforms | ≥ 2 | ≥ 2 | platforms | one Intel and one AMD main board, and with U9 fitted one must report ECC errors | Accepted by the owner, 1 January 2027 | proposed |
+| TST-03 | Hours at room temperature, 1.20 V | ≥ 48 | ≥ 48 | h | each module; split over the platforms; part of the accepted 96 h, the split is our judgement | Accepted by the owner, 1 January 2027 | proposed |
+| TST-04 | Hours at 80 to 85 degC case, 1.20 V | ≥ 24 | ≥ 24 | h | each module; part of the accepted 96 h, the split is our judgement; heater with its own over-temperature cut-off, never unattended (our safety judgement); the method must be written down before the test; no note, no test: a person who knows the laboratory signs and dates a safety check first | Accepted by the owner, 1 January 2027 | proposed |
+| TST-05 | Hours at 1.14 V measured on the module | ≥ 12 | ≥ 12 | h | each module; part of the accepted 96 h, the split is our judgement | Accepted by the owner, 1 January 2027 | proposed |
+| TST-06 | Hours at 1.26 V measured on the module | ≥ 12 | ≥ 12 | h | each module; part of the accepted 96 h, the split is our judgement | Accepted by the owner, 1 January 2027 | proposed |
+| TST-07 | Full passes of Memtest86+ in every block above | ≥ 4 | ≥ 4 | passes | each module; the longer of hours and passes counts | Accepted by the owner, 1 January 2027 | proposed |
+| TST-08 | Errors | 0 | 0 | errors | all modules, TST-03 to TST-07; a corrected ECC error counts | Accepted by the owner, 1 January 2027 | proposed |
+| TST-09 | Cold starts | ≥ 50 | ≥ 50 | starts | each module; power off at least 10 s | Accepted by the owner, 1 January 2027 | proposed |
+| TST-10 | Failed or slower starts | 0 | 0 | starts | all modules; a start at another speed counts | Accepted by the owner, 1 January 2027 | proposed |
+| TST-11 | Data rate of the test | 2400 | 2400 | MT/s | TST-03 to TST-10; DDR4-3200 runs are published but decide nothing in release B | Accepted by the owner, 1 January 2027 | proposed |
+| TST-12 | Rowhammer: full runs of Memtest86+ v9.20 test 11 | ≥ 6 | ≥ 6 | runs | each module, TST-13 too; half at room temperature, half at 80 to 85 degC case; DDR4-2400; refresh interval of TMP-03; hot runs with the heater rule of TST-04; for the hot runs no note, no test: a person who knows the laboratory signs and dates a safety check first; one run covers only a sample of the rows, so 0 flips does not prove immunity | Accepted by the owner, 1 January 2027 | proposed |
+| TST-13 | Rowhammer: bought modules tested in the same way | ≥ 1 | ≥ 1 | modules | same slot, settings and temperature; same DRAM part if one can be bought; for the hot runs no note, no test: a person who knows the laboratory signs and dates a safety check first | Accepted by the owner, 1 January 2027 | proposed |
+| TST-14 | Rowhammer: bit flips | none | none | flips | no limit, and no error in the sense of TST-08; publish the count for every module; flips on a built module and none on the bought one: find the cause before the release | Accepted by the owner, 1 January 2027 | proposed |
+| TST-15 | Errors in one full pass of the normal tests right after each Rowhammer run | 0 | 0 | errors | each built module; for the hot runs no note, no test: a person who knows the laboratory signs and dates a safety check first | Accepted by the owner, 1 January 2027 | proposed |
+| TST-16 | Cold: case temperature just before a cold start | 0 to 3 | 0 to 3 | degC | coldest and warmest DRAM; power off for at least 1 h in cold dry air; never power a wet board (our safety judgement); no note, no test: a person who knows the laboratory signs and dates a safety check first | Accepted by the owner, 1 January 2027 | proposed |
+| TST-17 | Cold: starts | ≥ 10 | ≥ 10 | starts | each module; each one from TST-16; no note, no test: a person who knows the laboratory signs and dates a safety check first | Accepted by the owner, 1 January 2027 | proposed |
+| TST-18 | Cold: hours of Memtest86+ in air of 0 to 3 degC, 1.20 V | ≥ 12 | ≥ 12 | h | each module; DDR4-2400; at least 4 full passes; starts with a cold start; case temperature is logged; no note, no test: a person who knows the laboratory signs and dates a safety check first | Accepted by the owner, 1 January 2027 | proposed |
+| TST-19 | Cold: errors, failed and slower starts | 0 | 0 | events | all modules; counts only if the bought module passes in the same setup; no note, no test: a person who knows the laboratory signs and dates a safety check first | Accepted by the owner, 1 January 2027 | proposed |
+
+### Safety rules
+
+They come before every test. The rules marked **(owner)** were set by the owner on 1 January 2027. All others are our own safety judgement, without a source. They don't replace the rules of the laboratory or the manual of the chamber. If two rules differ, the stricter one counts.
+
+**No note, no test (owner).** Before any hot or cold test, a person who knows that laboratory checks these safety rules there and signs a dated note. Without the note the test doesn't start. This holds for TST-04, TST-12, TST-13, TST-15 to TST-19, and for every other hot or cold test. Three points are ours:
+
+- The note names the laboratory, the test, the equipment and the method of heating or cooling.
+- If one of these changes, a new note is needed.
+- The published result gives the date of the note. The name is published only if that person agrees.
+
+**Static discharge, for all handling of modules,** not only in the tests. A discharge that nobody feels can damage a chip, and the damage may show only later.
+
+- Wear a grounded wrist strap and work on a grounded mat **(owner)**.
+- Dry air raises the risk **(owner)**. So these rules matter most in the cold test, where the air must be dry.
+- Use a strap with its built-in resistor, never a plain wire. The resistor limits the current through the person.
+- **Never wear the strap while working near open mains voltage.** It connects you to ground. Take it off first, or cut the mains.
+- Carry and store modules in shielding bags. Open a bag only at the grounded mat, with the strap on.
+- Switch the computer off and cut the mains before a module goes in or comes out.
+
+**Dry air is the method for the cold test, not nitrogen.** Nitrogen pushes the oxygen out of a room, and people lose consciousness without warning. Use it only in a chamber made for it, with the exhaust led outside, an oxygen monitor in the room and a trained operator. Never use it in a walk-in chamber or a closed room.
+
+**Mains and water.** The computer's power supply stays outside the cold space, or is rated for it. It is connected through a residual-current device. If anything is wet, don't switch it on and don't touch it. Cut the mains first, away from the wet place, and let everything dry.
+
+**Heat, 80 to 85 °C.** Surfaces at this temperature burn skin. Use a controlled heater with its own over-temperature cut-off, and never leave it unattended. The heating method is still to be written down, before the test and before the note is signed.
 
 ## Arithmetic
 
@@ -390,7 +415,7 @@ The owner's rule: the hungriest chip that fits the decided space of 12.1 x 10.1 
 - **Micron MT40A1G8WE:** the sheet prints 3200 currents for its dies, but we could not confirm an order code with the 3200 grade (-062E). None of them is hungrier than ESMT's chip, so the question doesn't matter here.
 - **Alliance:** its two data sheets are marked confidential and were not opened. The comparison sheets don't name the data rate. 167 and 246 mA would not change the result.
 - **Temperature:** the columns are not all for the same temperature. Winbond's sheet adds 20 % to IDD4W and 50 % to IDD2N between 85 and 95 °C, Micron's 8Gb sheet 3 %. That changes nothing in the order at the top.
-- **Result for 2400: our choice, it waits for a decision.** ESMT prints no 2400 column. We use its 2666 column, 305 − 93 = 212 mA. Every sheet here with two or more rates shows more write current at the higher rate, so this is an upper value. The strict way, only sheets with a 2400 column, gives 158 − 49 = 109 mA (Micron VA) for the step and 166 mA (UniIC) for the steady current. Then PDN-02 would be 14.7 mohm. But that would not cover Nanya's chip, the first choice for the build: 208 − 55 = 153 mA and 208 mA at 2666.
+- **Result for 2400, accepted by the owner.** ESMT prints no 2400 column. We use its 2666 column, 305 − 93 = 212 mA. Every sheet here with two or more rates shows more write current at the higher rate, so this is an upper value. The strict way, only sheets with a 2400 column, gives 158 − 49 = 109 mA (Micron VA) for the step and 166 mA (UniIC) for the steady current. Then PDN-02 would be 14.7 mohm. But that would not cover Nanya's chip, the first choice for the build: 208 − 55 = 153 mA and 208 mA at 2666.
 - **Still higher numbers exist.** At 3200 ESMT also prints 417 mA for IDD4WA (writing with additive latency) and 465 mA for IDD7 (reading from all banks in turn). With 417 mA in place of 360 mA, the step would be 3.92 A and 7.7 mohm, and the steady current 4.28 A and 2.8 mohm. The owner fixed 360 − 99, so the rule uses IDD4W.
 - **Seen and not used:** UniIC p. 60 prints 79 to 100 mA for IPP6. These look like a misprint of the IDD6 values.
 
@@ -398,67 +423,121 @@ The owner's rule: the hungriest chip that fits the decided space of 12.1 x 10.1 
 
 - 2400: 9 × (212 + 117) mA = 2.96 A, and 30 mV / 2.96 A = 10.1 mohm. One chip: 30 / 0.329 = 91 mohm.
 - 3200: 9 × (261 + 117) mA = 3.40 A, and 30 mV / 3.40 A = 8.8 mohm. One chip: 30 / 0.378 = 79 mohm.
-- VPP, old value: ISSI IPP7 − IPP3N = 57 − 5 = 52 mA (I8 p. 252). 9 × 52 mA = 0.468 A, and 75 mV / 0.468 A = 160 mohm.
+- VPP: SK hynix IPP5B − IPP2N = 61 − 3.2 = 57.8 mA. 9 × 57.8 mA = 0.520 A, and 75 mV / 0.520 A = 144 mohm.
 
 **Steady current and DC drop.** For the average, half of the DQ bits are low, so the termination counts half (58.5 mA).
 
 - 2400: 9 × (305 + 58.5) mA = 3.27 A. 12 mV / 3.27 A = 3.7 mohm from edge to ball, supply and ground added.
 - 3200: 9 × (360 + 58.5) mA = 3.77 A. 12 mV / 3.77 A = 3.2 mohm.
-- VPP, old value: 9 × 57 mA = 0.51 A. 12.5 mV / 0.51 A = 24 mohm.
+- VPP: 9 × 61 mA = 0.549 A. 12.5 mV / 0.549 A = 22.8 mohm.
 
 3.2 mohm is a hard target for a thin board. The first supply simulation will show whether the split has to change.
 
-**VPP with the same rule.** PWR-17 and PDN-04 still rest on the ISSI chip, which doesn't fit. Two answers are possible:
+**VPP: which chip and which state.** The owner decided on 1 January 2027 to take the last line:
 
 | Basis | Step, nine chips | Impedance | Steady, nine chips | Edge to ball |
 |---|---|---|---|---|
-| Now: ISSI, IPP7 57 − IPP3N 5 | 0.468 A | 160 mohm | 0.51 A | 24 mohm |
+| Before: ISSI, IPP7 57 − IPP3N 5. The chip doesn't fit | 0.468 A | 160 mohm | 0.51 A | 24 mohm |
 | ESMT, bank interleave: IPP7 54 − IPP3N 9 | 0.405 A | 185 mohm | 0.486 A | 25.7 mohm |
-| SK hynix, burst refresh: IPP5B 61 − IPP2N 3.2 | 0.520 A | 144 mohm | 0.549 A | 22.8 mohm |
+| **SK hynix, burst refresh: IPP5B 61 − IPP2N 3.2** | **0.520 A** | **144 mohm** | **0.549 A** | **22.8 mohm** |
 
-A refresh command reaches all chips of the rank at once, so the last line can really happen. It is stricter than today's value.
+A refresh command reaches all chips of the rank at once, so this step can really happen.
 
-### Check of the VDD start values
+### Check of the capacitor start values
 
-**45 x 1 uF + 4 x 22 uF.** A hand calculation with all capacitors in parallel at one point. It ignores the copper between them, so it can show that a set is too small, never that it is enough. It speaks only about PDN-02. PDN-03, seen from one chip, needs the layout. To stay below the limit at 250 kHz the bank needs 1 / (2π × 250 kHz × 8.8 mohm) = 72 uF at 3200, and 63 uF for 10.1 mohm at 2400. That is the capacitance that is really left, not the printed one:
+The owner's values of 1 January 2027: **45 x 2.2 uF (40 without U9) + 4 x 22 uF** for VDD, all X5R and 6.3 V, with very short vias and two spare places for 22 uF. **2.2 uF is above the largest small value that ISSI names:** 0.01, 0.1 and 1 uF (AN43QR001 p. 2). **The simulation with the chosen parts decides, not this table.**
 
-| What is taken away | 1 uF, 0402 | 22 uF, 0805 | Source |
+**A fault of ours.** Our earlier example for 22 uF, KEMET C0805C226M9PACTU, is up to 1.40 mm high (1.25 ± 0.15 mm, p. 1 of its sheet). The limit D-COMP is 1.20 mm. The owner found this, we did not. Its place is taken by C0603C226M9PACTU, which is at most 1.00 mm high. Parts that fit are listed in [parts.csv](parts.csv) with their maximum height, and `check_spec.py` compares each one with D-COMP. The smaller case loses more with DC bias: 11 % instead of 5 %.
+
+This is a hand calculation with all capacitors in parallel at one point. It ignores the copper between them, so it can show that a set is too small, never that it is enough. It speaks only about PDN-02. PDN-03, seen from one chip, needs the layout. To stay below the limit at 250 kHz the bank needs 1 / (2π × 250 kHz × 8.8 mohm) = 72 uF at 3200, and 63 uF for 10.1 mohm at 2400. That is the capacitance that is really left, not the printed one:
+
+| What is left after | 2.2 uF, 0402 | 22 uF, 0603 | 1 uF, 0402 | 4.7 uF, 0603 | Page of the sheet |
+|---|---|---|---|---|---|
+| DC bias on VDD, 1.2 V | × 0.94 | × 0.89 | | | chart, 2 |
+| DC bias on VTT, 0.6 V | × 0.99 | × 0.97 | | | chart, 2 |
+| DC bias on VPP, 2.5 V (2.75 V) | | | × 0.83 (0.78) | × 0.83 (0.79) | chart, 2 |
+| Small signal: noise of some 10 mV, not the 0.5 or 1.0 V of the capacitance test | × 0.84 | × 0.82 | × 0.67 | × 0.71 | chart, 3 |
+| Tolerance | × 0.90 | × 0.80 | × 0.90 | × 0.90 | 1 |
+| 85 °C | × 0.85 | × 0.90 | × 0.89 | × 0.87 | chart, 3 |
+| Ageing, 5 % per decade of hours, from 48 h to 10,000 h | × 0.88 | × 0.88 | × 0.88 | × 0.88 | 1 |
+| **Typical:** bias and small signal | VDD 0.79, VTT 0.83 | VDD 0.73, VTT 0.80 | 0.55 | 0.59 | |
+| **Worst of the sheet:** all of them, VPP at 2.75 V | VDD 0.54, VTT 0.56 | VDD 0.46, VTT 0.51 | 0.37 | 0.39 | |
+| **The owner's hard case** | 0.33 | 0.40 | 0.33 | 0.40 | given by the owner for 2.2 and 22 uF; using it for 1 and 4.7 uF is ours |
+
+The examples are KEMET C0402C225K9PACTU, C0603C226M9PACTU, C0402C105K8PACTU and C0603C475K9PACTU. **The charts are the maker's simulation of a typical part and "not a specification".** Multiplying all losses is our assumption. X5R parts are rated up to 85 °C, and the hot test goes up to 85 °C at the DRAM case, so there is no reserve.
+
+**ESR and inductance,** read from the same charts (p. 2), not measured. The losses above don't change them in this calculation.
+
+| One capacitor | ESR at 250 kHz | ESR at 1 MHz | ESR at 2 to 3 MHz | ESR at 50 MHz | Own inductance |
+|---|---|---|---|---|---|
+| 2.2 uF | 13 mohm | 5.9 mohm | 4.5 mohm | 11 mohm | 0.41 nH |
+| 22 uF | 5.1 mohm | 4.6 mohm | 4.5 to 4.9 mohm | 19 mohm | 0.27 nH |
+
+The inductance comes from the impedance at 50 MHz. Pads and vias add 0.5 nH. That is our assumption, and 0.9 nH is the second case.
+
+**VDD, PDN-02.** All values except the first column are in mohm. Bold: above the 8.8 mohm of 3200.
+
+| Bank | Left | At 250 kHz | Peak between the two values | Peak with half the ESR | At 50 MHz | At 50 MHz with 0.9 nH |
+|---|---|---|---|---|---|---|
+| With U9, 45 + 4, printed | 187 uF | 3.4 | 0.9 at 1.6 MHz | 1.3 | 5.7 | 8.3 |
+| With U9, 45 + 4, typical | 143 uF | 4.4 | 1.0 at 1.8 MHz | 1.5 | 5.7 | 8.3 |
+| With U9, 45 + 4, worst of the sheet | 94 uF | 6.7 | 1.3 at 2.3 MHz | 2.0 | 5.7 | 8.3 |
+| With U9, 45 + 4, owner's hard case | 68 uF | **9.3** | 2.2 at 2.7 MHz | 3.8 | 5.7 | 8.2 |
+| Without U9, 40 + 4, printed | 176 uF | 3.6 | 1.0 at 1.6 MHz | 1.5 | 6.4 | **9.2** |
+| Without U9, 40 + 4, typical | 134 uF | 4.7 | 1.1 at 1.9 MHz | 1.7 | 6.4 | **9.2** |
+| Without U9, 40 + 4, worst of the sheet | 88 uF | 7.2 | 1.4 at 2.3 MHz | 2.3 | 6.3 | **9.2** |
+| Without U9, 40 + 4, owner's hard case | 64 uF | **9.8** | 2.5 at 2.7 MHz | 4.3 | 6.3 | **9.2** |
+| With U9, 45 + 6, printed | 231 uF | 2.7 | 0.9 at 1.7 MHz | 1.3 | 5.5 | 7.9 |
+| With U9, 45 + 6, typical | 175 uF | 3.6 | 1.0 at 2.0 MHz | 1.5 | 5.5 | 7.9 |
+| With U9, 45 + 6, worst of the sheet | 114 uF | 5.5 | 1.3 at 2.5 MHz | 2.1 | 5.4 | 7.9 |
+| With U9, 45 + 6, owner's hard case | 85 uF | 7.4 | 2.2 at 2.9 MHz | 3.9 | 5.4 | 7.9 |
+| Without U9, 40 + 6, printed | 220 uF | 2.9 | 0.9 at 1.8 MHz | 1.5 | 6.1 | 8.8 |
+| Without U9, 40 + 6, typical | 166 uF | 3.8 | 1.1 at 2.0 MHz | 1.7 | 6.0 | 8.8 |
+| Without U9, 40 + 6, worst of the sheet | 108 uF | 5.8 | 1.4 at 2.5 MHz | 2.3 | 6.0 | 8.8 |
+| Without U9, 40 + 6, owner's hard case | 82 uF | 7.7 | 2.5 at 3.0 MHz | 4.4 | 6.0 | 8.7 |
+
+- **Passes:** with 0.5 nH, both builds meet both limits printed, typical and at the worst of the sheet. The worst is 7.2 mohm, without U9.
+- **Fails: the owner's hard case with 4 x 22 uF, at 3200.** 9.3 mohm with U9 and 9.8 without, against 8.8. Only 68 and 64 uF are left, and 72 are needed. At 2400 it passes, and without U9 only just (9.8 against 10.1).
+- **Both spare places filled:** the hard case passes at 250 kHz, with 7.4 and 7.7 mohm. So the spare places have a use.
+- **Fails: 0.9 nH without U9 and with 4 x 22 uF, at 3200, even with the printed capacitance.** 9.2 mohm at 50 MHz, in all four cases. With 6 x 22 uF it is 8.7 to 8.8 mohm: no margin. So the vias decide. Pads and vias of one capacitor may add at most 0.99 nH with U9 and **0.85 nH** without. With six 22 uF it is 1.05 and 0.91 nH. No copper is counted in this.
+- With 0.9 nH the peak of the hard case is 3.3 to 3.8 mohm, and 6.0 to 7.1 mohm with half the ESR as well.
+
+**If the fitted parts have less ESR than these charts.** Another maker's part may have less. Our earlier estimate was 2 mohm for 22 uF and 4 mohm for 2.2 uF, at low frequency 5 % and 6 % of the reactance. With it, the peak of the hard case is:
+
+| Bank | This ESR | Half of it | Half of it and 0.9 nH |
 |---|---|---|---|
-| Nothing: printed value | 1.00 | 1.00 | |
-| DC bias 1.2 V | × 0.96 | × 0.95 | read from the chart, p. 2 |
-| Small signal: noise of some 10 mV, not the 1.0 V or 0.5 V of the capacitance test | × 0.67 | × 0.86 | read from the chart, p. 3 |
-| Left in a typical part | 0.64 | 0.82 | |
-| Tolerance | × 0.90 | × 0.80 | p. 1 |
-| 85 °C | × 0.89 | × 0.90 | read from the chart, p. 3 |
-| Ageing, 5 % per decade of hours, from 48 h to 10,000 h | × 0.88 | × 0.88 | p. 1 |
-| Left with everything at its worst | 0.46 | 0.52 | multiplying all of them is our assumption |
+| With U9, 45 + 4 | 3.9 | 7.5 | **11.1** |
+| Without U9, 40 + 4 | 4.5 | 8.6 | **12.7** |
+| With U9, 45 + 6 | 4.1 | 7.9 | **11.7** |
+| Without U9, 40 + 6 | 4.6 | **9.0** | **13.1** |
 
-The examples are KEMET C0402C105K9PACTU and C0805C226M9PACTU, both X5R, 6.3 V. **The charts are the maker's simulation of a typical part and "not a specification".** No capacitor has been chosen. The resonance in the charts (about 9 and 1.8 MHz) gives 0.34 and 0.38 nH for the part. 0.5 nH for pads and vias is our assumption. The height of the peak depends on both the mounting and the losses.
+**So a bank with six 22 uF can still fail if the ESR is low.** Half of the low ESR fails at 3200 without U9 (9.0 mohm), and together with 0.9 nH all four banks fail at 2400 too. More capacitance alone doesn't cure a high peak. With the worst losses of the sheet, the same low ESR gives at most 7.0 mohm at the peak.
 
-**ESR used, for one capacitor.** Estimated by us from the same charts, not measured: 6 % of the reactance for 1 uF and 5 % for 22 uF, but never less than 4 and 2 mohm.
+ISSI says that 25 uF can be provided for each DRAM (AN43QR001 p. 1). Four 22 uF give 20.8 uF for each of nine chips, and six give 25.7 uF, both printed values.
 
-| ESR, mohm | 1 uF at 250 kHz | 1 uF at the peak | 22 uF at 250 kHz | 22 uF at the peak |
-|---|---|---|---|---|
-| Printed | 38 | 5.0 (without U9 4.9) | 2.0 | 2.0 |
-| Typical | 59 | 6.5 (6.3) | 2.0 | 2.0 |
-| Worst | 84 | 7.6 (7.3) | 2.8 | 2.0 |
+**VTT, 13 x 2.2 uF + 2 x 22 uF,** one spare place for a third 22 uF. The capacitors go from VTT to VDD and see about 0.6 V. Limit: 20 mV (PWR-14) / 0.993 A = 20.1 mohm at 250 kHz, which needs 32 uF.
 
-| Bank | Left | At 250 kHz | Peak between the two values | At 50 MHz |
-|---|---|---|---|---|
-| With U9, 45 + 4, printed | 133 uF | 4.8 mohm | 4.7 mohm at 1.9 MHz | 5.3 mohm |
-| With U9, 45 + 4, typical | 101 uF | 6.3 mohm | 7.5 mohm at 2.3 MHz | 5.3 mohm |
-| With U9, 45 + 4, worst | 66 uF | **9.6 mohm** | **9.7 mohm** at 2.8 MHz | 5.3 mohm |
-| Without U9, 40 + 4, printed | 128 uF | 5.0 mohm | 5.3 mohm at 2.0 MHz | 6.0 mohm |
-| Without U9, 40 + 4, typical | 98 uF | 6.5 mohm | 8.4 mohm at 2.4 MHz | 5.9 mohm |
-| Without U9, 40 + 4, worst | 64 uF | **9.9 mohm** | **10.9 mohm** at 2.9 MHz | 5.9 mohm |
+| | 2 x 22 uF: left, at 250 kHz | 3 x 22 uF: left, at 250 kHz |
+|---|---|---|
+| Printed | 72.6 uF, 8.6 mohm | 94.6 uF, 6.6 mohm |
+| Typical | 58.9 uF, 10.7 mohm | 76.4 uF, 8.2 mohm |
+| Worst of the sheet | 38.4 uF, 16.4 mohm | 49.5 uF, 12.7 mohm |
+| The owner's hard case | 27.0 uF, **23.3 mohm: fails** | 35.8 uF, 17.6 mohm |
 
-Bold: above the 8.8 mohm of 3200. What this says:
+With 0.9 nH the bank goes above 20.1 mohm from about 38 MHz on. No row sets a limit for VTT there, so this is information.
 
-- **A typical bank passes only under our assumptions:** 0.5 nH for the mounting and the ESR above. Without U9 the margin at 3200 is about 5 %, and an ESR only 5 % lower uses it up. With half the ESR the peak is 14.6 mohm with U9 and 16.5 mohm without, far above the limit at both speeds. With 0.9 nH the peak also fails at both speeds.
-- **With everything at its worst it fails at 3200**, by 9 % with U9 and 13 % without at 250 kHz, and by 10 % and 24 % at the peak. At 2400 only the peak without U9 is too high (10.9 against 10.1 mohm).
-- **The mounting decides the peak and the high end.** At 0.9 nH the peak of a typical bank is 10.3 mohm with U9 and 11.5 mohm without. At 50 MHz one capacitor may have at most 1.26 nH in total (1.12 nH without U9), if only the 45 (40) capacitors of 1 uF are counted. With all 49 (44) capacitors it is 1.37 nH (1.23 nH). No copper is counted in either.
-- **Two more 22 uF help only in part.** 45 + 6 at its worst gives 89 uF and 7.1 mohm at 250 kHz, but still 9.5 mohm at the peak. With 0.3 nH for the mounting the peak is 7.7 mohm.
-- So the start values are a fair start, not a proven set. The supply simulation must use the chosen parts with DC bias, small signal, temperature, tolerance and ageing. We recommend keeping room for two more 22 uF in the layout.
+**VPP, 18 x 1 uF (16 without U9) + 1 x 4.7 uF.** Limit: 144 mohm (PDN-04), which needs 4.4 uF.
+
+| | With U9: left, at 250 kHz | Without U9: left, at 250 kHz |
+|---|---|---|
+| Printed | 22.7 uF, 28 mohm | 20.7 uF, 31 mohm |
+| Typical, 2.5 V | 12.6 uF, 50 mohm | 11.5 uF, 55 mohm |
+| Worst of the sheet, 2.75 V | 8.4 uF, 75 mohm | 7.7 uF, 83 mohm |
+| The owner's hard case | 7.8 uF, 81 mohm | 7.2 uF, 89 mohm |
+
+VPP passes everywhere, also up to 50 MHz (at most 23 mohm with 0.9 nH). For the 4.7 uF part the worst of the sheet (0.39) is slightly harder than the 0.40 of the hard case. The highest voltage of VPP is 2.75 V. The 1 uF part is rated for 10 V and the 4.7 uF part for 6.3 V.
+
+The sums for VDD and VTT in [specification.md](specification.md) are up to 0.2 mohm higher, because they leave out the inductance. At 250 kHz it cancels a small part of the capacitor's reactance.
 
 ### Tests
 
@@ -466,9 +545,9 @@ Bold: above the 8.8 mohm of 3200. What this says:
 
 **Modules and starts.** Three good modules out of three only show that at most 63.2 % of such modules are bad (1 − 0.05^(1/3) = 0.632, 95 % confidence). 150 good starts out of 150 show a failure rate below 2 % (3 / 150).
 
-## Proposals: accepted, and still waiting
+## Proposals, accepted by the owner
 
-Every row with the status "proposed" is listed here with its reason. We found no public page that gives impedance, matching or test hours for a UDIMM itself. The JEDEC module design documents were not opened. Board guides speak of memory on a main board, or of the main board's half of the path. They don't bind a module.
+Every row with the status "proposed" is listed here with its reason. The owner accepted all of them on 1 January 2027, in two rounds of answers. That makes them the limit. It doesn't give them a public source. Nothing in this file waits for a decision any more. We found no public page that gives impedance, matching or test hours for a UDIMM itself. The JEDEC module design documents were not opened. Board guides speak of memory on a main board, or of the main board's half of the path. They don't bind a module.
 
 What the guides say:
 
@@ -478,9 +557,7 @@ What the guides say:
 | TI SPRAD06C p. 5, 12, 19-21 | processor board, up to 1600 MT/s | 40 / 80 ohm, ±10 % | 2 ps | 0.4 ps (CK total 0.8 ps) | 4 ps |
 | Winbond DDR4 layout guide p. 7, 12-13 | one controller, one x16 chip, example at 3200 | 50-60 / 100-120 ohm, ±10 % | ±10 ps | 1 ps | ±25 ps |
 
-### Accepted by the owner
-
-On 1 January 2027 the owner accepted these. That makes them the limit. It doesn't give them a public source.
+### Accepted in the first round
 
 **Impedance, 40/80 ohm up to the first chip and 50/90 ohm between chips, ±10 %**
 
@@ -500,19 +577,17 @@ On 1 January 2027 the owner accepted these. That makes them the limit. It doesn'
 
 **Supply at 3200**
 
-- **PWR-16-3200, PDN-01-3200, PDN-02-3200, PDN-03-3200** The owner's rule: the hungriest chip that fits the space and is rated for 3200, not the ISSI chip. The part was checked against all others [above](#which-chip-sets-the-supply). IDD is an average over time. Using it as a step is an assumption. Three conditions are ours and still wait: the answer about the main board, the 50 MHz end, and that the build without U9 must meet the same value.
+- **PWR-16-3200, PDN-01-3200, PDN-02-3200, PDN-03-3200** The owner's rule: the hungriest chip that fits the space and is rated for 3200, not the ISSI chip. The part was checked against all others [above](#which-chip-sets-the-supply). IDD is an average over time. Using it as a step is an assumption. Three conditions came from us and were accepted in the second round: the answer about the main board, the 50 MHz end, and that the build without U9 must meet the same value.
 
 **Tests: 3 modules, 2 platforms, 96 hours each, 0 errors**
 
 - **TST-01** One module can be luck. Three is the smallest number that shows a repeat, not a yield.
-- **TST-02** Two memory controllers from different makers. The owner accepted two platforms. One Intel and one AMD, and the report of ECC errors, are ours.
-- **TST-03 to TST-06** 96 hours per module, chosen so that three modules pass the 108.5 hours calculated above. The owner accepted the 96 hours. How they are split over temperature and voltage is ours. For comparison: Advantech advertises a 48-hour burn-in for its SQRAM modules. That is a product page, not a test standard. TST-04 is hot: read the safety rules on the card below. How the module is heated must be written down before the test.
-- **TST-08** Any error needs an explanation before a release. The owner accepted 0 errors. That a corrected ECC error counts, and that the passes of TST-07 are included, is ours.
-- **TST-11** The first module runs at DDR4-2400. That runs at 3200 decide nothing is ours.
+- **TST-02** Two memory controllers from different makers. The owner accepted two platforms. One Intel and one AMD, and the report of ECC errors, came from us and were accepted in the second round.
+- **TST-03 to TST-06** 96 hours per module, chosen so that three modules pass the 108.5 hours calculated above. The owner accepted the 96 hours. How they are split over temperature and voltage is our judgement, accepted in the second round. For comparison: Advantech advertises a 48-hour burn-in for its SQRAM modules. That is a product page, not a test standard. TST-04 is hot: read the [safety rules](#safety-rules) first. No note, no test. How the module is heated must be written down before the test.
+- **TST-08** Any error needs an explanation before a release. The owner accepted 0 errors. That a corrected ECC error counts, and that the passes of TST-07 are included, was accepted in the second round.
+- **TST-11** The first module runs at DDR4-2400. That runs at 3200 decide nothing was accepted in the second round.
 
-### Still waiting for a decision
-
-The list of recommendations that the owner answered didn't name these rows.
+### Accepted in the second round
 
 **Simulation setup**
 
@@ -525,7 +600,7 @@ The list of recommendations that the owner answered didn't name these rows.
 - **SET-07** The rate Micron and ISSI name for the mask. ISSI p. 273 names the dual-Dirac method.
 - **SET-08** No public number for a desktop host. **0.10 UI rests on judgement alone.**
 - **SET-09** 1N is harder than 2N. A module that passes 1N is not tied to one host setting. Nine loads at 3200 may fail it. Then the failure is published and the question comes back.
-- **SET-11** The owner decided that the corners are also run with the build chip's capacitance. Running both ends of Nanya's limits for die and package, and so 36 runs, is ours.
+- **SET-11** The owner decided that the corners are also run with the build chip's capacitance. Running both ends of Nanya's limits for die and package, and so 36 runs, came from us and is accepted too.
 
 **Lengths and narrow parts**
 
@@ -552,7 +627,7 @@ The list of recommendations that the owner answered didn't name these rows.
 - **PWR-14** No source for VTT noise. 20 mV is the extra room MU p. 14 gives VTT beyond VREFCA.
 - **PWR-15** No source for VDDSPD noise.
 - **PWR-16-2400, PDN-01-2400, PDN-02-2400, PDN-03-2400** The owner's rule, but with ESMT's 2666 column in place of the missing 2400 column. The reason is [above](#which-chip-sets-the-supply).
-- **PWR-17, PDN-04** The values are unchanged and rest on the ISSI chip. The same rule would give 185 or 144 mohm.
+- **PWR-17, PDN-04** SK hynix's chip in burst refresh, the hungriest case on VPP among the chips that fit. The reason is [above](#which-chip-sets-the-supply).
 - **The frequency band of the impedance limits** 250 kHz is Micron's line between DC and noise. We expect the package and the die to decide above about 50 MHz, not the board. **50 MHz rests on judgement alone.**
 
 **Temperature and tests**
@@ -560,17 +635,11 @@ The list of recommendations that the owner answered didn't name these rows.
 - **TMP-05** Micron's and SK hynix's module sheets allow up to 95 °C with doubled refresh, and Micron's chip sheet up to 105 °C (M8 p. 255). Our simulation and tests stop at 85 °C, so we claim no more.
 - **TST-07** The Memtest86+ README recommends no number of passes. MemTest86, a different program, runs 4 by default, calls one pass enough for constant errors and advises longer runs for rare ones.
 - **TST-09, TST-10** 50 starts on 3 modules give the 2 % bound above. A failed start needs an explanation, like an error.
-- **TST-12 to TST-19** The Rowhammer test and the cold test, on the card below.
+- **TST-12 to TST-19** The Rowhammer test and the cold test, in the decision below.
 
-### Card: Rowhammer test and cold test (waiting for a decision)
+### Decision: Rowhammer test and cold test
 
-The owner asked for both tests on 1 January 2027. **Nothing on this card is accepted yet.**
-
-**Safety first.** These rules are our own safety judgement, without a source. They don't replace the rules of the laboratory or the manual of the chamber. They also hold for TST-04.
-
-- **Dry air is the method for the cold test, not nitrogen.** Nitrogen pushes the oxygen out of a room, and people lose consciousness without warning. Use it only in a chamber made for it, with the exhaust led outside, an oxygen monitor in the room and a trained operator. Never use it in a walk-in chamber or a closed room.
-- **Mains and water.** The computer's power supply stays outside the cold space, or is rated for it. It is connected through a residual-current device. If anything is wet, don't switch it on and don't touch it. Cut the mains first, away from the wet place, and let everything dry.
-- **Heat, 80 to 85 °C.** Surfaces at this temperature burn skin. Use a controlled heater with its own over-temperature cut-off, and never leave it unattended. The heating method is still to be written down, before the test.
+The owner asked for both tests on 1 January 2027 and then accepted **A2** and **B2**, with two additions: the signed note and the rules against static discharge. Both are in the [safety rules](#safety-rules), which come first for every test.
 
 **A. Rowhammer.** Opening the same rows of a DRAM very often can flip bits in the rows beside them.
 
@@ -578,28 +647,28 @@ What a limit can judge: almost only the chip and the host, not our board. DDR4 c
 
 | Option | Method | Pass limit |
 |---|---|---|
-| A1 | Memtest86+ v9.20 test 11 on our modules only | 0 flips |
-| **A2, recommended** | Memtest86+ v9.20 test 11 on our 3 modules and on at least 1 bought module, 3 runs at room temperature and 3 at 80 to 85 °C case | No limit on flips, but: all runs finish, 0 errors in a normal pass right after each run, and the counts are published. Flips on ours and none on the bought one: find the cause before the release |
-| A3 | A2, and Blacksmith (Intel) or ZenHammer (AMD) for 12 hours on each module | As A2 |
+| A1, not chosen | Memtest86+ v9.20 test 11 on our modules only | 0 flips |
+| **A2, accepted** | Memtest86+ v9.20 test 11 on our 3 modules and on at least 1 bought module, 3 runs at room temperature and 3 at 80 to 85 °C case | No limit on flips, but: all runs finish, 0 errors in a normal pass right after each run, and the counts are published. Flips on ours and none on the bought one: find the cause before the release |
+| A3, not chosen | A2, and Blacksmith (Intel) or ZenHammer (AMD) for 12 hours on each module | As A2 |
 
-- **Why this tool.** It is open source (GPL-2.0), starts from a USB stick without an operating system, and runs on both platforms. Test 11 uses patterns in the style of Blacksmith and is switched off by default. The README of v9.20 says that a flip it causes doesn't mean a defective cell in normal use. So the flips would not be errors in the sense of TST-08 if A2 is chosen.
-- **Why not A3 first.** Blacksmith has the address map of one processor built in, the Intel Core i7-8700K. ZenHammer is for AMD Zen 2 and Zen 3, and found flips on 7 and 6 of 10 DDR4 modules (p. 1). Any other processor needs research first. 12 hours is the time the Blacksmith authors used per module (p. 9). Versions if A3 is chosen: Blacksmith commit 60bae8e, and ZenHammer branch `ddr4_zen2_zen3_pub` at a commit written down before the run.
+- **Why this tool.** It is open source (GPL-2.0), starts from a USB stick without an operating system, and runs on both platforms. Test 11 uses patterns in the style of Blacksmith and is switched off by default. The README of v9.20 says that a flip it causes doesn't mean a defective cell in normal use. So the flips are not errors in the sense of TST-08.
+- **Why not A3.** Blacksmith has the address map of one processor built in, the Intel Core i7-8700K. ZenHammer is for AMD Zen 2 and Zen 3, and found flips on 7 and 6 of 10 DDR4 modules (p. 1). Any other processor needs research first. 12 hours is the time the Blacksmith authors used per module (p. 9). Versions, if somebody runs them later: Blacksmith commit 60bae8e, and ZenHammer branch `ddr4_zen2_zen3_pub` at a commit written down before the run.
 - **Why two temperatures.** In tests on 248 DDR4 chips, a weak cell flipped only inside its own range of temperature, and the weakness tended to grow with heat (Orosa et al., p. 1-2).
 - **Bought module:** best with the same DRAM part, same slot, same settings. One module is a comparison, not a statistic.
 - **With U9:** corrected ECC errors are counted as flips and published.
 - **What a run covers.** Test 11 hammers only a time-limited sample of rows, and it has to guess how the rows lie in the chip (README of v9.20). **0 flips doesn't prove that a module is immune.**
 - **Time:** the README gives no number. It grows with the size of the memory. So the limit counts runs, not hours.
-- **Care:** only on a computer without data on it. For the hot runs, the heat rule above.
+- **Care:** only on a computer without data on it. For the hot runs, the [safety rules](#safety-rules): no note, no test.
 
-**B. Cold test.** The simulation has a 0 °C corner, but the accepted tests have none.
+**B. Cold test.** The simulation has a 0 °C corner, and the tests of the first round had none.
 
 The lowest case temperature is 0 °C: that is the limit of the module sheets (TMP-01) and of the build chip (N8 p. 1). Colder would test something that nobody promises.
 
 | Option | Method | Pass limit |
 |---|---|---|
 | B1, **rejected** | At home: cool the module in a bag in a refrigerator, then put it in and start | None. A cold module gets wet in room air and must not be powered. If it first warms up in the bag, it is no cold start any more |
-| **B2, recommended** | Climate chamber with dry air, own or rented. Main board and module inside, at 1.20 V. 10 cold starts and 12 hours of Memtest86+ for each of 3 modules | 0 errors, 0 failed or slower starts. Counts only if the bought module passes in the same setup |
-| B3 | No cold test | None. No claim below room temperature |
+| **B2, accepted** | Climate chamber with dry air, own or rented. Main board and module inside, at 1.20 V. 10 cold starts and 12 hours of Memtest86+ for each of 3 modules | 0 errors, 0 failed or slower starts. Counts only if the bought module passes in the same setup |
+| B3, not chosen | No cold test | None. No claim below room temperature |
 
 - **Cold start and running are two tests.** For a start, power is off for at least 1 hour in the cold air, until the coldest and the warmest chip read 0 to 3 °C. Then the host trains the memory cold. While running, the chips heat themselves. So the air stays at 0 to 3 °C, the case temperature is logged, and nobody tries to hold it at 0 °C.
 - **Measuring.** Thin thermocouples glued to the top centre of the first, the middle and the last DRAM. That is the place where Micron defines the operating temperature (M8 p. 255). Check them in ice water **before** they are glued on: connected only to the meter, away from the computer. They must read 0 °C. Dry them afterwards.
@@ -608,7 +677,7 @@ The lowest case temperature is 0 °C: that is the limit of the module sheets (TM
 - **Hours and starts.** 12 hours equal one of the voltage blocks. 10 starts for each of 3 modules show a failure rate below 10 % (3 / 30), no more. Both are our judgement.
 - **Cost:** not asked, because nobody is contacted.
 
-Until the owner decides and somebody runs the cold test, no claim is made below room temperature.
+Until somebody has run the cold test, no claim is made below room temperature.
 
 ## What these limits don't prove
 
@@ -616,7 +685,7 @@ Until the owner decides and somebody runs the cold test, no claim is made below 
 - The main board, socket and host in the simulation are assumptions. None of them is on the module.
 - The current step is the weakest number here. IDD is an average over time. A real step can be faster or larger, and ESMT itself prints higher currents for other patterns. At 2400 the value comes from the 2666 column.
 - A pass is a pass with the Winbond chip's model. It doesn't prove the module with the Nanya or the Alliance chip.
-- The capacitor check is a hand calculation with charts of example parts. It is not a supply simulation.
+- The capacitor check is a hand calculation with charts of example parts. It is not a supply simulation. The ESR comes from a maker's simulated chart, and it decides if the owner's hard case passes with the spare places filled.
 - The values of the 8Gb chips of Micron and ISSI are checked here. Micron's 16Gb sheet (Rev. H, p. 263-264) has the same DQ mask. 4Gb chips and other makers were not compared row by row.
 - Meeting these limits is not JEDEC compliance. No JEDEC document was opened for this file.
 - ±10 % impedance is a target. No board house has been asked or checked.
@@ -644,8 +713,12 @@ All were opened on or before 1 January 2027. Page numbers are the printed ones.
 | | Micron, 16Gb automotive DDR4, Rev. D 07/2020 | [Farnell](https://www.farnell.com/datasheets/3165228.pdf) | f61b3c0ec4e81a8c |
 | | Alliance, comparison of AS4C1G8D4B and AS4C1G8D4D, June 2026 | [Alliance](https://www.alliancememory.com/wp-content/uploads/8Gb-DDR4-AS4C1G8D4B-62BCN-vs-AS4C1G8D4D-62BCN-Comparison.pdf) | 7f34cef9c24a9212 |
 | | Alliance, comparison of MT40A2G8SA-062E:F and AS4C2G8D4A, June 2025 | [Alliance](https://www.alliancememory.com/wp-content/uploads/16Gb-DDR4-MT40A2G8SA-062EF-vs-AS4C2G8D4A-62BCN.pdf) | feb9fb7dd857d28a |
-| | KEMET (Yageo), C0402C105K9PACTU, sheet made on 1 Jan. 2027 | [Yageo](https://yageogroup.com/download/specsheet/C0402C105K9PACTU) | made new at each download |
-| | KEMET (Yageo), C0805C226M9PACTU, sheet made on 1 Jan. 2027 | [Yageo](https://yageogroup.com/download/specsheet/C0805C226M9PACTU) | made new at each download |
+| | KEMET (Yageo), C0402C225K9PACTU, 2.2 uF, sheet made on 1 Jan. 2027 | [Yageo](https://yageogroup.com/download/specsheet/C0402C225K9PACTU) | made new at each download |
+| | KEMET (Yageo), C0603C226M9PACTU, 22 uF, sheet made on 1 Jan. 2027 | [Yageo](https://yageogroup.com/download/specsheet/C0603C226M9PACTU) | made new at each download |
+| | KEMET (Yageo), C0402C105K8PACTU, 1 uF, sheet made on 1 Jan. 2027 | [Yageo](https://yageogroup.com/download/specsheet/C0402C105K8PACTU) | made new at each download |
+| | KEMET (Yageo), C0603C475K9PACTU, 4.7 uF, sheet made on 1 Jan. 2027 | [Yageo](https://yageogroup.com/download/specsheet/C0603C475K9PACTU) | made new at each download |
+| | KEMET (Yageo), C0805C226M9PACTU, 22 uF, too high, no longer used, sheet made on 1 Jan. 2027 | [Yageo](https://yageogroup.com/download/specsheet/C0805C226M9PACTU) | made new at each download |
+| | ISSI, DDR4 SDRAM Layout Guide AN43QR001, Rev. C, 08/23/2023 | [ISSI](https://issi.com.cn/WW/pdf/appnotes/dram/AN43QR001.AN.pdf) | 3634e35d97955210 |
 | | Jattke et al., Blacksmith, IEEE S&P 2022 | [ETH Zurich](https://comsec.ethz.ch/wp-content/files/blacksmith_sp22.pdf), [code](https://github.com/comsec-group/blacksmith) | 16d30c459b58d5eb |
 | | Jattke et al., ZenHammer, USENIX Security 2024 | [ETH Zurich](https://comsec.ethz.ch/wp-content/files/zenhammer_sec24.pdf), [code](https://github.com/comsec-group/zenhammer) | e81387535d3c29b7 |
 | | Orosa et al., A Deeper Look into RowHammer's Sensitivities, MICRO 2021 | [arXiv 2110.10291](https://arxiv.org/pdf/2110.10291) | c553886300c47e0a |
