@@ -2,6 +2,10 @@
 # Checks
 
 These programs compare the design of version 2 with data that does not come from the design.
+
+**A pull request can change these programs, the workflow, `reference/` and `spec/rules.json` too, and then the run uses the
+changed files.** A green run of such a pull request proves little. A person must read every change of these files.
+
 GitHub Actions runs them on every push to `main`, `lane/**` and `wave/**` and on every pull request
 ([`checks.yml`](../.github/workflows/checks.yml)).
 
@@ -9,7 +13,7 @@ GitHub Actions runs them on every push to `main`, `lane/**` and `wave/**` and on
 schematic" says "NO DESIGN YET: nothing was compared". A green run today says nothing about a memory module.
 
 **The circuits in [`fixtures/`](fixtures/) are test circuits, not the module design.** They have a card edge, one DRAM,
-a small memory with a sensor, and a few parts with invented values. They exist only to show that the checks find a fault.
+a small memory with a sensor (U10), and a few parts with invented values. They exist only to show that the checks find a fault.
 
 ## Tools
 
@@ -25,10 +29,10 @@ GitHub updates the runner image, so the exact Python version is not pinned. Noth
 | Check | A pass shows | A pass does not show |
 |---|---|---|
 | `compare_sources.py --check` | The reference tables are what the two transcribed sources give, and the sources agree. | That the JEDEC standard, or a transcription error made twice, is right. |
-| `check_spec.py` | The files in `spec/` have the agreed columns and words, every sourced line names document, revision and page, and the rules still hold what the owner decided about unused pads and `EVENT_n`. | That the page says what the line says. |
+| `check_spec.py` | The files in `spec/` have the agreed columns and words, every sourced line names document, revision and page. Every net of the card edge is in exactly one rule. Values, counts and status in `rules.json` are those of `requirements.csv`, and the lists of nets without a check are exactly the agreed ones. | That the page says what the line says. That the rail, the form and the group of nets of a termination are right: only the value is compared. Somebody who changes both files in the same way is not stopped. |
 | `check_repo.py archive` | Every file in `archive/v1` is the file of commit `9759e24`, and no path of version 1 is gone. | That version 1 is correct. It is not. Files that stayed at their old place, such as `README.md`, may have been edited. |
 | `check_repo.py strays` | There is no KiCad schematic, board or project outside the archive, the test circuits and the design. | That every sheet in `hardware/` belongs to the design. |
-| `check_design.py` | All 288 pads of the card edge, all 78 balls of each DRAM, and every termination and capacitor rule agree with `reference/` and `spec/rules.json`. | That the reference or the rules are right, that a capacitor is near its chip, anything about the board layout, signal quality or timing, or that the module works. |
+| `check_design.py` | All 288 pads of the card edge, all 78 balls of each DRAM, all pads of U10, and every termination and capacitor rule agree with `reference/` and `spec/rules.json`. No part is on the board that no rule asks for. | The DRAM's part number, where parts are placed, resistor arrays (they are refused, not checked). That the reference or the rules are right, anything about the board layout, signal quality or timing, or that the module works. |
 | ERC of KiCad | KiCad finds no electrical rule violation, with warnings and excluded violations counted. The log lists the checks that the project switched off. | That a connection is the right one. Version 1 passed ERC with pin 239 on the wrong net. |
 
 `check_design.py` reads pad numbers and nets only, never the pin names of a symbol: a symbol with a wrong pin name
@@ -36,12 +40,15 @@ would agree with itself. Its error codes:
 
 | Code | Meaning |
 |---|---|
-| `PART-MISSING` | The card edge or a DRAM is not in the schematic |
-| `EDGE-NET`, `BALL-NET` | A pad or ball is on another net than the reference says, or is connected and must be open |
+| `PART-MISSING` | The card edge, a DRAM or U10 is not in the schematic, or is marked as not fitted |
+| `EXTRA-PART` | A part is on the board that no rule asks for, for example a 0 ohm resistor between two supplies, or a second chip on an address line |
+| `EDGE-NET`, `BALL-NET` | A pad or ball is on another net than the reference says, is connected and must be open, or does not exist in the reference |
+| `PART-PAD` | A pad of U10 is on another net than the rules say. For pad 7: it is connected to nothing, and must go to `EVENT_n` or to VSS |
 | `EDGE-ONLY` | `EVENT_n` reaches something else than the one pad it may reach |
 | `BALL-NIBBLE` | Data lines of two nibbles are mixed |
 | `SERIES-MISSING`, `SERIES-EXTRA`, `SERIES-VALUE` | A data line has no series resistor where a rule asks for one, has more than one or another part on it, or the value is wrong |
 | `ZQ-RES` | A DRAM has no ZQ resistor of its own, or its value is wrong |
+| `TEN-RES` | A TEN ball does not go to VSS, by a wire or by one resistor that is small enough, or goes somewhere else too |
 | `TERM-MISSING`, `TERM-EXTRA`, `TERM-VALUE` | A termination is not there, is there twice, or has a wrong value |
 | `CAP-MISSING`, `CAP-VALUE` | Too few capacitors; the second code when one is there that fits no rule, or when the capacitor of a clock termination has a wrong value |
 | `CANNOT-CHECK` | The check could not run (exit code 2). This is never a pass. |
@@ -55,9 +62,14 @@ would agree with itself. Its error codes:
   lists them. Their pads must be unconnected, and no other part may be on a net of that name.
 - `EVENT_n` may be open, or reach pad 7 of U10 and nothing else, directly or through one resistor (`edge_only_to`). While it
   is connected, no fitted resistor or wire may tie pad 7 to VSS. The last line of the output says which build was found. The
-  value of that resistor is not checked.
+  value of the resistor to `EVENT_n`, or to VSS, is not checked.
 - Balls F2, G2, G8 and N7 are `NC` only if the chosen chip has a single die. **No program checks this.** A person must
   confirm the four balls in the data sheet of the final chip before the schematic is released.
+
+**No part without a rule.** The rules give the pairs of nets that a resistor or a capacitor may join. Any other part with a
+connected pad is an error, also a test point. A design that needs such a part needs a rule for it first. Parts marked "do not
+populate" or "exclude from board" are left out. A part that is only excluded from the parts list is an error in
+any place, because nobody orders it and it can still be copper, such as a solder bridge. A bridge that is marked "do not populate" is not found.
 
 **Series resistors.** Where a rule in `series` names an edge net, exactly one resistor must lie between the edge pad and the
 ball. The net on the chip side may have any name, and holds only that resistor and that ball. All rules about bytes, nibbles
@@ -69,7 +81,7 @@ of the output says which build was recognised. A pass without ECC says nothing a
 build with U9 fitted must be checked too. Every other DRAM must be fitted.
 
 **Known limit, for wave 2:** only resistors and capacitors with two pins are followed. Resistor arrays are not supported: one is
-reported as a missing series resistor or a missing termination. Support for them must be added here, with tests, before the
+reported as an extra part, and its lines as missing a resistor. Support for them must be added here, with tests, before the
 design uses one.
 
 ## Swapped data lines
@@ -91,7 +103,7 @@ which is free software, not the standard itself.
 
 ## The proof that a fault is found
 
-[`fixtures/make_fixtures.py`](fixtures/make_fixtures.py) writes five sheets for KiCad 10. Each faulty one differs from the
+[`fixtures/make_fixtures.py`](fixtures/make_fixtures.py) writes six sheets for KiCad 10. Each faulty one differs from the
 good one by one change:
 
 | Sheet | Fault | The one error it must give |
@@ -101,11 +113,32 @@ good one by one change:
 | `open-pin-on-vdd` | edge pad 1 is on VDD and must be open | `EDGE-NET J1.1: expected unconnected (12V, NC), found VDD` |
 | `missing-termination` | resistor R2 is left out | `TERM-MISSING T-TEST-CA A1: …` |
 | `missing-capacitor` | capacitor C3 is left out | `CAP-MISSING C-TEST-VDD VDD-VSS: …` |
+| `supplies-joined` | a 0 ohm resistor R24 lies between VDD and VPP | `EXTRA-PART R24: …` |
 
 [`test_checks.py`](test_checks.py) sends each sheet through the real chain: KiCad reads it and exports the netlist in that
 run, then the checker reads the netlist. A faulty sheet must give exit code 1, exactly the line above, and no other error.
 So a crash does not count as a find. Another test gives every pad a net of its own and compares what KiCad exports with
 what the generator wrote, without using the checker.
+
+**What is proven through KiCad, and what is not:**
+
+| Through KiCad 10.0.9 | Only on netlists that the tests write, which KiCad has not seen |
+|---|---|
+| The five faults above, and a pin without a no-connect mark (ERC) | All other codes: pads of U10, `EVENT_n`, TEN, ZQ, series resistors, swapped data lines, second-rank pads, other extra parts, wrong values |
+| The good test circuit: one DRAM, U10 with a sensor | A board with nine chips and one with eight that follow `spec/rules.json`, with and without a sensor. They are made from the rules, so they show only that the rules can be met. |
+
+**Real red runs.** On 1 January 2027 four of the faulty sheets were also put in place of the good one, each on a branch of its own
+(`lane/proof-…`). The checker was the one of commit `0abeed1`, before U10, TEN and extra parts were checked. Each run turned red at the step "Design check of the good test circuit". GitHub deletes logs after some
+time, so the one error line of that step is copied here:
+
+| Sheet | Run | The one error in the log |
+|---|---|---|
+| `wrong-pin` | [53155859918](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155859918) | `EDGE-NET J1.239: expected VSS, found VDD` |
+| `open-pin-on-vdd` | [53155859940](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155859940) | `EDGE-NET J1.1: expected unconnected (12V, NC), found VDD` |
+| `missing-termination` | [53155860583](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155860583) | `TERM-MISSING T-TEST-CA A1: expected one resistor to VTT, found none` |
+| `missing-capacitor` | [53155860679](https://github.com/Pactolus-Microelectronics/ddr4-udimm/actions/runs/53155860679) | `CAP-MISSING C-TEST-VDD VDD-VSS: expected at least 2 of 1.4e-07 to 1.6e-07 F, found 1` |
+
+The [implementation record](../docs/implementations/2027-01-01-v2-checks.md) has the commits and says which later steps failed too.
 
 The good sheet takes its nets from `reference/`. It therefore shows that the chain works, not that the reference is right.
 

@@ -4,9 +4,12 @@
 KiCadChain is the proof that the checks catch a fault: KiCad itself reads each test circuit and exports the
 netlist. It needs docker. Without docker it is skipped on a desk, but on GitHub Actions it fails.
 The other tests need only Python. They give the checker netlists that are written here, for faults that have no
-sheet of their own.
+sheet of their own. KiCad has not seen these netlists.
 """
+import concurrent.futures
+import contextlib
 import csv
+import io
 import json
 import os
 import pathlib
@@ -20,6 +23,7 @@ from xml.sax.saxutils import quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "checks"), str(ROOT / "checks" / "fixtures")]
+import check_design  # noqa: E402
 import check_repo  # noqa: E402
 import check_spec  # noqa: E402
 import make_fixtures  # noqa: E402
@@ -35,6 +39,7 @@ EXPECTED = {
     "open-pin-on-vdd": "EDGE-NET J1.1: expected unconnected (12V, NC), found VDD",
     "missing-termination": "TERM-MISSING T-TEST-CA A1: expected one resistor to VTT, found none",
     "missing-capacitor": "CAP-MISSING C-TEST-VDD VDD-VSS: expected at least 2 of 1.4e-07 to 1.6e-07 F, found 1",
+    "supplies-joined": "EXTRA-PART R24: expected no part here, because no rule asks for it, found 0 on VDD VPP",
 }
 
 
@@ -65,9 +70,12 @@ class KiCadChain(unittest.TestCase):
 
     def test_each_fault_is_caught_and_nothing_else(self):
         self.assertEqual(set(EXPECTED), set(make_fixtures.CASES) - {"good"})
+        with concurrent.futures.ThreadPoolExecutor() as pool:       # side by side, because each one starts KiCad twice
+            runs = {case: pool.submit(self.run_design, ROOT / "checks/fixtures" / case / "fixture.kicad_sch", case)
+                    for case in EXPECTED}
         for case, line in EXPECTED.items():
             with self.subTest(case):
-                code, out, all_ = self.run_design(ROOT / "checks/fixtures" / case / "fixture.kicad_sch", case)
+                code, out, all_ = runs[case].result()
                 print(f"\n{case}: exit code {code}, errors: {errors(out)}")      # so that the log shows what was found
                 self.assertEqual((code, errors(out)), (1, [line]), all_)
                 self.assertIn("FAIL: 1 design errors", out)
@@ -115,8 +123,9 @@ class KiCadChain(unittest.TestCase):
         for pad in [pad for pad in wanted if pad[1] in is_open and pad[0] in ("J1", "U1")]:
             self.assertTrue(nl.unconnected(*pad), nl.found(*pad))
             del wanted[pad], nl.net_of[pad]
-        self.assertEqual(len(wanted), 288 + 78 - 4 + 8 + 2 * len(make_fixtures.PARTS))
-        self.assertEqual({ref for ref, (_, fitted) in nl.parts.items() if not fitted}, make_fixtures.NOT_FITTED)
+        self.assertEqual(len(wanted), 288 + 78 - 4 + 9 + 2 * len(make_fixtures.PARTS))
+        self.assertEqual(set(nl.parts) - nl.fitted, make_fixtures.NOT_FITTED)
+        self.assertEqual(set(nl.parts) - nl.on_board, make_fixtures.NOT_FITTED)
         self.assertEqual(nl.net_of, wanted)
 
     def test_unreadable_sheet_is_not_a_pass(self):
@@ -128,7 +137,7 @@ class KiCadChain(unittest.TestCase):
 
 
 class Checker(unittest.TestCase):
-    """The checker alone, run as a program, on netlists written here."""
+    """The checker alone, on netlists written here. It runs inside this process, which is many times faster."""
 
     def setUp(self):
         self.dir = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -143,14 +152,14 @@ class Checker(unittest.TestCase):
         return pads, {"J1": "x", "U1": "x", "U10": "x"} | {p[0]: p[1] for p in parts}
 
     def check(self, pads, values, dnp=(), fit=(), mark="dnp", netlist=None, **files):
-        """dnp, fit: parts that are not fitted, or are, other than in the good circuit."""
-        dnp = (make_fixtures.NOT_FITTED | set(dnp)) - set(fit)
+        """dnp, fit: parts that are not fitted, or are, other than in the good circuit. mark: how dnp is written."""
+        marks = {ref: "dnp" for ref in make_fixtures.NOT_FITTED - set(fit)} | {ref: mark for ref in dnp}
         nets = {}
         for (ref, pad), net in pads.items():
             nets.setdefault(net or f"unconnected-({ref}-Pad{pad})", []).append((ref, pad))
         xml = ["<export><components>"]
         for ref, value in values.items():
-            prop = f'<property name="{mark}"/>' if ref in dnp else ""
+            prop = f'<property name="{marks[ref]}"/>' if ref in marks else ""
             xml.append(f"<comp ref={quoteattr(ref)}><value>{value}</value>{prop}</comp>")
         xml.append("</components><nets>")
         for net, members in nets.items():
@@ -160,11 +169,11 @@ class Checker(unittest.TestCase):
         path = self.dir / "netlist.xml"
         path.write_text("".join(xml) if netlist is None else netlist, encoding="utf-8")
         files = {"netlist": path, "edge": EDGE, "balls": BALLS, "rules": RULES} | files
-        args = [x for k, v in files.items() for x in (f"--{k}", v)]
-        r = subprocess.run([sys.executable, ROOT / "checks/check_design.py", *args], capture_output=True, encoding="utf-8")
-        self.assertEqual(r.stderr, "")
-        self.last = r.stdout
-        return r.returncode, errors(r.stdout)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = check_design.main([str(x) for k, v in files.items() for x in (f"--{k}", v)])
+        self.last = out.getvalue()
+        return code, errors(self.last)
 
     def rules(self, **changes):
         """The rules of the test circuit with some keys replaced, as a file."""
@@ -294,11 +303,12 @@ class Checker(unittest.TestCase):
 
     def test_fixed_balls(self):
         for function, wrong in (("A0", "A1"), ("VPP", "VDD"), ("TEN", "VDD"),
-                                ("TEN", None), ("ZQ", "VSS"), ("ZQ", None)):
+                                ("TEN", None), ("TEN", "A0"), ("ZQ", "VSS"), ("ZQ", None)):
             with self.subTest(function, wrong=wrong):
                 pads, values = self.circuit()
                 pads[self.ball(function)] = wrong
-                self.expect_one("ZQ-RES U1." if function == "ZQ" else "BALL-NET U1.", pads, values)
+                code = {"ZQ": "ZQ-RES", "TEN": "TEN-RES"}.get(function, "BALL-NET")
+                self.expect_one(f"{code} U1.", pads, values, dnp=["R6"] if (function, wrong) == ("ZQ", None) else [])
 
     def test_zq_value_and_sharing(self):
         pads, values = self.circuit()
@@ -378,8 +388,6 @@ class Checker(unittest.TestCase):
         for about, change, options in (
             ("both options fitted", {}, {"fit": ["R23"]}),
             ("directly, and tied to VSS", {("U10", "7"): "EVENT_n", ("R22", "1"): "EVENT_n", ("R22", "2"): "VSS"}, {}),
-            ("R22 to another pad", {("U10", "7"): None, ("U10", "1"): "U10_EVENT"}, {}),
-            ("another pad as well", {("U10", "1"): "U10_EVENT"}, {}),
             ("a second part on the edge net", {("C99", "1"): "EVENT_n", ("C99", "2"): "VSS"}, {}),
             ("two resistors in a row", {("R22", "2"): "MID", ("R99", "1"): "MID", ("R99", "2"): "U10_EVENT"}, {}),
             ("the resistor ends in the air", {("U10", "7"): None}, {}),
@@ -389,7 +397,11 @@ class Checker(unittest.TestCase):
             with self.subTest(about):
                 more = {ref: "0" for ref, _ in change if ref in ("C99", "R99")}
                 self.expect_one("EDGE-ONLY EVENT_n", good | change, values | more, **options)
-        self.expect_one("EDGE-NET J1.78: expected EVENT_n, found VSS", good | {("J1", "78"): "VSS"}, values, dnp=["R22"])
+        self.expect_one("EDGE-NET J1.78: expected EVENT_n, found VSS", good | {("J1", "78"): "VSS"}, values,
+                        dnp=["R22"], fit=["R23"])
+        for change in ({("U10", "7"): None, ("U10", "1"): "U10_EVENT"}, {("U10", "1"): "U10_EVENT"}):  # to pad 1, or also
+            code, lines = self.check(good | change, values)
+            self.assertEqual((code, [x.split(":")[0] for x in lines]), (1, ["EDGE-ONLY EVENT_n", "PART-PAD U10.1"]))
         rule = json.loads(RULES.read_text(encoding="utf-8"))["edge_only_to"][0]
         self.expect_one("EDGE-ONLY EVENT_n", good, values, rules=self.rules(edge_only_to=[rule | {"max_series_resistors": 0}]))
 
@@ -412,11 +424,18 @@ class Checker(unittest.TestCase):
             self.expect_one("CAP-VALUE T-TEST-CK0", pads, values | {"C1": wrong})
         more = pads | {("R9", "1"): "A0", ("R9", "2"): "VTT"}
         self.expect_one("TERM-EXTRA T-TEST-CA A0", more, values | {"R9": "51"})
+        more = pads | {("C9", "1"): "CK0_MID", ("C9", "2"): "VDD"}
+        self.expect_one("TERM-EXTRA T-TEST-CK0", more, values | {"C9": "150n"})
+        supply = {k: "VSS" if n == "CK0_MID" else n for k, n in pads.items()}       # a supply is not a common node
+        code, lines = self.check(supply, values)
+        self.assertEqual((code, [x.split(":")[0] for x in lines]),
+                         (1, ["TERM-MISSING T-TEST-CK0 CK0_t/CK0_c", "EXTRA-PART R4", "EXTRA-PART R5"]))
 
     def test_termination_across_the_pair(self):
         pads, values = self.circuit()
         terms = json.loads(RULES.read_text(encoding="utf-8"))["termination"]
         path = self.rules(termination=[terms[0], terms[1] | {"form": "direct"}])
+        pads = {k: n for k, n in pads.items() if k[0] not in ("R4", "R5", "C1")}
         self.expect_one("TERM-MISSING T-TEST-CK0", pads, values, rules=path)
         pads |= {("R9", "1"): "CK0_t", ("R9", "2"): "CK0_c"}
         self.assertEqual(self.check(pads, values | {"R9": "75"}, rules=path), (0, []))
@@ -425,8 +444,11 @@ class Checker(unittest.TestCase):
         pads, values = self.circuit()
         self.expect_one("CAP-VALUE C-TEST-VDD", pads, values | {"C2": "15n"})
         self.expect_one("CAP-VALUE C-TEST-VPP", pads, values | {"C4": "3.3"})
-        for mark in ("dnp", "exclude_from_bom", "exclude_from_board"):
+        for mark in ("dnp", "exclude_from_board"):
             self.expect_one("CAP-MISSING C-TEST-VDD", pads, values, dnp=["C2"], mark=mark)
+        code, lines = self.check(pads, values, dnp=["C2"], mark="exclude_from_bom")     # nobody orders it, so it is missing,
+        self.assertEqual((code, [x.split()[:2] for x in lines]),                        # and its place is on the board
+                         (1, [["CAP-MISSING", "C-TEST-VDD"], ["EXTRA-PART", "C2:"]]))
 
     def test_missing_part(self):
         pads, values = self.circuit()
@@ -441,7 +463,9 @@ class Checker(unittest.TestCase):
         pair = rules["termination"][1]
         bad_rules = [{}, rules | {"termination": []}, rules | {"capacitors": []},
                      *({k: v for k, v in rules.items() if k != key}
-                       for key in ("zq", "series", "unused_edge_nets", "edge_only_to")),
+                       for key in ("zq", "series", "unused_edge_nets", "edge_only_to", "ten", "part_pads", "no_termination")),
+                     rules | {"ten": {"ohms_max": 0}}, rules | {"part_pads": {"U10": {"pads": {}}}},
+                     rules | {"part_pads": {"U10": {"pads": {"7": "VSS"}}}},
                      rules | {"edge_only_to": [rules["edge_only_to"][0] | {"net": "NO_SUCH_NET"}]},
                      rules | {"edge_only_to": [rules["edge_only_to"][0] | {"max_series_resistors": 2}]},
                      rules | {"series": [line | {"nets": ["A0"]}]}, rules | {"series": [line | {"nets": ["DQ8"]}]},
@@ -467,6 +491,132 @@ class Checker(unittest.TestCase):
         r = subprocess.run([sys.executable, ROOT / "checks/check_design.py", "--netlist", self.dir / "none",
                             "--edge", EDGE, "--balls", BALLS, "--rules", RULES], capture_output=True, encoding="utf-8")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+
+    def nine_chips(self, ecc=True):
+        """A whole board that follows the real spec/rules.json, as (pads, values). Made from the rules, so that it passes
+        shows only that the rules can be met and that nothing of such a board is called an error by mistake."""
+        rules = json.loads((ROOT / "spec/rules.json").read_text(encoding="utf-8"))
+        edge, balls, _ = make_fixtures.circuit("good", EDGE, BALLS)
+        pads, values = {("J1", p): n for p, n in edge.items()}, {"J1": "x", "U10": "x", "R22": "0", "R23": "0"}
+        pads |= {("U10", p): n for p, n in rules["part_pads"]["U10"]["pads"].items()} | {("U10", "7"): "EV"}
+        pads |= {("R22", "1"): "EVENT_n", ("R22", "2"): "EV", ("R23", "1"): "EV", ("R23", "2"): "VSS"}
+
+        def part(kind, rule, a, b):
+            low, high = (rule[f"{'ohms' if kind == 'R' else 'farads'}_{x}"] for x in ("min", "max"))
+            ref = f"{kind}{len(values) + 100}"
+            pads.update({(ref, "1"): a, (ref, "2"): b})
+            values[ref] = f"{(low + high) / 2:g}" if kind == "R" else f"{(low + high) / 2 * 1e9:g}n"
+        for ref, byte in rules["parts"]["dram"].items():
+            if byte == 8 and not ecc:
+                continue
+            values[ref] = "x"
+            part("R", rules["zq"], f"ZQ_{ref}", "VSS")
+            for ball, net in balls.items():
+                if net and net.startswith("U1_"):
+                    f = net[3:]
+                    line = (f"CB{f[2]}" if byte == 8 else f"DQ{8 * byte + int(f[2])}") if f[2:].isdigit() else f"{f[:-2]}{byte}{f[-2:]}"
+                    net = f"{ref}_{f}"
+                    part("R", rules["series"][0], line, net)
+                pads[ref, ball] = f"ZQ_{ref}" if net == "ZQ_U1" else net
+        for r in rules["termination"]:
+            for net in r["nets"] if r["type"] == "to_rail" or r["form"] == "common_node" else ():
+                part("R", r, net, r["rail"] if r["type"] == "to_rail" else "CK0_MID")
+            if r["type"] == "differential":
+                part(*(("C", r, "CK0_MID", r["rail"]) if r["form"] == "common_node" else ("R", r, *r["nets"])))
+        for r in rules["capacitors"]:
+            for _ in range(r["min_count"] if ecc else r.get("min_count_no_ecc", r["min_count"])):
+                part("C", r, r["rail"], r["return"])
+        return pads, values
+
+    def test_the_real_rules_can_be_met(self):
+        for ecc, says in ((True, "build with ECC;"), (False, "build without ECC (U9 not fitted")):
+            for options, event in (({}, "EVENT_n to U10.7 through R22;"), ({"dnp": ["R22"], "fit": ["R23"]}, "EVENT_n open;")):
+                with self.subTest(ecc=ecc, event=event):
+                    self.assertEqual(self.check(*self.nine_chips(ecc), rules=ROOT / "spec/rules.json", **options), (0, []))
+                    self.assertIn(says, self.last)
+                    self.assertIn(event, self.last)
+
+    def test_wrong_boards(self):
+        """Boards on which every pad that was compared before is right, or that hide a fault in another way. Each one must
+        give exactly its own lines, on the test circuit and on the nine-chip board with the real rules."""
+        ten, extra = self.ball("TEN"), "expected no part here, because no rule asks for it, found"
+        hidden = ", on the board but not in the parts list"
+
+        def two(ref, a, b):
+            return {(ref, "1"): a, (ref, "2"): b}
+        cases = {       # name: (nets, values, options, the lines)
+            "SDA and SCL exchanged": ({("U10", "5"): "SCL", ("U10", "6"): "SDA"}, {}, {}, [
+                "PART-PAD U10.5: expected SDA, found SCL", "PART-PAD U10.6: expected SCL, found SDA"]),
+            "supply pads of U10": ({("U10", "8"): "VPP", ("U10", "4"): "VDD"}, {}, {}, [
+                "PART-PAD U10.4: expected VSS, found VDD", "PART-PAD U10.8: expected VDDSPD, found VPP"]),
+            "SA0 on VSS": ({("U10", "1"): "VSS"}, {}, {}, ["PART-PAD U10.1: expected SA0, found VSS"]),
+            "extra pad on U10": ({("U10", "10"): "VDD"}, {}, {}, ["PART-PAD U10.10: expected no such pad, found VDD"]),
+            "U10 not fitted": ({}, {}, {"dnp": ["U10", "R22"]}, [
+                "PART-MISSING U10: expected a fitted part, found one that is marked as not fitted"]),
+            "card edge not on the board": ({}, {}, {"dnp": ["J1"], "fit": ["R22"], "mark": "exclude_from_board"}, [
+                "PART-MISSING J1: expected on the board, found one that is marked as not on the board"]),
+            "pad 7 to VSS, not in the parts list": ({}, {}, {"dnp": ["R23"], "mark": "exclude_from_bom"}, [
+                f"EXTRA-PART R23: {extra} 0 on {{event}} VSS{hidden}"]),
+            "pad 7 in the air": ({}, {}, {"dnp": ["R22"]}, [
+                "PART-PAD U10.7: expected one way, to EVENT_n or to VSS, found net {event} with nothing else"]),
+            "pad 7 on VDD": ({("U10", "7"): "VDD", ("J1", "78"): None, ("R22", "1"): None, ("R22", "2"): None}, {}, {}, [
+                "PART-PAD U10.7: expected one way, to EVENT_n or to VSS, found net VDD with "]),
+            "extra ball": ({("U1", "X1"): "VDD"}, {}, {}, ["BALL-NET U1.X1: expected no such pad, found VDD"]),
+            "second chip on A0": ({("U20", "1"): "A0", ("U20", "2"): "VSS"}, {"U20": "chip"}, {}, [
+                f"EXTRA-PART U20: {extra} chip on A0 VSS"]),
+            "test point": ({("TP1", "1"): "A0"}, {"TP1": "TP"}, {}, [f"EXTRA-PART TP1: {extra} TP on A0"]),
+            "resistor array": ({("R99", str(n)): n_ for n, n_ in enumerate(("A0", "A1", "VTT", "VTT"), 1)}, {"R99": "36"}, {}, [
+                f"EXTRA-PART R99: {extra} 36 on A0 A1 VTT"]),
+            "resistor that is called a capacitor": (two("C99", "VDD", "VSS"), {"C99": "0R"}, {}, [
+                f"EXTRA-PART C99: {extra} 0R on VDD VSS"]),
+            "solder bridge": (two("JP1", "VDD", "VPP"), {"JP1": "bridged"}, {"dnp": ["JP1"], "mark": "exclude_from_bom"}, [
+                f"EXTRA-PART JP1: {extra} bridged on VDD VPP{hidden}"]),
+            "TEN held high": ({ten: "T"} | two("R98", "T", "VSS") | two("R99", "T", "VDD"), {"R98": "1M", "R99": "0R"}, {}, [
+                f"TEN-RES U1.{ten[1]}: expected VSS, by a wire or by one resistor of at most {{ten}} ohm, found net T with R98=1M R99.1"]),
+            "TEN through a large resistor": ({ten: "T"} | two("R98", "T", "VSS"), {"R98": "1M"}, {}, [
+                f"TEN-RES U1.{ten[1]}: expected VSS, by a wire or by one resistor of at most {{ten}} ohm, found net T with R98=1M"]),
+        }
+        for a, b in (("VDD", "VSS"), ("VDD", "VPP"), ("A0", "VSS"), ("A0", "A1"), ("CK0_c", "CK0_t"), ("VREFCA", "VSS"),
+                     ("RESET_n", "VSS"), ("ALERT_n", "VDD"), ("SA0", "VDDSPD"), ("DQ0", "DQ8")):
+            lines = [f"EXTRA-PART R99: {extra} 0R on {a} {b}"]
+            if a == "DQ0":      # a rule looks at these lines, and names the part before
+                lines = ["SERIES-EXTRA DQ0: expected only the edge pad and one resistor to a DRAM, found also R99.1"]
+            cases[f"0 ohm {a} to {b}"] = (two("R99", a, b), {"R99": "0R"}, {}, lines)
+        for a, b in (("A0", "VTT"), ("CK0_MID", "CK0_t")):      # beside the right part, where a rule allows the pair
+            cases[f"{a} to {b}, not in the parts list"] = (two("R99", a, b), {"R99": "0R"}, {"dnp": ["R99"], "mark": "exclude_from_bom"},
+                                                            [f"EXTRA-PART R99: {extra} 0R on {a} {b}{hidden}"])
+        boards = (("test circuit", *self.circuit(), RULES, {"event": "U10_EVENT", "ten": 500}),
+                  ("nine chips", *self.nine_chips(), ROOT / "spec/rules.json", {"event": "EV", "ten": 1000}))
+        for board, pads, values, rules, words in boards:
+            for about, (nets, more, options, lines) in cases.items():
+                with self.subTest(board=board, case=about):
+                    code, found = self.check(pads | nets, values | more, rules=rules, **options)
+                    if about == "pad 7 on VDD":         # the list of the other pads on VDD is not the point
+                        found = [x[:len(lines[0])] for x in found]
+                    if board == "nine chips" and "DQ8" in about:        # both lines have a rule there
+                        lines = lines + [lines[0].replace("DQ0", "DQ8").replace("R99.1", "R99.2")]
+                    self.assertEqual((code, found), (1, [x.format(**words) for x in lines]))
+
+    def test_u10_is_not_there(self):
+        pads, values = self.circuit()
+        gone = {k: n for k, n in pads.items() if k[0] not in ("U10", "R22", "R23")} | {("J1", "78"): None}
+        values = {k: v for k, v in values.items() if k not in ("U10", "R22", "R23")}
+        self.assertEqual(self.check(gone, values), (1, ["PART-MISSING U10: expected a fitted part, found none"]))
+
+    def test_ten_through_a_resistor(self):
+        pads, values = self.circuit()
+        pads |= {self.ball("TEN"): "TEN_U1", ("R9", "1"): "TEN_U1", ("R9", "2"): "VSS"}
+        self.assertEqual(self.check(pads, values | {"R9": "470"}), (0, []))
+        self.expect_one("TEN-RES U1.", pads, values | {"R9": "1k"})
+
+    def test_parts_of_an_empty_place(self):
+        """Without U9 its resistors may stay, because each ends at an empty pad. Two at one pad join two lines."""
+        pads, values, rules = self.with_ecc()
+        self.assertEqual(self.check(pads, values, dnp=["U9"], rules=rules), (0, []))
+        pads |= {("R99", "1"): "CB1", ("R99", "2"): "U9_DQ0"}
+        code, lines = self.check(pads, values | {"R99": "20"}, dnp=["U9"], rules=rules)
+        self.assertEqual((code, [x.split(":")[0] for x in lines]), (1, ["EXTRA-PART R31", "EXTRA-PART R99"]))
 
 
 class Values(unittest.TestCase):
@@ -495,19 +645,58 @@ class Files(unittest.TestCase):
         self.assertEqual(len(check_repo.strays([top, "other/x.kicad_pro"])), 1)
 
     def test_spec_rules(self):
-        """The form check of spec/rules.json must refuse what the design check could not use."""
-        rules = json.loads(RULES.read_text(encoding="utf-8"))
-        rules["parts"]["dram"] = check_spec.DRAMS
+        """Rules that ask for less than the specification. The real files are used, so these tests need spec/."""
+        def by_id(rules, key, name):
+            return next(r for r in rules[key] if r["id"] == name)
+
+        def a13(r): by_id(r, "termination", "T-CA")["nets"].remove("A13")
+        def twice(r): by_id(r, "termination", "T-CA")["nets"].append("PAR")
+        def count(r): by_id(r, "capacitors", "C-VDD")["min_count"] = 44
+        def count_8(r): by_id(r, "capacitors", "C-VDD")["min_count_no_ecc"] = 1
+        def no_series(r): r["series"] = []
+        def wide(r): by_id(r, "termination", "T-CA").update(ohms_min=1, ohms_max=100000)
+        def unused(r): r["unused_edge_nets"]["nets"] += ["VDDSPD", "ALERT_n"]
+        def moved(r): a13(r), r["no_termination"]["nets"].append("A13")
+        def status(r): by_id(r, "termination", "T-CA")["status"] = "sourced"
+        def rail(r): by_id(r, "capacitors", "C-VPP")["rail"] = "VDD"
+        def node(r): by_id(r, "termination", "T-CK0")["farads_max"] = 1e-6
+        def ten(r): r["ten"]["ohms_max"] = 1e6
+        def bus(r): r["part_pads"]["U10"]["pads"].update({"5": "SCL", "6": "SDA"})
+        def metal(r): r["part_pads"]["U10"]["pads"]["9"] = "VDD"
+        def more_pads(r): r["part_pads"]["U10"]["pads"]["10"] = "VDD"
+        def no_event(r): r["edge_only_to"] = []
+        def few(r): r["capacitors"] = r["capacitors"][-1:]
+        def cut(r): r["termination"] = [by_id(r, "termination", "T-PAR")]
+
+        cover, agree, decision = "SPEC-COVER", "SPEC-AGREE", "SPEC-DECISION"
+        cases = {       # the change: the codes, each with a word that its first line must hold
+            a13: {cover: "A13:"}, twice: {cover: "PAR:"}, count: {agree: "C-VDD:"}, count_8: {agree: "C-VDD:"},
+            no_series: {cover: "CB0:", agree: "T-DQ:"}, wide: {agree: "T-CA:"}, unused: {decision: "unused_edge_nets:", cover: "ALERT_n:"},
+            moved: {decision: "no_termination:"}, status: {agree: "T-CA:"}, rail: {agree: "C-VPP:"}, node: {agree: "T-CK0-C:"},
+            ten: {agree: "B-TEN:"}, bus: {agree: "E-PADS:"}, metal: {agree: "E-PADS:"}, more_pads: {agree: "E-PADS:"}, no_event: {decision: "edge_only_to:", cover: "EVENT_n:"},
+            few: {agree: "C-VDD:"}, cut: {cover: "A0:", agree: "T-CA:"},
+        }
+        text = (ROOT / "spec/rules.json").read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as d:
             path = pathlib.Path(d) / "rules.json"
-            path.write_text(json.dumps(rules), encoding="utf-8")
+            shutil.copy(ROOT / "spec/requirements.csv", d)
+            path.write_text(text, encoding="utf-8")
             self.assertEqual(check_spec.check_rules(path), [])
-            for change in ({"edge_only_to": []}, {"unused_edge_nets": rules["unused_edge_nets"] | {"nets": ["ODT1"]}}):
-                path.write_text(json.dumps(rules | change), encoding="utf-8")
-                self.assertEqual([p.split()[0] for p in check_spec.check_rules(path)], ["SPEC-DECISION"])
-            del rules["termination"][1]["farads_max"]
+            for change, codes in cases.items():
+                with self.subTest(change.__name__):
+                    rules = json.loads(text)
+                    change(rules)
+                    path.write_text(json.dumps(rules), encoding="utf-8")
+                    first = {}
+                    for line in check_spec.check_rules(path):
+                        first.setdefault(line.split()[0], line)
+                    self.assertEqual(set(first), set(codes), first)
+                    for code, word in codes.items():
+                        self.assertIn(f" {word}", first[code])
+            rules = json.loads(text)
+            del by_id(rules, "termination", "T-CK0")["farads_max"]
             path.write_text(json.dumps(rules), encoding="utf-8")
-            with self.assertRaisesRegex(CannotCheck, "T-TEST-CK0"):
+            with self.assertRaisesRegex(CannotCheck, "T-CK0"):      # the design check could not use it
                 check_spec.check_rules(path)
 
     def test_spec_form(self):

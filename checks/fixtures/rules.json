@@ -2,6 +2,12 @@
   "about": "INVENTED NUMBERS for a test circuit. They are not the values of the module. The real rules are in spec/rules.json. SPDX-License-Identifier: Apache-2.0",
   "parts": {"edge": "J1", "dram": {"U1": 0}},
   "zq": {"ohms_min": 300, "ohms_max": 300, "source": "invented for the test", "status": "proposed"},
+  "ten": {"ohms_max": 500, "source": "invented for the test", "status": "proposed"},
+  "part_pads": {
+    "U10": {"pads": {"1": "SA0", "2": "SA1", "3": "SA2", "4": "VSS", "5": "SDA", "6": "SCL", "8": "VDDSPD", "9": "VSS"},
+            "source": "as in the module", "status": "proposed"}
+  },
+  "no_termination": {"nets": ["RESET_n", "ALERT_n"], "source": "as in the module", "status": "proposed"},
   "unused_edge_nets": {"nets": ["CS1_n", "ODT1", "CKE1"], "source": "as in the module", "status": "proposed"},
   "edge_only_to": [
     {"net": "EVENT_n", "part": "U10", "pad": "7", "max_series_resistors": 1, "source": "as in the module", "status": "proposed"}
