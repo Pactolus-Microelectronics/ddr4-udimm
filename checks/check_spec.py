@@ -1,18 +1,26 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Check the form of the specification files: columns, allowed words, and that a sourced line names its source.
+"""Check the form of the specification files, and that the rules are complete and say what the requirements say.
 
   python checks/check_spec.py [folder]      the folder is spec/ if none is given
+
+  Form          columns, allowed words, and a source for each sourced line
+  Completeness  every net of the card edge is in exactly one rule, so no line can drop out of the design check unseen
+  Agreement     rules.json and requirements.csv have the same ids, with the same values, counts and status.
+                How a value is written: spec/specification.md, "How a script reads the values".
 
 Exit codes: 0 = fine, 1 = a problem was found or a file is missing.
 
 What it does not prove: that a number is right, or that the source says it. Only a person who opens the source
-at that page can check that.
+at that page can check that. Somebody who changes both files in the same way is not stopped either.
 """
 import csv
 import pathlib
+import re
 import sys
 
-from check_design import read_rules
+from check_design import PINS, is_open, read_rules, read_table
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 STATUS = {"sourced", "derived", "proposed"}
 COLUMNS = {
@@ -23,8 +31,11 @@ COLUMNS = {
                  "ibis_url,fits_footprint,note",
 }
 DRAMS = {f"U{n + 1}": n for n in range(9)}
-# Decided by the owner on 2027-01-01, see reference/decisions.csv. The rules must not lose them.
-UNUSED, ONLY_TO = {"CS1_n", "ODT1", "CKE1"}, {"EVENT_n"}
+SUPPLIES = {"VSS", "VDD", "VPP", "VTT", "VREFCA", "VDDSPD"}
+# Lists that take a net out of the other checks. Each name here has a reason outside the rules file: the owner's
+# decision of 2027-01-01 (reference/decisions.csv), or a line of the specification (S-NOTERM). A longer list is refused too.
+FIXED = {"unused_edge_nets": {"CS1_n", "ODT1", "CKE1"}, "edge_only_to": {"EVENT_n"}, "no_termination": {"RESET_n", "ALERT_n"}}
+UNIT = {"ohm": 1, "uF": 1e-6}
 
 
 def check_csv(path):
@@ -56,20 +67,85 @@ def check_csv(path):
     return problems
 
 
-def check_rules(path):
+def check_cover(rules, edge, name):
+    """Every net of the card edge that is not a supply or an open pad stands in exactly one rule."""
+    places = [net for key in ("termination", "series") for r in rules[key] for net in r["nets"]]
+    places += [net for key in ("no_termination", "unused_edge_nets") for net in rules[key]["nets"]]
+    places += [r["net"] for r in rules["edge_only_to"]]
+    places += [net for r in rules["part_pads"].values() for net in r["pads"].values() if net not in SUPPLIES]
+    wanted = {net for net in edge.values() if not is_open(net)} - SUPPLIES
+    for net in sorted(wanted | set(places)):
+        if net not in wanted:
+            yield f"SPEC-COVER {name} {net}: expected in no rule of a signal, found one; it is a supply or no edge net"
+        elif places.count(net) != 1:
+            yield f"SPEC-COVER {name} {net}: expected in exactly one rule, found it in {places.count(net)}"
+
+
+def value_of(row):
+    """(count with U9, count without, low, high) of a requirement in ohms or farads, or None. No counts: None, None."""
+    m = re.fullmatch(r"(?:(\d+)/(\d+) x )?(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?", row["value"])
+    if not m or row["unit"] not in UNIT:
+        return None
+    low, high = (float(x) * UNIT[row["unit"]] for x in (m[3], m[4] or m[3]))
+    return int(m[1]) if m[1] else None, int(m[2]) if m[2] else None, low, high
+
+
+def check_agreement(every, rows, name):
+    """every: the rules. rows: {id: line of requirements.csv}."""
+    pairs = []      # requirement id, rule, and (count, count without U9, low, high) of the rule if it has a value
+    for r in every:
+        value = None
+        if "min_count" in r:
+            value = r["min_count"], r.get("min_count_no_ecc", r["min_count"]), r["farads_min"], r["farads_max"]
+        elif "ohms_max" in r:
+            value = None, None, r.get("ohms_min", 0), r["ohms_max"]
+            if "farads_min" in r:       # the capacitor of a common node has a line of its own
+                pairs.append((f"{r['id']}-C", r, (None, None, r["farads_min"], r["farads_max"])))
+        pairs.append((r["id"], r, value))
+    ids = {p[0] for p in pairs}
+    for key, row in rows.items():
+        if row["topic"] in ("termination", "capacitor") and key not in ids:
+            yield f"SPEC-AGREE {name} {key}: expected a rule for this line of requirements.csv, found none"
+    for key, r, value in pairs:
+        row = rows.get(key)
+        if row is None:
+            yield f"SPEC-AGREE {name} {key}: expected a line with this id in requirements.csv, found none"
+            continue
+        if row["status"] != r.get("status"):
+            yield f"SPEC-AGREE {name} {key}: expected status {row['status']}, as in requirements.csv, found {r.get('status')}"
+        if value:
+            there = value_of(row)
+            if not there or value[:2] != there[:2] or any(abs(a - b) > 1e-6 * b for a, b in zip(value[2:], there[2:])):
+                yield (f"SPEC-AGREE {name} {key}: expected {row['value']} {row['unit']}, as in requirements.csv, found "
+                       + (f"{value[0]}/{value[1]} x " if value[0] else "") + f"{value[2]:g}-{value[3]:g}")
+        if "return" in r and not row["item"].startswith(f"{r['rail']} to {r['return']}"):
+            yield f"SPEC-AGREE {name} {key}: expected {row['item']!r}, as in requirements.csv, found {r['rail']} to {r['return']}"
+        if "pads" in r:                 # the line says "1 SA0, 2 SA1, ..."
+            said = dict(re.findall(r"\b(\d+) ([A-Z]\w+)", row["requirement"]))
+            wrong = [f"{pad} {net}" for pad, net in said.items() if r["pads"].get(pad) != net]
+            if wrong or not said:
+                yield (f"SPEC-AGREE {name} {key}: expected pad {', '.join(wrong) or '(none is named)'}, as in requirements.csv, "
+                       "found another net")
+
+
+def check_rules(path, edge=ROOT / "reference" / "edge_pins.csv"):
     # Raises if the design check could not use the file: a missing key, an empty range, an unknown word. This covers
     # every key that the checker needs, such as farads_min and farads_max of a termination with a common node.
     rules = read_rules(path)
     problems = []
     if rules["parts"] != {"edge": "J1", "dram": DRAMS}:
         problems.append(f"SPEC-PARTS {path.name}: expected J1 and U1 to U9 for bytes 0 to 8, found {rules['parts']}")
-    lost = (UNUSED - set(rules["unused_edge_nets"]["nets"])) | (ONLY_TO - {r["net"] for r in rules["edge_only_to"]})
-    if lost:
-        problems.append(f"SPEC-DECISION {path.name}: expected {' '.join(sorted(UNUSED))} in unused_edge_nets and "
-                        f"{' '.join(ONLY_TO)} in edge_only_to, found no {' '.join(sorted(lost))}")
-    every = [{"id": key, **rules[key]} for key in ("zq", "unused_edge_nets")]
-    every += [{"id": f"edge_only_to {r['net']}", **r} for r in rules["edge_only_to"]]
+    for key, wanted in FIXED.items():
+        found = {r["net"] for r in rules[key]} if key == "edge_only_to" else set(rules[key]["nets"])
+        if found != wanted:
+            problems.append(f"SPEC-DECISION {path.name} {key}: expected {' '.join(sorted(wanted))}, "
+                            f"found {' '.join(sorted(found)) or 'none'}")
+    problems += check_cover(rules, read_table(edge, "pin", "net", PINS), path.name)
+    every = [rules[key] for key in ("zq", "ten", "unused_edge_nets", "no_termination")]
+    every += [*rules["part_pads"].values(), *rules["edge_only_to"]]
     every += [*rules["series"], *rules["termination"], *rules["capacitors"]]
+    with open(path.with_name("requirements.csv"), encoding="utf-8", newline="") as f:
+        problems += check_agreement(every, {row["id"]: row for row in csv.DictReader(f)}, path.name)
     ids = [r["id"] for r in every]
     for r in every:
         if ids.count(r["id"]) > 1:
@@ -82,7 +158,7 @@ def check_rules(path):
 
 
 def main():
-    folder = pathlib.Path(sys.argv[1]) if sys.argv[1:] else pathlib.Path(__file__).resolve().parent.parent / "spec"
+    folder = pathlib.Path(sys.argv[1]) if sys.argv[1:] else ROOT / "spec"
     problems = []
     for name in [*COLUMNS, "rules.json"]:
         try:

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Write the KiCad 10 test circuits: one good sheet, and four that differ from it by exactly one fault.
+"""Write the KiCad 10 test circuits: one good sheet, and five that differ from it by exactly one fault.
 
-  python checks/fixtures/make_fixtures.py          write the five sheets
+  python checks/fixtures/make_fixtures.py          write the six sheets
   python checks/fixtures/make_fixtures.py --check  write nothing; fail if a committed sheet would change
 
 These sheets are TEST CIRCUITS for the checker. They are not the module design, and the values of their parts
@@ -57,14 +57,15 @@ PARTS = [
 
 # The build with a temperature sensor: R22 is fitted and R23 is not. Without a sensor it is the other way round.
 NOT_FITTED = {"R23"}
-# A small memory with a sensor, as on a module. Only pad 7 is part of a rule.
-U10 = {"1": "SA0", "2": "SA1", "3": "SA2", "4": "VSS", "5": "SDA", "6": "SCL", "7": "U10_EVENT", "8": "VDDSPD"}
+# A small memory with a sensor, as on a module. Pad 9 is the metal under the package.
+U10 = {"1": "SA0", "2": "SA1", "3": "SA2", "4": "VSS", "5": "SDA", "6": "SCL", "7": "U10_EVENT", "8": "VDDSPD", "9": "VSS"}
 
 # The faults: one change to the good circuit each.
 MOVE_PAD = {"wrong-pin": ("239", "VDD"),       # the fault of version 1: this pad must be VSS
             "open-pin-on-vdd": ("1", "VDD")}   # "12V, NC": nothing may be connected
 LEAVE_OUT = {"missing-termination": "R2", "missing-capacitor": "C3"}
-CASES = ["good", *MOVE_PAD, *LEAVE_OUT]
+PUT_IN = {"supplies-joined": ("R24", "0", "VDD", "VPP")}     # a 0 ohm resistor that no rule asks for
+CASES = ["good", *MOVE_PAD, *LEAVE_OUT, *PUT_IN]
 
 
 def uid(name):
@@ -136,7 +137,7 @@ def circuit(case, edge_csv, balls_csv):
     if case in MOVE_PAD:
         pad, net = MOVE_PAD[case]
         edge[pad] = net
-    return edge, balls, [p for p in PARTS if p[0] != LEAVE_OUT.get(case)]
+    return edge, balls, [p for p in PARTS if p[0] != LEAVE_OUT.get(case)] + ([PUT_IN[case]] if case in PUT_IN else [])
 
 
 def sheet(case, edge_csv, balls_csv):
@@ -158,7 +159,7 @@ def sheet(case, edge_csv, balls_csv):
            '\t(lib_symbols',
            library_symbol("J_EDGE_288", j1, 5 * GRID),
            library_symbol("U_DRAM_78", u1, 5 * GRID),
-           library_symbol("U_SPD_8", u10, 5 * GRID),
+           library_symbol("U_SPD_9", u10, 5 * GRID),
            library_symbol("R_2PIN", small, 2 * GRID),
            library_symbol("C_2PIN", small, 2 * GRID),
            '\t)',
@@ -166,9 +167,10 @@ def sheet(case, edge_csv, balls_csv):
            f' (exclude_from_sim no) {text_at(300 * 1.27, 20 * 1.27, 5)} (uuid "{uid("text")}"))',
            placed(root, "J_EDGE_288", "J1", "TEST_EDGE", 40 * GRID, 20 * GRID, j1, edge, single),
            placed(root, "U_DRAM_78", "U1", "TEST_DRAM", 100 * GRID, 20 * GRID, u1, balls, single),
-           placed(root, "U_SPD_8", "U10", "TEST_SPD", 100 * GRID, 80 * GRID, u10, U10, single)]
+           placed(root, "U_SPD_9", "U10", "TEST_SPD", 100 * GRID, 80 * GRID, u10, U10, single)]
+    places = [p[0] for p in [*PARTS, *PUT_IN.values()]]
     for ref, value, a, b in parts:
-        row = [p[0] for p in PARTS].index(ref)     # a part keeps its place when another one is left out
+        row = places.index(ref)         # a part keeps its place when another one is left out
         out.append(placed(root, f"{ref[0]}_2PIN", ref, value, 160 * GRID, (20 + 8 * row) * GRID, small,
                           {"1": a, "2": b}, single, ref not in NOT_FITTED))
     out += ['\t(sheet_instances (path "/" (page "1")))', "\t(embedded_fonts no)", ")"]

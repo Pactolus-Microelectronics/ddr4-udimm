@@ -7,7 +7,7 @@
 # runs as the user who calls it, without network, without capabilities and without any other file of the machine.
 set -euo pipefail
 
-# kicad/kicad:10.0.9 on Docker Hub, released as stable on 2026-12-11. The digest fixes the content.
+# kicad/kicad:10.0.9 on Docker Hub, a stable release (kicad.org, 2026-12-12). The digest fixes the content.
 IMAGE='kicad/kicad:10.0.9@sha256:a76312572fee46b01e877c387935de542c5715d5c538ae7a6b3557663e92cc10'
 
 exec docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
